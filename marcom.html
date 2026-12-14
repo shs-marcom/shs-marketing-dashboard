@@ -54,6 +54,7 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .seg button{border:0;background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600;padding:9px 13px;cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--navy);color:#fff}
+#presets{flex-wrap:wrap;max-width:100%}
 .seg button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
 .cmp{margin-left:auto;font-size:12px;color:var(--gray)}
 .tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
@@ -247,7 +248,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
   <div class="topbar">
     <div class="datebox"><input type="date" id="fFrom" aria-label="Từ ngày"><span>→</span><input type="date" id="fTo" aria-label="Đến ngày"></div>
     <div class="seg" id="presets">
-      <button data-p="7">7 ngày</button><button data-p="30">30 ngày</button><button data-p="month" class="on">Tháng này</button><button data-p="lastmonth">Tháng trước</button><button data-p="quarter">Quý này</button><button data-p="year">Năm nay</button>
+      <button data-p="7">7 ngày</button><button data-p="30">30 ngày</button><button data-p="week">Tuần này</button><button data-p="lastweek">Tuần trước</button><button data-p="month" class="on">Tháng này</button><button data-p="lastmonth">Tháng trước</button><button data-p="quarter">Quý này</button><button data-p="year">Năm nay</button>
     </div>
     <div class="cmp" id="cmpNote"></div>
   </div>
@@ -554,11 +555,21 @@ function tile(cls, title, value, sub, d, icon){
 const emptyTile = title => '<div class="tile empty"><div class="t">' + esc(title) + '</div><div class="v" style="font-size:15px;margin-top:14px">Chưa có dữ liệu</div><div class="s">Giao diện để sẵn</div></div>';
 
 /* ---------- Kỳ ---------- */
-function setRange(from, to){
+/* Lùi n tháng, giữ ngày (kẹp về cuối tháng). Ngày cuối tháng thì về cuối tháng đích. */
+function backMonths(d, n){
+  const y = +d.slice(0,4), m = +d.slice(5,7), day = +d.slice(8,10);
+  const t = new Date(Date.UTC(y, m-1-n, 1)), ty = t.getUTCFullYear(), tm = t.getUTCMonth()+1;
+  const endT = new Date(Date.UTC(ty, tm, 0)).getUTCDate(), endS = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return ty + '-' + pad(tm) + '-' + pad(day === endS ? endT : Math.min(day, endT));
+}
+/* back: 'w' (lùi 7 ngày) hoặc số tháng để so cùng giai đoạn kỳ lịch trước; bỏ trống = kỳ liền trước cùng độ dài. */
+function setRange(from, to, back){
   if(from > to){ const t = from; from = to; to = t; }
   R = { from, to };
   const len = dayDiff(from, to) + 1;
-  P = { from: addDays(from, -len), to: addDays(from, -1) };
+  P = back === 'w' ? { from: addDays(from, -7), to: addDays(to, -7) }
+    : back ? { from: backMonths(from, back), to: backMonths(to, back) }
+    : { from: addDays(from, -len), to: addDays(from, -1) };
   $('fFrom').value = from; $('fTo').value = to;
   $('cmpNote').textContent = 'So với ' + vnDate(P.from) + ' – ' + vnDate(P.to);
   renderAll();
@@ -566,10 +577,12 @@ function setRange(from, to){
 function preset(p){
   const today = localStr(new Date());
   const y = +today.slice(0,4), m = +today.slice(5,7);
-  if(p === 'month') return setRange(today.slice(0,8)+'01', today);
-  if(p === 'lastmonth'){ const f = (m===1 ? (y-1)+'-12' : y+'-'+pad(m-1)) + '-01'; return setRange(f, addDays(today.slice(0,8)+'01', -1)); }
-  if(p === 'quarter'){ const qm = Math.floor((m-1)/3)*3+1; return setRange(y+'-'+pad(qm)+'-01', today); }
-  if(p === 'year')  return setRange(y+'-01-01', today);
+  if(p === 'week') return setRange(weekStart(today), today, 'w');
+  if(p === 'lastweek'){ const w = addDays(weekStart(today), -7); return setRange(w, addDays(w, 6), 'w'); }
+  if(p === 'month') return setRange(today.slice(0,8)+'01', today, 1);
+  if(p === 'lastmonth'){ const f = (m===1 ? (y-1)+'-12' : y+'-'+pad(m-1)) + '-01'; return setRange(f, addDays(today.slice(0,8)+'01', -1), 1); }
+  if(p === 'quarter'){ const qm = Math.floor((m-1)/3)*3+1; return setRange(y+'-'+pad(qm)+'-01', today, 3); }
+  if(p === 'year')  return setRange(y+'-01-01', today, 12);
   setRange(addDays(today, -(+p-1)), today);
 }
 function buckets(r){
