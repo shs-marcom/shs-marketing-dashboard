@@ -132,6 +132,11 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .tbl tr:last-child td{border-bottom:0}
+.tscroll{overflow-x:auto}
+.ch-tbl tr.on td{background:#FFF4EA}
+.ch-tbl tr.on td:first-child{box-shadow:inset 3px 0 0 var(--orange,#F47920);font-weight:700;color:#C2560B}
+.ch-tbl tr.sum td{font-weight:700;border-top:2px solid var(--line);background:#F4F7FC}
+.ch-tbl .sub{display:block;font-size:10.5px;font-weight:600}
 .tbl td b{color:var(--navy)}
 .tbl .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
 
@@ -162,6 +167,16 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .bars .fill{height:100%;border-radius:99px;background:var(--navy)}
 .bars .val{text-align:right;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
 .bars .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars2 .b2{display:grid;grid-template-columns:150px 1fr;column-gap:10px;row-gap:3px;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bars2 .b2:last-child{border-bottom:0}
+.bars2 .lb{grid-row:span 2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--navy)}
+.bars2 .lb em{display:block;font-style:normal;font-weight:500;font-size:10.5px;color:var(--gray)}
+.bars2 .tr{display:grid;grid-template-columns:1fr 62px;gap:8px;align-items:center}
+.bars2 .track{height:9px;background:#EEF2F8;border-radius:99px;overflow:hidden}
+.bars2 .fill{height:100%;border-radius:99px}
+.bars2 .val{text-align:right;font-weight:700;color:#0A2D5C;font-variant-numeric:tabular-nums}
+.bars2 .val.o{color:#C2560B}
+.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle}
 .empty-note{color:var(--gray);font-size:12.5px;padding:14px 0;text-align:center}
 .lnk{border:0;background:none;color:var(--orange);font-weight:700;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0}
 .lnk:hover{text-decoration:underline}
@@ -349,7 +364,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
     </div>
     <div class="grid3">
       <div class="card"><h3>Theo dõi mới &amp; bỏ theo dõi</h3><div class="chart sm"><canvas id="chFbFol"></canvas></div></div>
-      <div class="card"><h3>Theo nhóm nội dung <span class="r">xem TB / bài</span></h3><div class="bars" id="fbGrp"></div></div>
+      <div class="card"><h3>Theo nhóm nội dung <span class="r"><i class="lg" style="background:#0A2D5C"></i>lượt xem · <i class="lg" style="background:#F47920"></i>tương tác</span></h3><div class="bars2" id="fbGrp"></div></div>
       <div class="card"><h3>Theo ngày đăng <span class="r">xem TB / bài</span></h3><div class="bars" id="fbDow"></div></div>
     </div>
   </section>
@@ -410,6 +425,12 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Cơ cấu kênh mở tài khoản <span class="r" id="khGrain2"></span></h3><div class="chart"><canvas id="chKhMix"></canvas></div></div>
       <div class="card"><h3>Tỷ lệ TK có nạp tiền <span class="r">% TK mở mới</span></h3><div class="chart"><canvas id="chKhRate"></canvas></div></div>
     </div>
+    <div class="card" style="margin-top:14px"><h3>Hiệu quả theo kênh <span class="r">kỳ đang chọn · so kỳ trước</span></h3><div class="tscroll"><table class="tbl ch-tbl" id="khChTbl"></table></div><div class="note" id="noteKhCh"></div></div>
+    <div class="grid2e">
+      <div class="card"><h3>Online &amp; MKT: mở mới và nạp tiền <span class="r" id="khGrain3"></span></h3><div class="chart"><canvas id="chKhOn"></canvas></div></div>
+      <div class="card"><h3>Tỷ lệ nạp tiền theo kênh <span class="r">% TK mở mới của kênh</span></h3><div class="chart"><canvas id="chKhRateCh"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Online &amp; MKT qua từng <span id="khOnUnit">tuần</span> <span class="r">đặt cạnh lượt tiếp cận các kênh</span></h3><div class="tscroll"><table class="tbl" id="khOnTbl"></table></div></div>
     <div class="card" style="margin-top:14px"><h3>NAV &amp; dư nợ <span class="r">số cuối mỗi ngày / tuần</span></h3><div class="chart"><canvas id="chKhNav"></canvas></div></div>
   </section>
 </main>
@@ -761,7 +782,9 @@ function convSum(r){
   if(!rows.length) return null;
   const s = k => rows.some(c => c[k] != null) ? rows.reduce((t,c) => t + (c[k]||0), 0) : null;
   const last = k => { for(let i = rows.length-1; i >= 0; i--) if(rows[i][k] != null) return { v: rows[i][k], at: rows[i].date }; return null; };
-  return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'),
+  return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'), act:s('act'),
+           paidMkt:s('paidMkt'), paidTvdt:s('paidTvdt'), paidQuay:s('paidQuay'),
+           navMkt:s('navMkt'), navTvdt:s('navTvdt'), navQuay:s('navQuay'),
            navNew:s('navNew'), nav:last('nav'), debt:last('debt') };
 }
 function webPostRows(){ return (D.webPosts && D.webPosts.rows) || null; }
@@ -791,6 +814,18 @@ function groupBars(ch, el, r){
   const list = Object.values(m).map(x => ({ g:x.g, n:x.n, avg: x.v / x.n })).sort((a,b) => b.avg - a.avg).slice(0, 7);
   const max = Math.max(1, ...list.map(x => x.avg));
   $(el).innerHTML = list.length ? list.map((x,i) => bar(x.g + ' (' + x.n + ')', x.avg, max, PAL[i % PAL.length])).join('') : '<div class="empty-note">Chưa có bài trong kỳ này.</div>';
+}
+/** Nhóm nội dung: tổng lượt xem và tổng tương tác của bài đăng trong kỳ. */
+function groupBars2(ch, el, r){
+  const m = {};
+  ((D.posts && D.posts.rows) || []).filter(p => p[0] === ch && inR(p[1], r)).forEach(p => { const g = p[6] || 'Chưa phân nhóm'; const a = m[g] || (m[g] = { g, n:0, v:0, e:0 }); a.n++; a.v += (+p[4]||0); a.e += (+p[5]||0); });
+  const list = Object.values(m).sort((a,b) => b.v - a.v).slice(0, 8);
+  const mv = Math.max(1, ...list.map(x => x.v)), me = Math.max(1, ...list.map(x => x.e));
+  $(el).innerHTML = list.length ? list.map(x =>
+    '<div class="b2"><span class="lb" title="' + esc(x.g) + '">' + esc(x.g) + ' <em>' + x.n + ' bài</em></span>' +
+    '<div class="tr"><div class="track"><div class="fill" style="width:' + Math.max(2, x.v/mv*100) + '%;background:#0A2D5C"></div></div><span class="val">' + fmtK(x.v) + '</span></div>' +
+    '<div class="tr"><div class="track"><div class="fill" style="width:' + Math.max(2, x.e/me*100) + '%;background:#F47920"></div></div><span class="val o">' + fmtK(x.e) + '</span></div></div>').join('')
+    : '<div class="empty-note">Chưa có bài trong kỳ này.</div>';
 }
 function dowBars(ch, el, r){
   const m = DOW.map(() => ({ n:0, v:0 }));
@@ -1231,7 +1266,7 @@ function renderFb(c, p){
   drawChart('chFb', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
   topPosts('fb', 'fbTop');
   inOutChart('chFbFol', fb.days, col(fb,'newF'), col(fb,'unF'), 'Theo dõi mới', 'Bỏ theo dõi');
-  groupBars('fb', 'fbGrp', R);
+  groupBars2('fb', 'fbGrp', R);
   dowBars('fb', 'fbDow', R);
 }
 function renderYt(c, p){
@@ -1358,7 +1393,8 @@ function renderPr(c, p){
   renderPrItems();
   const all = pr.items || [];
   const oldest = all.length ? all[all.length-1].d : null;
-  $('notePr').textContent = oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '';
+  $('notePr').textContent = [oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '',
+    pr.privateDropped ? 'Không tính ' + fmt(pr.privateDropped) + ' tin khai thác đời tư, lifestyle của Chủ tịch HĐQT và gia đình (trong 400 ngày gần nhất).' : ''].filter(Boolean).join(' ');
 }
 function renderPrItems(){
   const pr = D.pr; if(!pr) return;
@@ -1375,7 +1411,8 @@ function renderKh(c, p){
   const a = c.cv, b = p.cv || {};
   if(!a){
     $('khTiles').innerHTML = emptyTile('Tài khoản mở mới') + emptyTile('Tài khoản có nạp tiền') + emptyTile('NAV') + emptyTile('Dư nợ');
-    destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav');
+    destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav'); destroy('chKhOn'); destroy('chKhRateCh');
+    $('khChTbl').innerHTML = ''; $('khOnTbl').innerHTML = ''; $('noteKhCh').textContent = '';
     $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Quản trị dữ liệu.';
     return;
   }
@@ -1414,6 +1451,77 @@ function renderKh(c, p){
     plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmtTy(c.parsed.y) } } },
     scales:{ x:{ grid:{ display:false } }, y:{ ticks:{ callback: v => fmtTy(v) } }, y1:{ position:'right', grid:{ display:false }, ticks:{ callback: v => fmtTy(v) } } } } });
   else destroy('chKhNav');
+  renderKhChannels(a, p.cv, B);
+}
+
+/** Bảng và biểu đồ theo kênh mở tài khoản, nhấn mạnh Online & MKT. */
+const KH_CH = [
+  { k:'mkt',  nm:'Online & MKT', paid:'paidMkt',  nav:'navMkt',  cl:'#F47920', on:true },
+  { k:'tvdt', nm:'TVĐT',         paid:'paidTvdt', nav:'navTvdt', cl:'#0A2D5C' },
+  { k:'counter', nm:'Quầy',      paid:'paidQuay', nav:'navQuay', cl:'#3D8BE8' }
+];
+function renderKhChannels(a, b, B){
+  b = b || null;
+  const rate = (x, y) => (x == null || !y) ? null : x / y * 100;
+  const cell = (v, d) => '<td>' + v + (d ? '<span class="sub">' + d + '</span>' : '') + '</td>';
+  const row = (cls, nm, o, ob, kO, kP, kN) => {
+    const op = o[kO], pd = o[kP], nv = o[kN], r = rate(pd, op);
+    const opP = ob ? ob[kO] : null, rP = ob ? rate(ob[kP], ob[kO]) : null;
+    return '<tr class="' + cls + '"><td>' + nm + '</td>' +
+      cell('<b>' + fmt(op) + '</b>', deltaMini(op, opP)) +
+      cell(cls === 'sum' ? '100%' : pctS(rate(op, a.tot))) +
+      cell(fmt(pd), deltaMini(pd, ob ? ob[kP] : null)) +
+      cell('<b>' + pctS(r) + '</b>', (r != null && rP != null) ? '<i style="color:' + (r >= rP ? C.green : C.red) + ';font-size:10.5px">' + deltaPt(r, rP).txt + '</i>' : '') +
+      cell(fmtTy(nv), deltaMini(nv, ob ? ob[kN] : null)) +
+      cell(pd ? fmtTy(nv / pd) : '–') + '</tr>';
+  };
+  const have = KH_CH.filter(c => a[c.k] != null);
+  $('khChTbl').innerHTML = '<tr><th>Kênh</th><th>TK mở mới</th><th>Cơ cấu</th><th>TK có nạp tiền</th><th>Tỷ lệ nạp tiền</th><th>NAV KH mới</th><th>NAV TB / TK nạp</th></tr>' +
+    have.map(c => row(c.on ? 'on' : '', c.nm, a, b, c.k, c.paid, c.nav)).join('') +
+    row('sum', 'Tổng', a, b, 'tot', 'paid', 'navNew');
+  const on = a.mkt, onR = rate(a.paidMkt, a.mkt), allR = rate(a.paid, a.tot);
+  $('noteKhCh').innerHTML = (on != null && onR != null && allR != null)
+    ? 'Online &amp; MKT mở <b>' + fmt(on) + '</b> TK (' + pctS(rate(on, a.tot)) + ' tổng), tỷ lệ nạp tiền <b>' + pctS(onR) + '</b> so với bình quân công ty <b>' + pctS(allR) + '</b>.'
+    : '';
+  // Biểu đồ Online & MKT
+  $('khGrain3').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
+  const cr = (D.conv || []).map(x => [x.date, x.mkt, x.paidMkt, x.tvdt, x.paidTvdt, x.counter, x.paidQuay]);
+  const oS = series(cr, 1, R, B), pS = series(cr, 2, R, B);
+  if(oS) drawChart('chKhOn', { data:{ labels:B.keys.map(B.label), datasets:[
+      { type:'bar', label:'TK mở mới Online & MKT', data:oS, backgroundColor:'#F47920', borderRadius:4, yAxisID:'y' },
+      { type:'bar', label:'TK có nạp tiền', data:pS || [], backgroundColor:'#0A2D5C', borderRadius:4, yAxisID:'y' },
+      { type:'line', label:'Tỷ lệ nạp tiền (%)', data: pS ? oS.map((x,i) => x ? Math.round(pS[i]/x*1000)/10 : null) : [], borderColor:'#16A34A', backgroundColor:'#16A34A', tension:.3, pointRadius:2, borderWidth:2, yAxisID:'y1', spanGaps:true } ] },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + (c.dataset.yAxisID === 'y1' ? fmt1(c.parsed.y) + '%' : fmt(c.parsed.y)) } } },
+      scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ precision:0 } }, y1:{ position:'right', beginAtZero:true, grid:{ display:false }, ticks:{ callback: v => v + '%' } } } } });
+  else destroy('chKhOn');
+  const rDs = [[1,2,'Online & MKT','#F47920'],[3,4,'TVĐT','#0A2D5C'],[5,6,'Quầy','#3D8BE8']].map(([i,j,l,cl]) => {
+    const t = series(cr, i, R, B), q = series(cr, j, R, B);
+    return (t && q) ? { label:l, data:t.map((x,k) => x ? Math.round(q[k]/x*1000)/10 : null), borderColor:cl, backgroundColor:cl, tension:.3, pointRadius:2, borderWidth: l === 'Online & MKT' ? 3 : 2, spanGaps:true } : null;
+  }).filter(Boolean);
+  if(rDs.length) drawChart('chKhRateCh', { type:'line', data:{ labels:B.keys.map(B.label), datasets:rDs },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false }, plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmt1(c.parsed.y) + '%' } } },
+      scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ callback: v => v + '%' } } } } });
+  else destroy('chKhRateCh');
+  // Bảng Online & MKT qua từng tuần / tháng, cạnh lượt tiếp cận
+  const len = dayDiff(R.from, R.to) + 1, byMonth = len > 62;
+  $('khOnUnit').textContent = byMonth ? 'tháng' : 'tuần';
+  const subs = [];
+  for(let d = R.from; d <= R.to; ){
+    let end;
+    if(byMonth){ const t = toUTC(d); end = utcStr(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, 0))); }
+    else end = addDays(weekStart(d), 6);
+    if(end > R.to) end = R.to;
+    subs.push({ from:d, to:end });
+    d = addDays(end, 1);
+  }
+  const rowsH = subs.map(sr => {
+    const c = calc(sr), v = c.cv || {};
+    const lbl = byMonth ? 'Tháng ' + sr.from.slice(5,7) + '/' + sr.from.slice(0,4) : vnShort(sr.from) + ' – ' + vnShort(sr.to);
+    return '<tr><td>' + lbl + '</td><td>' + fmtK(c.aw.views) + '</td><td>' + fmt(c.web.sessions) + '</td><td><b style="color:#C2560B">' + fmt(v.mkt) + '</b></td><td>' + pctS(rate(v.mkt, v.tot)) +
+      '</td><td>' + fmt(v.paidMkt) + '</td><td><b>' + pctS(rate(v.paidMkt, v.mkt)) + '</b></td><td>' + fmtTy(v.navMkt) + '</td></tr>';
+  });
+  $('khOnTbl').innerHTML = '<tr><th>' + (byMonth ? 'Tháng' : 'Tuần') + '</th><th>Lượt xem các kênh</th><th>Phiên website</th><th>TK Online &amp; MKT</th><th>% tổng TK mở</th><th>TK nạp tiền</th><th>Tỷ lệ nạp</th><th>NAV KH mới</th></tr>' + rowsH.join('');
 }
 
 /* =====================================================================

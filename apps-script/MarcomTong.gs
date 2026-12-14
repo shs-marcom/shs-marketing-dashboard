@@ -33,7 +33,12 @@ var MT = {
   CACHE_KEY: 'marcom_overview_v2',
   CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
-  DROP: 'Loại'
+  DROP: 'Loại',
+  // Không tính tin khai thác đời tư / lifestyle của Chủ tịch HĐQT và gia đình (anh Hiệp yêu cầu 14/12/2026).
+  // 1) Tag phụ "Đời sống cá nhân" (máy hoặc người duyệt gắn). 2) Lưới an toàn: tiêu đề nhắc Chủ tịch + từ khóa đời tư.
+  PRIVATE_TAG: 'Đời sống cá nhân',
+  CHAIR_RE: /(Đỗ Quang Vinh|Quang Vinh|chủ tịch (HĐQT )?SHS|chủ tịch Chứng khoán SHS|chủ tịch Chứng khoán Sài Gòn)/i,
+  LIFE_RE: /(vợ|chồng|con gái|con trai|các con|bố mẹ|gia đình|hôn nhân|đám cưới|hẹn hò|bạn gái|tình yêu|biệt thự|siêu xe|du thuyền|hàng hiệu|thời trang|phong cách sống|lifestyle|đời tư|ái nữ|quý tử|thiếu gia|cháu nội|cháu ngoại|sinh nhật|kỳ nghỉ|du lịch)/i
 };
 
 /* ============================ API ============================ */
@@ -201,7 +206,7 @@ function mtPr_() {
   var str = function (k, i) { var v = get(k, i); return v === null || v === undefined ? '' : String(v).trim(); };
 
   var minDay = Utilities.formatDate(new Date(Date.now() - MT.PR_DAYS * 86400000), TZ, 'yyyy-MM-dd');
-  var groups = [], gIdx = {}, agg = {}, items = [], total = 0;
+  var groups = [], gIdx = {}, agg = {}, items = [], total = 0, privN = 0;
   for (var i = 0; i < last - 1; i++) {
     if (str('Trạng thái', i) === MT.DROP) continue;
     var g = str('Nhóm (duyệt)', i) || str('Nhóm', i);
@@ -211,6 +216,8 @@ function mtPr_() {
     if (!d || d < minDay) continue;
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
+    var title0 = str('Tiêu đề', i);
+    if (tag === MT.PRIVATE_TAG || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
     var key = str('Ảnh hưởng nguồn', i) === 'Trọng điểm';
     var focus = str('Tập trung SHS', i) === 'Có';
     if (!(g in gIdx)) { gIdx[g] = groups.length; groups.push(g); }
@@ -240,7 +247,7 @@ function mtPr_() {
   return {
     groups: groups, shsGroups: MT.SHS_GROUPS,
     cols: ['d', 'group', 'n', 'pos', 'neu', 'neg', 'keySrc', 'focus', 'competitor'],
-    days: days, items: items.slice(0, MT.PR_ITEMS), total: total
+    days: days, items: items.slice(0, MT.PR_ITEMS), total: total, privateDropped: privN
   };
 }
 
