@@ -189,6 +189,30 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .ins-card ul{margin:2px 0 2px 18px}
 .ins-card li{font-size:12.8px;line-height:1.6;margin:2px 0}
 .ins-tools{display:flex;gap:8px;flex-wrap:wrap}
+.insv .meta{font-size:11px;color:var(--gray);margin-bottom:8px}
+.ins-key{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:12px;padding:13px 16px;margin-bottom:12px;font-size:14px;line-height:1.55;font-weight:600}
+.ins-key .tag{flex:0 0 auto;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:4px 8px;border-radius:6px;margin-top:2px}
+.ins-key .n,.ins-key .up,.ins-key .dn{color:var(--yellow);background:none}
+.ins-key mark{background:rgba(255,182,40,.28);color:#fff}
+.ins-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ins-col{border-radius:12px;padding:11px 13px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue)}
+.ins-col.risk{border-top-color:var(--red);background:#FFFAFA}
+.ins-col.reco{border-top-color:var(--orange);background:#FFF9F3}
+.ins-col h5{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.ins-col.risk h5{color:var(--red)} .ins-col.reco h5{color:var(--orange)}
+.ins-col ul{list-style:none;margin:0}
+.ins-col li{position:relative;padding-left:14px;font-size:12.6px;line-height:1.55;margin:6px 0}
+.ins-col li::before{content:'';position:absolute;left:0;top:7px;width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.ins-col.risk li::before{background:var(--red)} .ins-col.reco li::before{background:var(--orange)}
+.ins-col.reco ol{margin:0;padding:0;list-style:none;counter-reset:r}
+.ins-col.reco ol li{padding-left:22px}
+.ins-col.reco ol li::before{counter-increment:r;content:counter(r);width:16px;height:16px;top:2px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.insv b,.ins-card b{color:var(--navy);font-weight:700}
+.insv mark,.ins-card mark{background:#FFE6CC;color:inherit;padding:0 3px;border-radius:4px;font-weight:600}
+.insv .n,.ins-card .n{color:var(--navy);font-weight:700}
+.insv .up,.ins-card .up{color:var(--green);font-weight:700}
+.insv .dn,.ins-card .dn{color:var(--red);font-weight:700}
+@media (max-width:1100px){.ins-cols{grid-template-columns:1fr}}
 
 /* Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(8,20,45,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:36px 18px;overflow-y:auto}
@@ -269,7 +293,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
     <div class="h2"><b>Phễu khách hàng SHS</b><span>Từ nhận biết đến giới thiệu, theo chuẩn hành trình khách hàng mới</span></div>
     <div class="funnel" id="funnel"></div>
 
-    <div class="h2"><b>Nhận định &amp; đề xuất</b><span>Claude viết theo mốc tuần, tháng, quý: phễu, nội dung, nhóm SPDV, kênh, đề xuất</span></div>
+    <div class="h2"><b>Nhận định &amp; đề xuất</b><span>Claude viết theo mốc tuần, tháng, quý: kết luận, phát hiện chính, điểm nghẽn, đề xuất</span></div>
     <div class="ins">
       <div class="card">
         <div class="ins-bar">
@@ -433,7 +457,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
         <div><label for="iFrom">Từ ngày</label><input type="date" id="iFrom" readonly></div>
         <div><label for="iTo">Đến ngày</label><input type="date" id="iTo" readonly></div>
       </div>
-      <label for="iText">Nhận định</label><textarea id="iText" style="min-height:260px" placeholder="Dòng bắt đầu bằng ## là tiêu đề mục, dòng bắt đầu bằng - là gạch đầu dòng"></textarea>
+      <label for="iText">Nhận định</label><textarea id="iText" style="min-height:260px" placeholder="Dòng ## là tiêu đề mục (Kết luận, Phát hiện chính, Điểm nghẽn). Dòng - là một ý. **chữ** in đậm, ==chữ== tô nền."></textarea>
       <label for="iReco">Đề xuất</label><textarea id="iReco" placeholder="Việc nên làm kỳ tới, mỗi ý một dòng"></textarea>
       <div class="note">Dòng bắt đầu bằng ## là tiêu đề mục, dòng bắt đầu bằng - là gạch đầu dòng. Lưu sẽ ghi đè bản hiện tại của kỳ này.</div>
       <div class="act"><button class="btn btn-soft" data-close="insModal">Hủy</button><button class="btn btn-orange" id="btnInsSave">Lưu</button></div>
@@ -918,6 +942,33 @@ function prevPeriod(per){
 }
 function curPeriod(){ const list = insPeriods(insKind); return list.find(x => x.from === insSel[insKind]) || list[0]; }
 function insFor(per){ return (D.insights || []).filter(x => x.kind === per.kind && x.from === per.from).pop(); }
+/** Tô màu trong một dòng nhận định: **nhãn**, ==cụm chính==, số tăng (xanh), số giảm (đỏ), số khác (navy). */
+const INS_NUM = /([▲▼])\s?(\d[\d.,]*\s?%?)|(tăng|giảm)(\s(?:từ\s|còn\s|lên\s|xuống\s)?)(\d[\d.,]*\s?%)|(?<![\p{L}\d#&;.,/])(\d[\d.,/]*(?:\s?(?:%|nghìn tỷ|tỷ|triệu|nghìn))?)/gu;
+function insInline(t){
+  let s = esc(String(t || '')).replace(INS_NUM, (m, sym, v1, w, sp, v2, v3) => {
+    if(sym) return '<span class="' + (sym === '▲' ? 'up' : 'dn') + '">' + sym + ' ' + v1 + '</span>';
+    if(w) return w + sp + '<span class="' + (w === 'tăng' ? 'up' : 'dn') + '">' + v2 + '</span>';
+    return '<span class="n">' + v3 + '</span>';
+  });
+  return s.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/==(.+?)==/g, '<mark>$1</mark>');
+}
+/** Tách nhận định theo mục "## ". Trả về null nếu không theo khung gọn (Kết luận / Phát hiện chính / Điểm nghẽn). */
+function insSections(t){
+  const sec = {}; let cur = null;
+  String(t || '').split(/\r?\n/).forEach(l => {
+    const s = l.trim(); if(!s) return;
+    const m = /^#{1,3}\s*(.+)$/.exec(s);
+    if(m){ cur = m[1].trim().toLowerCase(); sec[cur] = []; return; }
+    if(cur) sec[cur].push(s);
+  });
+  return (sec['kết luận'] || sec['phát hiện chính']) ? sec : null;
+}
+function insList(lines, ordered){
+  const items = (lines || []).map(s => s.replace(/^([-•*]|\d+[.)])\s*/, '')).filter(Boolean);
+  if(!items.length) return '<div class="empty-note">Chưa có</div>';
+  const tag = ordered ? 'ol' : 'ul';
+  return '<' + tag + '>' + items.map(x => '<li>' + insInline(x) + '</li>').join('') + '</' + tag + '>';
+}
 function insHtml(t){
   let out = '', ul = false;
   const close = () => { if(ul){ out += '</ul>'; ul = false; } };
@@ -925,8 +976,8 @@ function insHtml(t){
     const s = l.trim();
     if(!s){ close(); return; }
     if(/^#{1,3}\s/.test(s)){ close(); out += '<h4>' + esc(s.replace(/^#+\s*/, '')) + '</h4>'; }
-    else if(/^[-•*]\s/.test(s)){ if(!ul){ out += '<ul>'; ul = true; } out += '<li>' + esc(s.replace(/^[-•*]\s*/, '')) + '</li>'; }
-    else { close(); out += '<p>' + esc(s) + '</p>'; }
+    else if(/^[-•*]\s/.test(s)){ if(!ul){ out += '<ul>'; ul = true; } out += '<li>' + insInline(s.replace(/^[-•*]\s*/, '')) + '</li>'; }
+    else { close(); out += '<p>' + insInline(s) + '</p>'; }
   });
   close();
   return out;
@@ -946,9 +997,19 @@ function renderInsights(){
     return;
   }
   const stale = ex.to < per.to;
-  $('insBody').innerHTML = '<div class="ins-card"><div class="meta">' + esc(per.label) + ' · số liệu ' + vnDate(ex.from) + ' – ' + vnDate(ex.to) +
-    (ex.by ? ' · ' + esc(ex.by) : '') + (ex.at ? ' · ' + esc(SHS.fmtDateTimeVN(ex.at)) : '') + '</div>' +
-    insHtml(ex.text) + (ex.reco ? '<h4 class="reco">Đề xuất</h4>' + insHtml(ex.reco) : '') + '</div>' +
+  const meta = '<div class="meta">' + esc(per.label) + ' · số liệu ' + vnDate(ex.from) + ' – ' + vnDate(ex.to) +
+    (ex.by ? ' · ' + esc(ex.by) : '') + (ex.at ? ' · ' + esc(SHS.fmtDateTimeVN(ex.at)) : '') + '</div>';
+  const sec = insSections(ex.text);
+  const recoLines = String(ex.reco || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  $('insBody').innerHTML = (sec ?
+    '<div class="insv">' + meta +
+      ((sec['kết luận'] || []).length ? '<div class="ins-key"><span class="tag">Kết luận</span><div>' + insInline(sec['kết luận'].join(' ')) + '</div></div>' : '') +
+      '<div class="ins-cols">' +
+        '<div class="ins-col"><h5>Phát hiện chính</h5>' + insList(sec['phát hiện chính']) + '</div>' +
+        '<div class="ins-col risk"><h5>Điểm nghẽn</h5>' + insList(sec['điểm nghẽn']) + '</div>' +
+        '<div class="ins-col reco"><h5>Đề xuất</h5>' + insList(recoLines.length ? recoLines : sec['đề xuất'], true) + '</div>' +
+      '</div></div>'
+    : '<div class="ins-card">' + meta + insHtml(ex.text) + (ex.reco ? '<h4 class="reco">Đề xuất</h4>' + insHtml(ex.reco) : '') + '</div>') +
     (stale ? '<div class="note">Đã có thêm số liệu đến ' + vnDate(per.to) + '.' + (admin ? ' Bấm "Tạo lại" để cập nhật.' : '') + '</div>' : '');
 }
 
@@ -1413,24 +1474,33 @@ $('btnInfo').addEventListener('click', () => openModal('infoModal'));
 $('btnInsEdit').addEventListener('click', () => {
   const per = curPeriod(), ex = insFor(per);
   $('iKind').value = per.kind; $('iFrom').value = ex ? ex.from : per.from; $('iTo').value = ex ? ex.to : per.to;
-  $('iText').value = ex ? ex.text : '## Phễu khách hàng\n\n## Nội dung\n\n## Nhóm sản phẩm, dịch vụ\n\n## Kênh\n\n## Điểm nghẽn\n- ';
+  $('iText').value = ex ? ex.text : '## Kết luận\n\n## Phát hiện chính\n- **Nhãn:** \n\n## Điểm nghẽn\n- **Nhãn:** ';
   $('iReco').value = ex ? ex.reco : '- ';
   $('insTitle').textContent = 'Nhận định & đề xuất · ' + per.label;
   openModal('insModal');
 });
 function aiReady(){ return !!(D && D.ai && D.ai.ready); }
 const AI_PROMPT = [
-  'Bạn là chuyên gia chiến lược marketing và truyền thông ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Chứng khoán SHS.',
+  'Bạn là chuyên gia chiến lược marketing và truyền thông ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Chứng khoán SHS. Người đọc đã xem thẻ phễu và cột Tín hiệu nhanh, nên không cần nhắc lại số liệu.',
   'Dưới đây là số liệu tổng hợp của một kỳ so với kỳ trước cùng số ngày.',
   'Yêu cầu:',
-  '- Đi từ tổng quát đến chi tiết: Phễu, rồi Nội dung, rồi Nhóm sản phẩm dịch vụ, rồi Kênh, cuối cùng Điểm nghẽn và Đề xuất.',
-  '- Mang tính chiến lược: chỉ ra điểm nghẽn, điểm yếu; nguyên nhân chưa chứng minh được thì ghi rõ là giả thuyết.',
-  '- Chỉ dùng số trong đầu vào, không bịa số. Thiếu dữ liệu thì nói thiếu. Kỳ đang chạy thì lưu ý khi so sánh.',
-  '- Dẫn số cụ thể (số tuyệt đối và % thay đổi). Đề xuất 3 đến 5 việc làm được trong kỳ tới, kèm chỉ số theo dõi.',
-  '- Tiếng Việt chuyên nghiệp, ngắn, không sáo rỗng, không gạch ngang dài, không ngôn ngữ khuyến nghị đầu tư. Khoảng 600 chữ.',
-  'Trả lời đúng khung sau, không thêm gì khác (dòng "## " là tiêu đề mục, dòng "- " là gạch đầu dòng):',
-  '## Tóm tắt', '## Phễu khách hàng', '## Nội dung', '## Nhóm sản phẩm, dịch vụ', '## Kênh', '## Điểm nghẽn', '- ...', '## Đề xuất', '- ...',
-  '', 'SỐ LIỆU:', ''
+  '- Không đọc lại số liệu từng chỉ số. Chỉ nêu điều số liệu cho thấy: phát hiện, nguyên nhân, hệ quả. Mỗi ý dẫn nhiều nhất 1 đến 2 con số làm bằng chứng.',
+  '- Chọn lọc vài ý quan trọng nhất, xét theo logic phễu, rồi nội dung, nhóm sản phẩm dịch vụ, kênh. Chỗ nào không có gì đáng nói thì bỏ qua.',
+  '- Nguyên nhân chưa chứng minh được thì ghi rõ là giả thuyết. Chỉ dùng số trong đầu vào, không bịa số.',
+  '- Mỗi gạch đầu dòng mở bằng một nhãn ngắn in đậm và dấu hai chấm, ví dụ "**Chuyển đổi:** ...", cả dòng không quá 25 chữ. Trong mỗi ý, bọc đúng một cụm quan trọng nhất bằng ==...==, ví dụ "==83% tài khoản mới chưa nạp tiền==".',
+  '- Toàn bài không quá 180 chữ. Tiếng Việt chuyên nghiệp, chắc ý, không sáo rỗng, không gạch ngang dài, không ngôn ngữ khuyến nghị đầu tư.',
+  'Trả lời đúng khung sau, bắt đầu ngay bằng "## Kết luận", không thêm gì khác:',
+  '## Kết luận',
+  'Một câu: điều quan trọng nhất của kỳ.',
+  '## Phát hiện chính',
+  '- 2 đến 3 ý.',
+  '## Điểm nghẽn',
+  '- 1 đến 3 ý.',
+  '## Đề xuất',
+  '- Đúng 3 việc làm trong kỳ tới, mỗi việc kèm chỉ số theo dõi trong ngoặc.',
+  '',
+  'SỐ LIỆU:',
+  ''
 ].join('\n');
 async function copyText(t){
   try{ await navigator.clipboard.writeText(t); return true; }catch(e){}

@@ -328,31 +328,25 @@ var CLAUDE = {
 };
 
 var CLAUDE_SYSTEM = [
-  'Bạn là chuyên gia chiến lược marketing và truyền thông trong ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS).',
+  'Bạn là chuyên gia chiến lược marketing và truyền thông trong ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS). Người đọc đã xem thẻ phễu và cột Tín hiệu nhanh, nên không cần nhắc lại số liệu.',
   'Đầu vào là số liệu tổng hợp của một kỳ (tuần, tháng hoặc quý) so với kỳ trước cùng số ngày: phễu khách hàng 7 bước của SHS, nội dung đã đăng, nhóm sản phẩm dịch vụ, các kênh (Website, Fanpage, YouTube, PR báo chí).',
   'Yêu cầu:',
-  '- Đi từ tổng quát đến chi tiết theo đúng thứ tự: Phễu, rồi Nội dung, rồi Nhóm sản phẩm dịch vụ, rồi Kênh, cuối cùng là Điểm nghẽn và Đề xuất.',
-  '- Mang tính chiến lược: chỉ ra điểm nghẽn hoặc điểm yếu (bước phễu rơi nhiều, kênh giảm, nội dung kéo kém, tỷ lệ chuyển đổi thấp), nêu nguyên nhân có thể nhưng ghi rõ đó là giả thuyết khi số liệu không chứng minh được.',
-  '- Chỉ dùng số trong đầu vào. Không bịa số, không suy ra số không có. Dữ liệu thiếu thì nói thẳng là thiếu. Kỳ đang chạy chưa đủ ngày thì lưu ý khi so sánh.',
-  '- Dẫn số cụ thể (số tuyệt đối và % thay đổi) cho mỗi nhận định quan trọng. Dùng dấu phẩy thập phân kiểu Việt Nam.',
-  '- Đề xuất 3 đến 5 việc cụ thể, làm được trong kỳ tới, gắn với kênh hoặc nhóm nội dung, kèm chỉ số để theo dõi.',
-  '- Tiếng Việt chuyên nghiệp, ngắn, chắc ý; không sáo rỗng, không ngôn ngữ quảng cáo, không dùng gạch ngang dài.',
-  '- Không dùng ngôn ngữ có thể hiểu là khuyến nghị đầu tư hay cam kết lợi nhuận.',
-  '- Mỗi phần 2 đến 4 câu. Toàn bộ không quá khoảng 600 chữ.'
+  '- Không đọc lại số liệu từng chỉ số. Chỉ nêu điều số liệu cho thấy: phát hiện, nguyên nhân, hệ quả. Mỗi ý dẫn nhiều nhất 1 đến 2 con số làm bằng chứng.',
+  '- Chọn lọc vài ý quan trọng nhất, xét theo logic phễu, rồi nội dung, nhóm sản phẩm dịch vụ, kênh. Chỗ nào không có gì đáng nói thì bỏ qua.',
+  '- Nguyên nhân chưa chứng minh được thì ghi rõ là giả thuyết. Chỉ dùng số trong đầu vào, không bịa số. Dùng dấu phẩy thập phân kiểu Việt Nam.',
+  '- Mỗi ý mở bằng một nhãn ngắn in đậm và dấu hai chấm, ví dụ "**Chuyển đổi:** ...", cả ý không quá 25 chữ. Trong mỗi ý, bọc đúng một cụm quan trọng nhất bằng ==...==.',
+  '- Toàn bài không quá 180 chữ. Tiếng Việt chuyên nghiệp, chắc ý, không sáo rỗng, không gạch ngang dài, không ngôn ngữ khuyến nghị đầu tư hay cam kết lợi nhuận.'
 ].join('\n');
 
 var CLAUDE_SCHEMA = {
   type: 'object',
   properties: {
-    tom_tat: { type: 'string', description: 'Một đến hai câu: kết luận chính của kỳ.' },
-    phieu: { type: 'string', description: 'Nhận định theo phễu khách hàng.' },
-    noi_dung: { type: 'string', description: 'Nhận định về nội dung đã đăng, bài nổi bật và bài yếu.' },
-    nhom_spdv: { type: 'string', description: 'Nhận định theo nhóm sản phẩm dịch vụ.' },
-    kenh: { type: 'string', description: 'Nhận định theo kênh truyền thông.' },
-    diem_nghen: { type: 'array', items: { type: 'string' }, description: 'Các điểm nghẽn hoặc điểm yếu, mỗi ý một câu.' },
-    de_xuat: { type: 'array', items: { type: 'string' }, description: '3 đến 5 đề xuất cụ thể kèm chỉ số theo dõi.' }
+    ket_luan: { type: 'string', description: 'Một câu: điều quan trọng nhất của kỳ.' },
+    phat_hien: { type: 'array', items: { type: 'string' }, description: '2 đến 3 phát hiện chính, mỗi ý một dòng có nhãn in đậm.' },
+    diem_nghen: { type: 'array', items: { type: 'string' }, description: '1 đến 3 điểm nghẽn chiến lược, mỗi ý một dòng có nhãn in đậm.' },
+    de_xuat: { type: 'array', items: { type: 'string' }, description: 'Đúng 3 việc làm trong kỳ tới, mỗi việc kèm chỉ số theo dõi trong ngoặc.' }
   },
-  required: ['tom_tat', 'phieu', 'noi_dung', 'nhom_spdv', 'kenh', 'diem_nghen', 'de_xuat'],
+  required: ['ket_luan', 'phat_hien', 'diem_nghen', 'de_xuat'],
   additionalProperties: false
 };
 
@@ -372,8 +366,7 @@ function marcomInsightGenerate_(s, b) {
   var out = mtClaudeCall_(key, model, effort, 'Kỳ ' + k.kind.toLowerCase() + ' từ ' + k.from + ' đến ' + k.to + '.\n\n' + data);
   var sec = function (h, v) { v = String(v || '').trim(); return v ? '## ' + h + '\n' + v : ''; };
   var list = function (a) { return (a || []).map(function (x) { return '- ' + String(x).trim(); }).filter(function (x) { return x.length > 2; }).join('\n'); };
-  var text = [sec('Tóm tắt', out.tom_tat), sec('Phễu khách hàng', out.phieu), sec('Nội dung', out.noi_dung),
-    sec('Nhóm sản phẩm, dịch vụ', out.nhom_spdv), sec('Kênh', out.kenh), sec('Điểm nghẽn', list(out.diem_nghen))]
+  var text = [sec('Kết luận', out.ket_luan), sec('Phát hiện chính', list(out.phat_hien)), sec('Điểm nghẽn', list(out.diem_nghen))]
     .filter(String).join('\n\n').slice(0, MT.INS_MAX);
   var reco = list(out.de_xuat).slice(0, MT.INS_MAX);
   if (!text && !reco) throw apiError_('Claude trả về nội dung rỗng, vui lòng thử lại.', 'claude_error');

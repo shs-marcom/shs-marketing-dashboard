@@ -17,7 +17,7 @@ if (-not $url) { $url = $def }
 @{ ApiUrl = $url.Trim() } | ConvertTo-Json | Set-Content (Join-Path $Dir 'config.json') -Encoding UTF8
 
 $sec = Read-Host "Dán key Admin dùng cho việc chạy tự động (không hiện ra màn hình)" -AsSecureString
-$sec | ConvertFrom-SecureString | Set-Content (Join-Path $Dir 'admin.key')
+[IO.File]::WriteAllText((Join-Path $Dir 'admin.key'), ($sec | ConvertFrom-SecureString))
 Write-Host "Đã lưu key (mã hóa) vào $Dir"
 
 if (-not (Get-Command claude -ErrorAction SilentlyContinue) -and -not (Test-Path "$env:USERPROFILE\.local\bin\claude.exe")) {
