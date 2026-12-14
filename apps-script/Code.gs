@@ -14,7 +14,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.3.0';
+var API_VERSION = '1.5.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -105,6 +105,8 @@ function route_(b) {
     case 'uploadConv': requireAdmin_(s); return uploadConv_(s, b);
     case 'marcom.overview': return marcomOverview_(s, b);
     case 'marcom.insight.save': requireAdmin_(s); return marcomInsightSave_(s, b);
+    case 'marcom.insight.generate': requireAdmin_(s); return marcomInsightGenerate_(s, b);
+    case 'marcom.insight.pending': requireAdmin_(s); return marcomInsightPending_(s, b);
     case 'pending.list': requireAdmin_(s); return pendingList_(s);
     case 'pending.sync': requireAdmin_(s); return pendingSync_(s);
     case 'pending.approve': requireAdmin_(s); return pendingApprove_(s, b);
