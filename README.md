@@ -4,7 +4,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 
 | Trang | Ai dùng | Làm gì |
 |---|---|---|
-| `index.html` — **Trang chủ: Tổ Kiến Marcom SHS** | Viewer, Admin | Bản đồ các mảng việc Marcom: ai (người, agent) đang làm gì. Nội dung ở `assets/to-kien.js` |
+| `index.html` — **Trang chủ: Tổ Kiến Marcom SHS** | Ai cũng xem được | Bản đồ các mảng việc Marcom: ai (người, agent) đang làm gì. Nội dung ở `assets/to-kien.js` |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
 | `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
