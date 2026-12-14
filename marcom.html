@@ -416,7 +416,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
         <tr><td>Nhóm nội dung</td><td>Nhóm người duyệt chọn; bài chưa duyệt lấy nhóm máy đoán.</td></tr>
         <tr><td>So với kỳ trước</td><td>Kỳ liền trước cùng số ngày. Nguồn chưa có số kỳ trước thì hiện N/A.</td></tr>
         <tr><td>Tín hiệu nhanh</td><td>Máy liệt kê chỉ số đổi từ 10% trở lên so với kỳ trước, theo bộ lọc ngày. Đây là số, chưa phải nhận định.</td></tr>
-        <tr><td>Nhận định &amp; đề xuất</td><td>Theo kỳ cố định (tuần thứ 2 đến chủ nhật, tháng, quý), không theo bộ lọc ngày. Quản trị viên bấm "Tạo nhận định" để Claude đọc số liệu kỳ (so với cùng số ngày đầu kỳ trước) và viết; bấm "Sửa" để chỉnh tay. Kỳ đang chạy tính số đến hôm qua.</td></tr>
+        <tr><td>Nhận định &amp; đề xuất</td><td>Theo kỳ cố định (tuần thứ 2 đến chủ nhật, tháng, quý), không theo bộ lọc ngày. Quản trị viên bấm "Tạo nhận định" để Claude đọc số liệu kỳ (so với cùng số ngày đầu kỳ trước) và viết; bấm "Sửa" để chỉnh tay. Khi chưa nối API Claude, nút đổi thành "Chép số liệu cho Claude": chép yêu cầu và số liệu để dán vào Claude, rồi dán kết quả bằng nút "Viết tay" / "Sửa". Kỳ đang chạy tính số đến hôm qua.</td></tr>
       </table>
     </div>
   </div>
@@ -924,11 +924,12 @@ function renderInsights(){
   $('insPeriod').innerHTML = list.map(x => '<option value="' + x.from + '">' + esc(x.label + (x.running ? ' (đang chạy)' : '') + (has.has(x.from) ? ' ✓' : '')) + '</option>').join('');
   $('insPeriod').value = per.from;
   const ex = insFor(per), admin = USER && USER.role === 'admin';
-  $('btnInsGen').textContent = ex ? 'Tạo lại' : 'Tạo nhận định';
+  $('btnInsGen').textContent = aiReady() ? (ex ? 'Tạo lại' : 'Tạo nhận định') : 'Chép số liệu cho Claude';
+  $('btnInsGen').title = aiReady() ? 'Claude đọc số liệu kỳ này và viết nhận định' : 'Chưa nối API Claude: chép số liệu và yêu cầu, dán vào Claude, rồi bấm Viết tay / Sửa để dán kết quả';
   $('btnInsEdit').textContent = ex ? 'Sửa' : 'Viết tay';
   if(!ex){
     $('insBody').innerHTML = '<div class="empty-note">Chưa có nhận định cho ' + esc(per.label.toLowerCase()) + (per.running ? ' (kỳ đang chạy, số đến ' + vnDate(per.to) + ')' : '') + '.' +
-      (admin ? ' Bấm "Tạo nhận định" để Claude viết từ số liệu kỳ này.' : ' Quản trị viên sẽ tạo khi có số liệu.') + '</div>';
+      (admin ? (aiReady() ? ' Bấm "Tạo nhận định" để Claude viết từ số liệu kỳ này.' : ' Bấm "Chép số liệu cho Claude", dán vào Claude, rồi bấm "Viết tay" để dán kết quả.') : ' Quản trị viên sẽ tạo khi có số liệu.') + '</div>';
     return;
   }
   const stale = ex.to < per.to;
@@ -1404,8 +1405,38 @@ $('btnInsEdit').addEventListener('click', () => {
   $('insTitle').textContent = 'Nhận định & đề xuất · ' + per.label;
   openModal('insModal');
 });
+function aiReady(){ return !!(D && D.ai && D.ai.ready); }
+const AI_PROMPT = [
+  'Bạn là chuyên gia chiến lược marketing và truyền thông ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Chứng khoán SHS.',
+  'Dưới đây là số liệu tổng hợp của một kỳ so với kỳ trước cùng số ngày.',
+  'Yêu cầu:',
+  '- Đi từ tổng quát đến chi tiết: Phễu, rồi Nội dung, rồi Nhóm sản phẩm dịch vụ, rồi Kênh, cuối cùng Điểm nghẽn và Đề xuất.',
+  '- Mang tính chiến lược: chỉ ra điểm nghẽn, điểm yếu; nguyên nhân chưa chứng minh được thì ghi rõ là giả thuyết.',
+  '- Chỉ dùng số trong đầu vào, không bịa số. Thiếu dữ liệu thì nói thiếu. Kỳ đang chạy thì lưu ý khi so sánh.',
+  '- Dẫn số cụ thể (số tuyệt đối và % thay đổi). Đề xuất 3 đến 5 việc làm được trong kỳ tới, kèm chỉ số theo dõi.',
+  '- Tiếng Việt chuyên nghiệp, ngắn, không sáo rỗng, không gạch ngang dài, không ngôn ngữ khuyến nghị đầu tư. Khoảng 600 chữ.',
+  'Trả lời đúng khung sau, không thêm gì khác (dòng "## " là tiêu đề mục, dòng "- " là gạch đầu dòng):',
+  '## Tóm tắt', '## Phễu khách hàng', '## Nội dung', '## Nhóm sản phẩm, dịch vụ', '## Kênh', '## Điểm nghẽn', '- ...', '## Đề xuất', '- ...',
+  '', 'SỐ LIỆU:', ''
+].join('\n');
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }catch(e){}
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+  let ok = false; try{ ok = document.execCommand('copy'); }catch(e){} ta.remove(); return ok;
+}
+// Khi dán cả bài có mục "## Đề xuất" vào ô nhận định: tách phần đề xuất sang ô Đề xuất
+function splitReco(text, reco){
+  const m = /^##\s*Đề xuất\s*$/im.exec(text || '');
+  if(!m || (reco || '').replace(/[-\s]/g, '')) return { text, reco };
+  return { text: text.slice(0, m.index).trim(), reco: text.slice(m.index + m[0].length).trim() };
+}
 $('btnInsGen').addEventListener('click', async () => {
   const per = curPeriod(), ex = insFor(per);
+  if(!aiReady()){
+    const ok = await copyText(AI_PROMPT + insightData(per));
+    SHS.toast(ok ? 'Đã chép yêu cầu và số liệu ' + per.label.toLowerCase() + '. Dán vào Claude, rồi bấm "' + $('btnInsEdit').textContent + '" để dán kết quả.' : 'Trình duyệt không cho chép tự động.', ok ? 'ok' : 'err');
+    return;
+  }
   const msg = 'Claude sẽ đọc số liệu ' + per.label.toLowerCase() + ' (đến ' + vnDate(per.to) + ') và viết ' + (ex ? 'lại nhận định, ghi đè bản hiện tại' : 'nhận định') + '.\nMất khoảng 1–2 phút. Tiếp tục?';
   if(!window.confirm(msg)) return;
   const btn = $('btnInsGen'); btn.disabled = true;
@@ -1419,7 +1450,8 @@ $('btnInsGen').addEventListener('click', async () => {
   finally{ btn.disabled = false; SHS.loading(false); }
 });
 $('btnInsSave').addEventListener('click', async () => {
-  const body = { kind: $('iKind').value, from: $('iFrom').value, to: $('iTo').value, text: $('iText').value, reco: $('iReco').value };
+  const sp = splitReco($('iText').value, $('iReco').value);
+  const body = { kind: $('iKind').value, from: $('iFrom').value, to: $('iTo').value, text: sp.text, reco: sp.reco };
   if(!body.from || !body.to){ SHS.toast('Chưa chọn đủ ngày.', 'err'); return; }
   if(!body.text.trim() && !body.reco.trim()){ SHS.toast('Chưa có nội dung nhận định.', 'err'); return; }
   SHS.loading(true, 'Đang lưu…');

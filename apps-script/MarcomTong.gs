@@ -66,6 +66,8 @@ function mtBuild_() {
   mtTry_(out, 'PR / social listening', function () { out.pr = mtPr_(); });
   mtTry_(out, 'Chuyển đổi', function () { out.conv = mtConv_(); });
   mtTry_(out, 'Nhận định', function () { out.insights = mtInsights_(); });
+  // Có API key Claude chưa (chỉ trả đúng/sai, không bao giờ trả key)
+  mtTry_(out, 'Claude', function () { out.ai = { ready: !!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') }; });
   out.li = null; // LinkedIn: chờ dữ liệu
   return out;
 }
