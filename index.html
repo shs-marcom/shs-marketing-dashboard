@@ -300,15 +300,13 @@ const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e
 function bind(){document.querySelectorAll('.ch').forEach(g=>{g.addEventListener('click',()=>pick(g.dataset.id,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,true)}})});pick(SEL,false);}
 render();
 
-/* đăng nhập bằng key rồi tải nội dung */
-(async function(){
- const user = await SHS.requireLogin({ title:'Tổ Kiến Marcom SHS', lead:'Nhập key truy cập do TT.Marcom cấp để vào trang chủ Marcom.' });
- $('userSlot').appendChild(SHS.userChip(user));
- const admin = user.role === 'admin';
- if(admin) $('btnCms').style.display='inline-block';
+/* Trang chủ xem tự do. Các trang số liệu (kéo từ Google Sheet) vẫn đòi key khi mở. */
+(function(){
  const T = window.TO_KIEN || {rows:[]};
  K = buildK(T.rows||[]); render();
- $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.' + (admin ? ' Nội dung nằm trong assets/to-kien.js của repo.' : '');
+ const s = SHS.getSession && SHS.getSession();
+ if(s && s.user){ $('userSlot').appendChild(SHS.userChip(s.user)); if(s.user.role==='admin') $('btnCms').style.display='inline-block'; }
+ $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '. Các trang số liệu cần key truy cập do TT.Marcom cấp.';
 })();
 }
 </script>
