@@ -140,9 +140,10 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
 
 <script src="assets/config.js"></script>
 <script src="assets/common.js"></script>
+<script src="assets/to-kien.js"></script>
 <script>
 {
-/* Bố cục 9 khoang cố định. Nội dung (tên, người, agent, tình trạng) đọc từ tab To_Kien qua API, cần key. */
+/* Bố cục 9 khoang cố định. Nội dung (tên, người, agent, tình trạng) ở assets/to-kien.js. */
 const LAYOUT = [
  {id:'chihuy', name:'Đài chỉ huy', x:600, y:158, rx:140, ry:72, prop:'window'},
  {id:'dulieu', name:'Dữ liệu và báo cáo', x:925, y:272, rx:170, ry:84, prop:'console', links:[['marcom.html','Mở MARCOM OVERVIEW'],['product.html','Mở Product Marketing']]},
@@ -305,17 +306,9 @@ render();
  $('userSlot').appendChild(SHS.userChip(user));
  const admin = user.role === 'admin';
  if(admin) $('btnCms').style.display='inline-block';
- try{
-  const d = await SHS.api('hub.get');
-  K = buildK(d.rows||[]); render();
-  $('note').textContent = 'Số liệu lúc ' + (d.at ? SHS.fmtDateTimeVN(d.at) : '–') + '.' + (admin ? ' Sửa nội dung ở tab To_Kien của Sheet dashboard, rồi tải lại trang.' : '');
- }catch(e){
-  K = buildK([]); render();
-  $('note').textContent = '';
-  $('banner').innerHTML = '<div class="banner">' + (e && e.code==='bad_action'
-   ? 'Máy chủ chưa có phần Tổ Kiến. Admin cần dán HubKien.gs và Code.gs mới (API 1.6.0) vào Apps Script rồi tạo Phiên bản mới.'
-   : esc((e && e.message) || 'Không tải được nội dung.')) + '</div>';
- }
+ const T = window.TO_KIEN || {rows:[]};
+ K = buildK(T.rows||[]); render();
+ $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.' + (admin ? ' Nội dung nằm trong assets/to-kien.js của repo.' : '');
 })();
 }
 </script>
