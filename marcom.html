@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHS Marcom tổng</title>
+<link rel="icon" href="assets/logo.png">
+<script src="vendor/chartjs/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+:root{
+  --navy:#0A2762; --navy2:#1B2F6E; --navy-soft:#EEF1F8;
+  --orange:#F35700; --yellow:#FFB628;
+  --green:#1E9E5A; --red:#D64545; --gray:#8A94A6; --line:#E3E8F0;
+  --ink:#22304A; --bg:#F5F7FB;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+
+/* ===== Header ===== */
+header{background:linear-gradient(90deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header img{height:34px;display:block}
+header .logo-badge{background:#fff;border-radius:8px;padding:6px 12px}
+header .divider{width:1px;height:34px;background:rgba(255,255,255,.25)}
+header h1{font-size:17px;font-weight:700;letter-spacing:.2px}
+header .sub{font-size:11.5px;opacity:.75;font-weight:400;margin-top:2px}
+header .spacer{flex:1}
+.file-status{font-size:11.5px;text-align:right;opacity:.9;line-height:1.5}
+.file-status b{color:var(--yellow);font-weight:600}
+a.btn{text-decoration:none;display:inline-block}
+.btn{border:0;border-radius:8px;padding:9px 14px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s}
+.btn-orange{background:var(--orange);color:#fff}
+.btn-orange:hover{filter:brightness(1.08)}
+.btn-ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.btn-ghost:hover{background:rgba(255,255,255,.2)}
+.btn:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+
+/* ===== Layout ===== */
+main{max-width:1440px;margin:0 auto;padding:20px 28px 48px;display:none}
+
+/* Filters */
+.filters{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;margin-bottom:18px}
+.filter label{display:block;font-size:10.5px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px}
+.filter select{font-family:inherit;font-size:13px;padding:8px 28px 8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:120px;cursor:pointer}
+.filter select:focus-visible{outline:2px solid var(--orange)}
+.filter input[type=date]{font-family:inherit;font-size:13px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);min-width:138px;cursor:pointer}
+.filter input[type=date]:focus-visible{outline:2px solid var(--orange)}
+#btnReset{background:var(--navy-soft);color:var(--navy);align-self:flex-end}
+#btnReset:hover{background:#E0E6F3}
+.filters .count{margin-left:auto;align-self:center;font-size:12.5px;color:var(--gray)}
+.filters .count b{color:var(--navy);font-size:15px}
+
+/* KPI */
+.kpi-section{font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.8px;margin:2px 0 8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px 17px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--navy)}
+.kpi.k-orange::before{background:var(--orange)}
+.kpi.k-yellow::before{background:var(--yellow)}
+.kpi.k-green::before{background:var(--green)}
+.kpi .label{font-size:10.5px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:.5px}
+.kpi .value{font-size:25px;font-weight:800;color:var(--navy);margin-top:6px;line-height:1.1}
+.kpi .sub{font-size:11.5px;color:var(--gray);margin-top:4px}
+.delta{display:inline-block;margin-top:6px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px}
+.delta.up{background:#E4F5EC;color:var(--green)}
+.delta.down{background:#FBEAEA;color:var(--red)}
+.delta.na{background:#F0F2F6;color:var(--gray);font-weight:600}
+.kpi-sub{font-size:12px;font-weight:700;color:var(--navy);margin:4px 0 8px;padding-left:10px;border-left:3px solid var(--orange)}
+.kpi-sub-note{font-weight:500;color:var(--gray);font-size:11.5px}
+.info-btn{width:26px;height:26px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;font-family:Georgia,serif;font-style:italic;font-weight:700;font-size:14px;cursor:pointer;line-height:1;padding:0;flex-shrink:0}
+.info-btn:hover{background:rgba(255,255,255,.18);border-color:#fff}
+.modal-bg{position:fixed;inset:0;background:rgba(8,20,45,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:36px 18px;overflow-y:auto}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:900px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.modal-head{background:var(--navy);color:#fff;padding:16px 22px;border-radius:14px 14px 0 0;display:flex;align-items:center;gap:12px;position:sticky;top:0}
+.modal-head h2{font-size:16px;font-weight:700;flex:1}
+.modal-close{background:rgba(255,255,255,.15);border:0;color:#fff;width:30px;height:30px;border-radius:8px;font-size:18px;cursor:pointer;line-height:1}
+.modal-close:hover{background:rgba(255,255,255,.3)}
+.modal-body{padding:20px 24px 26px;font-size:13px;line-height:1.65}
+.modal-body h4{font-size:13px;color:var(--navy);font-weight:700;margin:20px 0 8px;padding-bottom:6px;border-bottom:2px solid var(--navy-soft)}
+.modal-body h4:first-child{margin-top:0}
+.modal-body p{margin-bottom:8px;color:var(--ink)}
+.modal-body table{font-size:12.5px;margin:6px 0 4px}
+.modal-body th{background:var(--navy-soft);color:var(--navy);position:static;font-size:11.5px;padding:8px 10px}
+.modal-body td{padding:8px 10px;vertical-align:top}
+.modal-body td:first-child{font-weight:600;color:var(--navy);white-space:nowrap}
+.modal-body code{background:var(--navy-soft);padding:1px 6px;border-radius:4px;font-size:12px;color:var(--navy2)}
+.warn-box{background:#FFF7ED;border-left:3px solid var(--orange);border-radius:0 8px 8px 0;padding:12px 14px;margin:10px 0;font-size:12.5px}
+/* Section collapse */
+.sec{margin-bottom:6px}
+.sec-head{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:12px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.6px;padding:8px 10px;margin:6px 0 8px;background:#fff;border:1px solid var(--line);border-left:3px solid var(--orange);border-radius:8px}
+.sec-head:hover{background:var(--navy-soft)}
+.sec-head .caret{font-size:11px;color:var(--orange);transition:transform .15s;display:inline-block}
+.sec-head.closed .caret{transform:rotate(-90deg)}
+.sec-note{font-weight:500;color:var(--gray);font-size:11.5px;text-transform:none;letter-spacing:0}
+.sec-body.hide{display:none}
+.sec-bar{display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px}
+.sec-bar button{border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12px;font-weight:600;padding:6px 12px;border-radius:8px;cursor:pointer}
+.sec-bar button:hover{background:var(--navy-soft)}
+/* Bảng tách kênh */
+.ch-table td{font-variant-numeric:tabular-nums}
+.ch-table td:not(:first-child),.ch-table th:not(:first-child){text-align:right}
+.ch-table th.hl{background:var(--orange)}
+.ch-table td.hl{background:#FFF4EC;font-weight:700;color:var(--navy)}
+.ch-table tbody tr:hover{background:transparent}
+.ch-table td:first-child{font-weight:600;color:var(--navy)}
+.ch-table .cd{display:block;font-size:10.5px;font-weight:600;margin-top:3px}
+.ch-table .cd.up{color:var(--green)} .ch-table .cd.down{color:var(--red)} .ch-table .cd.na{color:var(--gray);font-weight:500}
+.trend-card{margin-bottom:18px}
+.trend-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--navy-soft);padding-bottom:10px;margin-bottom:12px}
+.trend-head h3{border:0;margin:0;padding:0}
+.trend-ctrl{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;align-self:flex-end}
+.seg button{border:0;background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 14px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--navy);color:#fff}
+.seg button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+.chart-wrap.trend{height:360px}
+.trend-series{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 12px;font-size:12.5px}
+.trend-series .ts-label{font-size:10.5px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.6px}
+.trend-series label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--ink);user-select:none}
+.trend-series input{accent-color:var(--navy);width:15px;height:15px;cursor:pointer}
+.trend-series i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.trend-series i.ln{height:3px;width:16px;border-radius:2px}
+.trend-series label:has(input:not(:checked)){color:var(--gray)}
+.ts-all{border:0;background:none;color:var(--orange);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;padding:2px 4px}
+.ts-all:hover{text-decoration:underline}
+.conv-empty{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--gray);font-size:13px;margin-bottom:16px}
+
+/* Charts */
+.charts{display:grid;grid-template-columns:repeat(12,1fr);gap:14px;margin-bottom:18px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px;padding-bottom:9px;border-bottom:2px solid var(--navy-soft)}
+.card .chart-wrap{position:relative;height:250px}
+.card .chart-wrap.tall{height:300px}
+.c-6{grid-column:span 6}.c-4{grid-column:span 4}.c-12{grid-column:span 12}
+@media(max-width:980px){.c-6,.c-4{grid-column:span 12}}
+.chart-note{font-size:11px;color:var(--gray);margin-top:10px;line-height:1.5;text-align:center}
+
+/* Table */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{background:var(--navy);color:#fff;font-weight:600;padding:9px 10px;text-align:left;white-space:nowrap;position:sticky;top:0;font-size:11.5px}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr:hover{background:var(--navy-soft)}
+th[data-key]{cursor:pointer;user-select:none;padding-right:22px;position:sticky;top:0}
+th[data-key]:hover{background:var(--navy2)}
+th[data-key] .arrow{position:absolute;right:7px;font-size:9px;opacity:.35}
+th[data-key].sorted{background:var(--navy2)}
+th[data-key].sorted .arrow{opacity:1;color:var(--yellow);font-size:10px}
+.sort-hint{font-size:11px;color:var(--gray);font-weight:400;margin-left:8px}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.chip.done{background:#E4F5EC;color:#137647}
+.chip.doing{background:#FFEDE0;color:#C24600}
+.chip.plan{background:#EDF0F6;color:#5A6B8C}
+.chip.other{background:#F1F1F1;color:#666}
+td a{color:var(--orange);font-weight:600;text-decoration:none}
+td a:hover{text-decoration:underline}
+.empty-note{text-align:center;color:var(--gray);padding:30px}
+footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11px;color:var(--gray);line-height:1.6}
+
+/* ===== Điện thoại ===== */
+.table-wrap{max-width:100%}
+.card{min-width:0}
+@media(max-width:640px){
+  header{padding:12px 16px;gap:10px}
+  main{padding:14px 16px 40px}
+  footer{padding:0 16px 24px}
+  .filters{padding:12px}
+  .filters .filter{flex:1 1 calc(50% - 8px);min-width:0}
+  .filter select,.filter input[type=date]{min-width:0;width:100%}
+  .filters .count{margin-left:0;width:100%}
+  .trend-ctrl{width:100%}
+  .file-status{text-align:left}
+  .f-row{gap:8px}
+  .f-label{width:72px;font-size:11px}
+  .f-rate{width:88px;font-size:10.5px}
+  .f-bar{min-width:54px;font-size:12px;height:38px}
+}
+/* ===== Marcom tổng ===== */
+.preset{display:flex;gap:0;align-self:flex-end}
+.kpi .value.small{font-size:18px}
+.kpi.k-empty{background:#FAFBFD;border-style:dashed}
+.kpi.k-empty .value{color:var(--gray);font-size:15px;font-weight:600}
+.warn-line{background:#FFF7ED;border:1px solid #F8D9BF;border-left:3px solid var(--orange);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;line-height:1.6}
+.note-line{font-size:11.5px;color:var(--gray);margin:-6px 0 14px;line-height:1.55}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.pos{background:#E4F5EC;color:#137647}
+.chip.neg{background:#FBEAEA;color:#B23434}
+.chip.neu{background:#EDF0F6;color:#5A6B8C}
+.chip.imp{background:#FFEDE0;color:#C24600}
+.chip.key{background:#FFF4D6;color:#8A6200}
+.pr-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+.more{display:block;margin:12px auto 0;border:1px solid var(--line);background:#fff;color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:600;padding:8px 16px;border-radius:8px;cursor:pointer}
+.more:hover{background:var(--navy-soft)}
+.bar-cell{display:flex;align-items:center;gap:8px}
+.bar-cell i{display:block;height:8px;border-radius:4px;background:var(--orange);min-width:2px}
+td .muted{color:var(--gray);font-size:11.5px}
+.li-row td{color:var(--gray)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div>
+    <h1>Marcom tổng</h1>
+    <div class="sub">Thương hiệu, kênh, nhóm nội dung, PR &amp; chuyển đổi – TT.Marcom SHS</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="file-status" id="dataStatus" style="display:none">Số liệu lúc: <b id="dataAt">—</b></div>
+  <button class="info-btn" id="btnInfo" title="Cách tính các chỉ số">i</button>
+  <button class="btn btn-orange" id="btnRefresh" title="Tải lại số liệu">&#8635; Làm mới</button>
+  <a class="btn btn-ghost" href="index.html">Product Marketing</a>
+  <a class="btn btn-ghost" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
+  <div id="userSlot"></div>
+</header>
+
+<main id="app">
+  <div class="sec-bar"><button id="secCollapseAll">Thu gọn tất cả</button><button id="secExpandAll">Mở tất cả</button></div>
+
+  <div class="filters">
+    <div class="filter"><label>Từ ngày</label><input type="date" id="fFrom"></div>
+    <div class="filter"><label>Đến ngày</label><input type="date" id="fTo"></div>
+    <div class="seg preset" id="presets">
+      <button data-p="7">7 ngày</button><button data-p="30" class="on">30 ngày</button><button data-p="90">90 ngày</button><button data-p="month">Tháng này</button><button data-p="year">Năm nay</button>
+    </div>
+    <div class="count" id="cmpNote">So với kỳ trước cùng độ dài</div>
+  </div>
+
+  <div id="warnBox"></div>
+
+  <!-- A. Tổng quan thương hiệu -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secA"><span class="caret">&#9660;</span>A. Tổng quan thương hiệu <span class="sec-note">kênh sở hữu, trong kỳ đã chọn</span></div>
+    <div class="sec-body" id="secA">
+      <div class="kpis">
+        <div class="kpi"><div class="label">Người theo dõi Fanpage</div><div class="value" id="kFbFollow">—</div><div class="sub" id="sFbFollow"></div></div>
+        <div class="kpi"><div class="label">Người đăng ký YouTube</div><div class="value" id="kYtSubs">—</div><div class="sub" id="sYtSubs"></div></div>
+        <div class="kpi k-orange"><div class="label">Lượt xem nội dung</div><div class="value" id="kViews">—</div><div class="sub">Fanpage + YouTube</div><div class="delta na" id="dViews">N/A</div></div>
+        <div class="kpi k-orange"><div class="label">Lượt tương tác</div><div class="value" id="kEng">—</div><div class="sub">Fanpage + YouTube</div><div class="delta na" id="dEng">N/A</div></div>
+        <div class="kpi k-green"><div class="label">Người dùng website</div><div class="value" id="kWeb">—</div><div class="sub" id="sWeb">cộng theo ngày</div><div class="delta na" id="dWeb">N/A</div></div>
+        <div class="kpi k-yellow"><div class="label">Bài đăng FB, YouTube, Web</div><div class="value" id="kPosts">—</div><div class="sub" id="sPosts"></div><div class="delta na" id="dPosts">N/A</div></div>
+        <div class="kpi k-yellow"><div class="label">Tin báo chí về SHS</div><div class="value" id="kPr">—</div><div class="sub" id="sPr"></div><div class="delta na" id="dPr">N/A</div></div>
+        <div class="kpi k-empty"><div class="label">LinkedIn</div><div class="value">Chưa có dữ liệu</div><div class="sub">Sẽ hiện khi nối được nguồn</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- B. Theo kênh -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secB"><span class="caret">&#9660;</span>B. Theo kênh</div>
+    <div class="sec-body" id="secB">
+      <div class="charts">
+        <div class="card c-12">
+          <h3>Số liệu từng kênh trong kỳ</h3>
+          <div class="table-wrap"><table class="ch-table" id="tblChannel"></table></div>
+        </div>
+        <div class="card c-12 trend-card">
+          <div class="trend-head"><h3>Diễn biến theo <span id="lblGrain">ngày</span></h3>
+            <div class="seg" id="segMetric"><button data-m="views" class="on">Lượt xem</button><button data-m="eng">Tương tác</button><button data-m="web">Website</button></div>
+          </div>
+          <div class="chart-wrap trend"><canvas id="chTrend"></canvas></div>
+          <div class="chart-note" id="noteTrend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- C. Theo nhóm nội dung -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secC"><span class="caret">&#9660;</span>C. Theo nhóm nội dung <span class="sec-note">bài Fanpage &amp; YouTube</span></div>
+    <div class="sec-body" id="secC">
+      <div class="charts">
+        <div class="card c-6">
+          <h3>Lượt xem theo nhóm nội dung</h3>
+          <div class="chart-wrap tall"><canvas id="chGroup"></canvas></div>
+        </div>
+        <div class="card c-6">
+          <h3>Chi tiết theo nhóm</h3>
+          <div class="table-wrap"><table class="ch-table" id="tblGroup"></table></div>
+          <div class="chart-note" id="noteGroup"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D. Website -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secW"><span class="caret">&#9660;</span>D. Website: Tin tức &amp; Báo cáo phân tích <span class="sec-note">bài đăng trên shs.com.vn, lượt xem từ GA4</span></div>
+    <div class="sec-body" id="secW">
+      <div class="conv-empty" id="webEmpty" style="display:none">Chưa có dữ liệu bài website. Cần cài file Website.gs trong Sheet "SHS Marcom – Số liệu kênh".</div>
+      <div id="webBody">
+        <div class="kpis">
+          <div class="kpi"><div class="label">Bài mới trong kỳ</div><div class="value" id="kWebNew">—</div><div class="sub" id="sWebNew"></div><div class="delta na" id="dWebNew">N/A</div></div>
+          <div class="kpi k-orange"><div class="label">Lượt xem của bài mới</div><div class="value" id="kWebNewViews">—</div><div class="sub">cộng dồn từ khi đăng đến hôm qua</div></div>
+          <div class="kpi k-green"><div class="label">Lượt xem 30 ngày gần nhất</div><div class="value" id="kWeb30">—</div><div class="sub">mọi bài trong 3 mục</div></div>
+          <div class="kpi k-yellow"><div class="label">Bài mới xem nhiều nhất</div><div class="value small" id="kWebTop">—</div><div class="sub" id="sWebTop"></div></div>
+        </div>
+        <div class="charts">
+          <div class="card c-6">
+            <h3>Theo mục (bài đăng trong kỳ)</h3>
+            <div class="table-wrap"><table class="ch-table" id="tblWebMuc"></table></div>
+          </div>
+          <div class="card c-6">
+            <h3>Lượt xem theo mục</h3>
+            <div class="chart-wrap tall"><canvas id="chWeb"></canvas></div>
+          </div>
+          <div class="card c-12">
+            <h3>Bài đăng trong kỳ</h3>
+            <div class="pr-filters">
+              <div class="filter"><label>Mục</label><select id="wMuc"></select></div>
+              <div class="filter"><label>Sắp xếp</label><select id="wSort"><option value="views">Lượt xem nhiều nhất</option><option value="date">Mới nhất</option></select></div>
+            </div>
+            <div class="table-wrap"><table id="tblWebItems"></table></div>
+            <button class="more" id="btnMoreWeb" style="display:none">Xem thêm</button>
+            <div class="chart-note" id="noteWeb"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- D. PR / báo chí -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secD"><span class="caret">&#9660;</span>E. PR / báo chí <span class="sec-note">từ hệ thống social listening</span></div>
+    <div class="sec-body" id="secD">
+      <div class="kpis">
+        <div class="kpi"><div class="label">Tin liên quan SHS</div><div class="value" id="kPrShs">—</div><div class="delta na" id="dPrShs">N/A</div></div>
+        <div class="kpi k-green"><div class="label">Tích cực</div><div class="value" id="kPrPos">—</div><div class="sub" id="sPrPos"></div></div>
+        <div class="kpi"><div class="label">Trung lập</div><div class="value" id="kPrNeu">—</div><div class="sub" id="sPrNeu"></div></div>
+        <div class="kpi k-orange"><div class="label">Tiêu cực</div><div class="value" id="kPrNeg">—</div><div class="sub" id="sPrNeg"></div><div class="delta na" id="dPrNeg">N/A</div></div>
+        <div class="kpi k-yellow"><div class="label">Trên nguồn trọng điểm</div><div class="value" id="kPrKey">—</div><div class="sub">tin liên quan SHS</div></div>
+        <div class="kpi"><div class="label">Tin ngành chứng khoán</div><div class="value" id="kPrInd">—</div><div class="sub" id="sPrInd"></div></div>
+      </div>
+      <div class="charts">
+        <div class="card c-6">
+          <h3>Tin liên quan SHS theo <span id="lblGrainPr">tuần</span> và sắc thái</h3>
+          <div class="chart-wrap tall"><canvas id="chPr"></canvas></div>
+        </div>
+        <div class="card c-6">
+          <h3>Theo nhóm tin</h3>
+          <div class="table-wrap"><table class="ch-table" id="tblPrGroup"></table></div>
+          <h3 style="margin-top:16px">Nguồn đưa tin về SHS nhiều nhất</h3>
+          <div class="table-wrap"><table class="ch-table" id="tblPrSrc"></table></div>
+        </div>
+        <div class="card c-12">
+          <h3>Tin liên quan SHS trong kỳ</h3>
+          <div class="pr-filters">
+            <div class="filter"><label>Nhóm tin</label><select id="pGroup"></select></div>
+            <div class="filter"><label>Sắc thái</label><select id="pSent"><option value="">Tất cả</option><option>Tích cực</option><option>Trung lập</option><option>Tiêu cực</option></select></div>
+            <div class="filter"><label>Mức quan trọng</label><select id="pImp"><option value="">Tất cả</option><option value="hi">Quan trọng trở lên</option></select></div>
+            <div class="filter"><label>Nguồn</label><select id="pKey"><option value="">Tất cả</option><option value="1">Chỉ nguồn trọng điểm</option></select></div>
+          </div>
+          <div class="table-wrap"><table id="tblPrItems"></table></div>
+          <button class="more" id="btnMorePr" style="display:none">Xem thêm</button>
+          <div class="chart-note" id="notePr"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- E. Chuyển đổi -->
+  <div class="sec">
+    <div class="sec-head" data-sec="secE"><span class="caret">&#9660;</span>F. Chuyển đổi <span class="sec-note">Tổng / Online &amp; Marketing / TVĐT</span></div>
+    <div class="sec-body" id="secE">
+      <div class="conv-empty" id="convEmpty" style="display:none">Chưa có dữ liệu chuyển đổi trong kỳ. Admin up file CSV tại trang Quản trị dữ liệu.</div>
+      <div class="kpis" id="convKpis">
+        <div class="kpi"><div class="label">Tổng NAV (cuối kỳ)</div><div class="value small" id="kNav">—</div><div class="sub" id="sNav"></div></div>
+        <div class="kpi k-orange"><div class="label">Tổng dư nợ (cuối kỳ)</div><div class="value small" id="kDebt">—</div><div class="sub" id="sDebt"></div></div>
+        <div class="kpi k-empty"><div class="label">New net money</div><div class="value">Chưa có dữ liệu</div><div class="sub">File chuyển đổi chưa có cột này</div></div>
+      </div>
+      <div class="card" style="margin-bottom:18px">
+        <h3>Khách hàng mới theo kênh</h3>
+        <div class="table-wrap"><table class="ch-table" id="tblConv"></table></div>
+        <div class="chart-note">Cộng dồn trong kỳ. NAV ở đây là NAV của khách hàng mới mở qua kênh đó. Chi tiết hơn xem trang Product Marketing.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer id="foot"></footer>
+
+<div class="modal-bg" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+  <div class="modal">
+    <div class="modal-head"><h2 id="infoTitle">Cách tính các chỉ số</h2><button class="modal-close" id="btnCloseInfo" aria-label="Đóng">&times;</button></div>
+    <div class="modal-body">
+      <h4>Nguồn dữ liệu</h4>
+      <p><b>Fanpage, YouTube, Website:</b> Sheet "SHS Marcom – Số liệu kênh", tự cập nhật lúc 7h mỗi sáng.</p>
+      <p><b>Nhóm nội dung:</b> tab Phan_loai_noi_dung. Bài đã có người duyệt lấy nhóm người duyệt chọn, bài chưa duyệt lấy nhóm máy đoán.</p>
+      <p><b>PR / báo chí:</b> Sheet "SHS SOCIAL LISTENING", tab Dữ liệu. Bỏ tin có Nhóm hoặc Trạng thái là "Loại". Cột "(duyệt)" thay cột máy phân loại khi đã có người duyệt.</p>
+      <p><b>Chuyển đổi:</b> file CSV admin up trên trang Quản trị dữ liệu.</p>
+      <h4>Chỉ số</h4>
+      <table>
+        <tr><td>Lượt xem nội dung</td><td>Fanpage: page_media_view. YouTube: lượt xem kênh theo ngày.</td></tr>
+        <tr><td>Lượt tương tác</td><td>Fanpage: page_post_engagements. YouTube: lượt thích + bình luận + chia sẻ.</td></tr>
+        <tr><td>Người dùng website</td><td>GA4, người dùng hoạt động cộng theo ngày (một người vào nhiều ngày được đếm nhiều lần).</td></tr>
+        <tr><td>Bài website</td><td>Đọc trang Tin tức, Trung tâm phân tích trên shs.com.vn; lượt xem là screenPageViews GA4 theo đường dẫn bài, cộng dồn từ khi GA4 có số. Bài thuộc kỳ theo ngày đăng.</td></tr>
+        <tr><td>Tin liên quan SHS</td><td>Tin thuộc nhóm: Tin về SHS, Lãnh đạo SHS, Nhận định chuyên gia SHS, Nhận định cổ phiếu SHS.</td></tr>
+        <tr><td>Nguồn trọng điểm</td><td>Cột "Ảnh hưởng nguồn" = Trọng điểm trong social listening.</td></tr>
+        <tr><td>So với kỳ trước</td><td>Kỳ liền trước, cùng số ngày với kỳ đang chọn.</td></tr>
+      </table>
+      <div class="warn-box">Số liệu kênh theo ngày chỉ có từ khi script bắt đầu chạy (lấy lùi khoảng 90 ngày). Kỳ trước không có số thì hiện N/A.</div>
+    </div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => SHS.esc(s);
+const fmt = n => (n==null || isNaN(n)) ? '—' : Math.round(n).toLocaleString('vi-VN');
+const fmtTy = n => {
+  if(n==null || isNaN(n)) return '—';
+  const a = Math.abs(n), sg = n<0 ? '−' : '';
+  const d = (v,f)=>v.toLocaleString('vi-VN',{maximumFractionDigits:f});
+  if(a >= 1e12) return sg + d(a/1e12,2) + ' nghìn tỷ';
+  if(a >= 1e9)  return sg + d(a/1e9,2) + ' tỷ';
+  if(a >= 1e6)  return sg + d(a/1e6,1) + ' triệu';
+  return sg + d(a,0) + ' đ';
+};
+const pctTxt = (a,b) => (b ? (a/b*100).toLocaleString('vi-VN',{maximumFractionDigits:1}) + '%' : '—');
+const safeUrl = u => /^https:\/\//i.test(String(u||'')) ? String(u) : '';
+
+/* ---------- Ngày (chuỗi yyyy-mm-dd) ---------- */
+const pad = n => String(n).padStart(2,'0');
+const localStr = dt => dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+const toUTC = s => { const [y,m,d] = s.split('-').map(Number); return new Date(Date.UTC(y,m-1,d)); };
+const utcStr = dt => dt.getUTCFullYear()+'-'+pad(dt.getUTCMonth()+1)+'-'+pad(dt.getUTCDate());
+const addDays = (s,n) => { const t = toUTC(s); t.setUTCDate(t.getUTCDate()+n); return utcStr(t); };
+const dayDiff = (a,b) => Math.round((toUTC(b)-toUTC(a))/86400000);
+const weekStart = s => { const t = toUTC(s); const wd = (t.getUTCDay()+6)%7; t.setUTCDate(t.getUTCDate()-wd); return utcStr(t); };
+const vnDate = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '';
+const vnShort = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '';
+const inR = (d,r) => d >= r.from && d <= r.to;
+
+/* ---------- Trạng thái ---------- */
+let D = null, USER = null;
+let R = null, P = null;          // kỳ đang xem, kỳ trước
+let trendMetric = 'views';
+let prShown = 30;
+const charts = {};
+const C = { navy:'#0A2762', orange:'#F35700', yellow:'#FFB628', green:'#1E9E5A', red:'#D64545', gray:'#8A94A6', navy2:'#1B2F6E', sky:'#5B8DEF' };
+
+function col(obj, name){ return obj && obj.cols ? obj.cols.indexOf(name) : -1; }
+/** Cộng cột i của các dòng (mảng, d ở vị trí 0) trong kỳ r. Không có dòng nào → null. */
+function sumIn(rows, i, r, filter){
+  let s = 0, n = 0;
+  (rows||[]).forEach(x => { if(inR(x[0], r) && (!filter || filter(x))){ n++; s += (+x[i]||0); } });
+  return n ? s : null;
+}
+/** Giá trị cuối cùng có số của cột i, ngày <= d. */
+function lastUpTo(rows, i, d){
+  let v = null, at = null;
+  (rows||[]).forEach(x => { if(x[0] <= d && x[i] != null && x[i] !== ''){ v = +x[i]; at = x[0]; } });
+  return v == null ? null : { v, at };
+}
+
+/** Kỳ trước chỉ so khi nguồn có số từ đầu kỳ trước (cho phép lệch 3 ngày), tránh so với kỳ thiếu dữ liệu. */
+function covers(dates){
+  let min = null; (dates||[]).forEach(d => { if(d && (min === null || d < min)) min = d; });
+  return min !== null && min <= addDays(P.from, 3);
+}
+const okPrev = (dates, v) => covers(dates) ? v : null;
+const firstCol = rows => (rows||[]).map(x => x[0]);
+
+/* ---------- Delta ---------- */
+function deltaHtml(cur, prev){
+  if(cur == null || prev == null || prev === 0) return { cls:'na', txt:'N/A' };
+  const p = (cur-prev)/Math.abs(prev)*100;
+  const t = (p>=0?'▲ ':'▼ ') + Math.abs(p).toLocaleString('vi-VN',{maximumFractionDigits:1}) + '%';
+  return { cls: p>=0 ? 'up' : 'down', txt: t };
+}
+function setDelta(id, cur, prev, invert){
+  const el = $(id); if(!el) return;
+  const d = deltaHtml(cur, prev);
+  let cls = d.cls;
+  if(invert && cls !== 'na') cls = cls === 'up' ? 'down' : 'up';
+  el.className = 'delta ' + cls;
+  el.textContent = d.cls === 'na' ? 'N/A' : d.txt + ' so với kỳ trước';
+}
+function cellDelta(cur, prev){
+  const d = deltaHtml(cur, prev);
+  return '<span class="cd '+d.cls+'">'+(d.cls==='na'?'kỳ trước: N/A':d.txt)+'</span>';
+}
+
+/* ---------- Kỳ ---------- */
+function setRange(from, to){
+  if(from > to){ const t = from; from = to; to = t; }
+  R = { from, to };
+  const len = dayDiff(from, to) + 1;
+  P = { from: addDays(from, -len), to: addDays(from, -1) };
+  $('fFrom').value = from; $('fTo').value = to;
+  $('cmpNote').textContent = 'So với ' + vnDate(P.from) + ' – ' + vnDate(P.to);
+  renderAll();
+}
+function preset(p){
+  const today = localStr(new Date());
+  if(p === 'month') return setRange(today.slice(0,8)+'01', today);
+  if(p === 'year')  return setRange(today.slice(0,5)+'01-01', today);
+  setRange(addDays(today, -(+p-1)), today);
+}
+
+/* ---------- Tải ---------- */
+async function load(fresh){
+  SHS.loading(true, fresh ? 'Đang đọc lại số liệu từ các Sheet nguồn…' : 'Đang tải số liệu…');
+  try{
+    D = await SHS.api('marcom.overview', fresh ? { fresh:true } : {});
+    $('dataStatus').style.display = '';
+    $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '—';
+    const w = (D.warnings||[]);
+    $('warnBox').innerHTML = w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '';
+    $('app').style.display = 'block';
+    if(!R) preset('30'); else renderAll();
+    if(fresh) SHS.toast('Đã đọc lại số liệu mới nhất.', 'ok');
+  }catch(e){
+    SHS.toast(e.message || 'Không tải được số liệu.', 'err');
+  }finally{
+    SHS.loading(false);
+  }
+}
+
+/* ---------- Tính số kênh ---------- */
+function webPropIndex(){
+  const props = (D.web && D.web.props) || [];
+  const i = props.findIndex(p => /website/i.test(p));
+  return i >= 0 ? i : 0;
+}
+function channelNumbers(r){
+  const fb = D.fb || {}, yt = D.yt || {}, web = D.web || {};
+  const F = n => col(fb,n), Y = n => col(yt,n), W = n => col(web,n);
+  const wp = webPropIndex();
+  const onlyWeb = x => x[W('prop')] === wp;
+  const ytEng = sumIn(yt.days, Y('likes'), r) == null ? null :
+    (sumIn(yt.days, Y('likes'), r)||0) + (sumIn(yt.days, Y('comments'), r)||0) + (sumIn(yt.days, Y('shares'), r)||0);
+  const fbGain = sumIn(fb.days, F('newF'), r), fbLost = sumIn(fb.days, F('unF'), r);
+  const ytGain = sumIn(yt.days, Y('subsGained'), r), ytLost = sumIn(yt.days, Y('subsLost'), r);
+  const posts = (D.posts && D.posts.rows) || [];
+  const pc = ch => { const x = posts.filter(p => p[0]===ch && inR(p[1], r)); return x.length; };
+  return {
+    fb: { views: sumIn(fb.days, F('views'), r), eng: sumIn(fb.days, F('eng'), r),
+          net: fbGain == null ? null : fbGain - (fbLost||0), pageViews: sumIn(fb.days, F('pageViews'), r), posts: pc('fb') },
+    yt: { views: sumIn(yt.days, Y('views'), r), eng: ytEng, minutes: sumIn(yt.days, Y('minutes'), r),
+          net: ytGain == null ? null : ytGain - (ytLost||0), posts: pc('yt') },
+    web:{ users: sumIn(web.days, W('users'), r, onlyWeb), sessions: sumIn(web.days, W('sessions'), r, onlyWeb),
+          engaged: sumIn(web.days, W('engaged'), r, onlyWeb), pageViews: sumIn(web.days, W('pageViews'), r, onlyWeb),
+          keyEvents: sumIn(web.days, W('keyEvents'), r, onlyWeb) }
+  };
+}
+const add = (a,b) => (a==null && b==null) ? null : (a||0)+(b||0);
+
+function fbFollowersAt(d){
+  const fb = D.fb || {};
+  const a = lastUpTo(fb.days, col(fb,'follows'), d);
+  const tots = (fb.totals||[]).filter(t => t.d <= d && t.followers != null);
+  const b = tots.length ? { v: tots[tots.length-1].followers, at: tots[tots.length-1].d } : null;
+  if(a && b) return a.at >= b.at ? a : b;
+  return a || b;
+}
+function ytSubsAt(d){
+  const tots = ((D.yt||{}).totals||[]).filter(t => t.d <= d && t.subs != null);
+  return tots.length ? { v: tots[tots.length-1].subs, at: tots[tots.length-1].d } : null;
+}
+
+/* ---------- A + B ---------- */
+function renderBrand(){
+  const c = channelNumbers(R), p0 = channelNumbers(P);
+  const fbOk = covers(firstCol((D.fb||{}).days)), ytOk = covers(firstCol((D.yt||{}).days)), webOk = covers(firstCol((D.web||{}).days));
+  const postOk = covers(((D.posts||{}).rows||[]).map(x => x[1]));
+  const nul = o => { const r = {}; Object.keys(o).forEach(k => r[k] = null); return r; };
+  const p = { fb: fbOk ? p0.fb : nul(p0.fb), yt: ytOk ? p0.yt : nul(p0.yt), web: webOk ? p0.web : nul(p0.web) };
+  p.fb.posts = postOk ? p0.fb.posts : null; p.yt.posts = postOk ? p0.yt.posts : null;
+  const fol = fbFollowersAt(R.to), subs = ytSubsAt(R.to);
+  $('kFbFollow').textContent = fol ? fmt(fol.v) : '—';
+  $('sFbFollow').textContent = (fol ? 'ngày ' + vnDate(fol.at) : '') + (c.fb.net != null ? ' · tăng ròng kỳ: ' + (c.fb.net>=0?'+':'') + fmt(c.fb.net) : '');
+  $('kYtSubs').textContent = subs ? fmt(subs.v) : '—';
+  $('sYtSubs').textContent = (subs ? 'ngày ' + vnDate(subs.at) : '') + (c.yt.net != null ? ' · tăng ròng kỳ: ' + (c.yt.net>=0?'+':'') + fmt(c.yt.net) : '');
+  const both = (a, b) => (a == null || b == null) ? null : a + b;
+  const views = add(c.fb.views, c.yt.views), pviews = both(p.fb.views, p.yt.views);
+  const eng = add(c.fb.eng, c.yt.eng), peng = both(p.fb.eng, p.yt.eng);
+  $('kViews').textContent = fmt(views); setDelta('dViews', views, pviews);
+  $('kEng').textContent = fmt(eng); setDelta('dEng', eng, peng);
+  $('kWeb').textContent = fmt(c.web.users); setDelta('dWeb', c.web.users, p.web.users);
+  const props = (D.web && D.web.props) || [];
+  $('sWeb').textContent = (props[webPropIndex()] || 'Website') + ', cộng theo ngày';
+  const wN = webCount(R), wP = webCovers() ? webCount(P) : null;
+  const fyP = both(p.fb.posts, p.yt.posts);
+  const posts = c.fb.posts + c.yt.posts + (wN || 0);
+  const pposts = fyP == null ? null : (wN != null ? (wP == null ? null : fyP + wP) : fyP);
+  $('kPosts').textContent = fmt(posts); $('sPosts').textContent = 'FB ' + fmt(c.fb.posts) + ' · YouTube ' + fmt(c.yt.posts) + (wN != null ? ' · Web ' + fmt(wN) : '');
+  setDelta('dPosts', posts, pposts);
+
+  // Bảng kênh
+  const cell = (v, pv, f) => '<td>' + (f||fmt)(v) + (v == null ? '' : cellDelta(v, pv)) + '</td>';
+  const folP = fbFollowersAt(P.to), subsP = ytSubsAt(P.to);
+  $('tblChannel').innerHTML =
+    '<thead><tr><th>Kênh</th><th>Quy mô cuối kỳ</th><th>Tăng ròng trong kỳ</th><th class="hl">Lượt xem</th><th>Tương tác</th><th>Bài đăng</th><th>Ghi chú</th></tr></thead><tbody>' +
+    '<tr><td>Fanpage</td>' + cell(fol && fol.v, folP && folP.v) + cell(c.fb.net, p.fb.net) +
+      '<td class="hl">' + fmt(c.fb.views) + (c.fb.views==null?'':cellDelta(c.fb.views, p.fb.views)) + '</td>' + cell(c.fb.eng, p.fb.eng) + cell(c.fb.posts, p.fb.posts) +
+      '<td style="text-align:left"><span class="muted">Người theo dõi; lượt xem trang ' + fmt(c.fb.pageViews) + '</span></td></tr>' +
+    '<tr><td>YouTube</td>' + cell(subs && subs.v, subsP && subsP.v) + cell(c.yt.net, p.yt.net) +
+      '<td class="hl">' + fmt(c.yt.views) + (c.yt.views==null?'':cellDelta(c.yt.views, p.yt.views)) + '</td>' + cell(c.yt.eng, p.yt.eng) + cell(c.yt.posts, p.yt.posts) +
+      '<td style="text-align:left"><span class="muted">Người đăng ký; ' + fmt(c.yt.minutes) + ' phút xem</span></td></tr>' +
+    '<tr><td>Website</td><td>' + fmt(c.web.users) + (c.web.users==null?'':cellDelta(c.web.users, p.web.users)) + '</td><td>—</td>' +
+      '<td class="hl">' + fmt(c.web.pageViews) + (c.web.pageViews==null?'':cellDelta(c.web.pageViews, p.web.pageViews)) + '</td>' + cell(c.web.engaged, p.web.engaged) + (wN == null ? '<td>—</td>' : cell(wN, wP)) +
+      '<td style="text-align:left"><span class="muted">Quy mô = người dùng cộng theo ngày; lượt xem = lượt xem trang; tương tác = phiên tương tác; ' + fmt(c.web.keyEvents) + ' sự kiện chính</span></td></tr>' +
+    '<tr class="li-row"><td>LinkedIn</td><td>—</td><td>—</td><td class="hl">—</td><td>—</td><td>—</td><td style="text-align:left">Chưa có dữ liệu</td></tr>' +
+    '</tbody>';
+  renderTrend();
+}
+
+function buckets(r, forceWeek){
+  const len = dayDiff(r.from, r.to) + 1;
+  const week = forceWeek || len > 62;
+  const keyOf = d => week ? weekStart(d) : d;
+  const keys = [];
+  for(let d = r.from; d <= r.to; d = addDays(d, 1)){ const k = keyOf(d); if(!keys.length || keys[keys.length-1] !== k) keys.push(k); }
+  return { week, keyOf, keys, label: k => week ? 'Tuần ' + vnShort(k) : vnShort(k) };
+}
+function series(rows, i, r, B, filter){
+  const m = {}; let any = false;
+  (rows||[]).forEach(x => { if(inR(x[0], r) && (!filter || filter(x)) && x[i] != null){ const k = B.keyOf(x[0]); m[k] = (m[k]||0) + (+x[i]||0); any = true; } });
+  return any ? B.keys.map(k => k in m ? m[k] : null) : null;
+}
+function renderTrend(){
+  const B = buckets(R);
+  $('lblGrain').textContent = B.week ? 'tuần' : 'ngày';
+  const fb = D.fb||{}, yt = D.yt||{}, web = D.web||{};
+  const ds = [];
+  const push = (label, data, color, dash) => { if(data) ds.push({ label, data, borderColor: color, backgroundColor: color, tension:.25, pointRadius: B.keys.length > 40 ? 0 : 2, borderWidth:2, borderDash: dash||[], spanGaps:true }); };
+  if(trendMetric === 'views'){
+    push('Fanpage', series(fb.days, col(fb,'views'), R, B), C.navy);
+    push('YouTube', series(yt.days, col(yt,'views'), R, B), C.orange);
+  } else if(trendMetric === 'eng'){
+    push('Fanpage', series(fb.days, col(fb,'eng'), R, B), C.navy);
+    const l = series(yt.days, col(yt,'likes'), R, B), cm = series(yt.days, col(yt,'comments'), R, B), sh = series(yt.days, col(yt,'shares'), R, B);
+    push('YouTube', l ? l.map((v,i) => v==null ? null : v + ((cm&&cm[i])||0) + ((sh&&sh[i])||0)) : null, C.orange);
+  } else {
+    const props = web.props || [];
+    const pal = [C.green, C.sky, C.yellow, C.gray];
+    props.forEach((name, pi) => push(name + ' – người dùng', series(web.days, col(web,'users'), R, B, x => x[col(web,'prop')] === pi), pal[pi % pal.length]));
+  }
+  $('noteTrend').textContent = ds.length ? '' : 'Chưa có số liệu trong kỳ này.';
+  drawChart('chTrend', { type:'line', data:{ labels: B.keys.map(B.label), datasets: ds },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmt(c.parsed.y) } } },
+      scales:{ y:{ beginAtZero:true, ticks:{ callback: v => fmt(v) } } } } });
+}
+
+/* ---------- C. Nhóm nội dung ---------- */
+function groupAgg(r){
+  const posts = ((D.posts && D.posts.rows) || []).filter(p => inR(p[1], r));
+  const m = {};
+  posts.forEach(p => {
+    const g = p[6] || 'Chưa phân nhóm';
+    const a = m[g] || (m[g] = { g, n:0, fb:0, yt:0, views:0, eng:0, ok:0 });
+    a.n++; a[p[0]]++; a.views += (+p[4]||0); a.eng += (+p[5]||0); a.ok += p[8] ? 1 : 0;
+  });
+  return { list: Object.values(m).sort((a,b) => b.views - a.views || b.n - a.n), total: posts.length };
+}
+function renderGroups(){
+  const cur = groupAgg(R), prev = covers(((D.posts||{}).rows||[]).map(x => x[1])) ? groupAgg(P) : { list: [] };
+  const pm = {}; prev.list.forEach(x => pm[x.g] = x);
+  const top = cur.list.slice(0, 12);
+  drawChart('chGroup', { type:'bar', data:{ labels: top.map(x => x.g), datasets:[{ label:'Lượt xem', data: top.map(x => x.views), backgroundColor: C.orange, borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => fmt(c.parsed.x) + ' lượt xem' } } },
+      scales:{ x:{ beginAtZero:true, ticks:{ callback: v => fmt(v) } } } } });
+  if(!cur.list.length){
+    $('tblGroup').innerHTML = '<tbody><tr><td class="empty-note">Chưa có bài đăng trong kỳ này.</td></tr></tbody>';
+    $('noteGroup').textContent = ''; return;
+  }
+  $('tblGroup').innerHTML = '<thead><tr><th>Nhóm nội dung</th><th>Bài (FB / YT)</th><th class="hl">Lượt xem</th><th>Tương tác</th><th>Xem TB / bài</th></tr></thead><tbody>' +
+    cur.list.map(x => {
+      const pv = pm[x.g];
+      return '<tr><td>' + esc(x.g) + '</td><td>' + fmt(x.n) + ' <span class="muted">(' + x.fb + ' / ' + x.yt + ')</span></td>' +
+        '<td class="hl">' + fmt(x.views) + cellDelta(x.views, pv ? pv.views : null) + '</td><td>' + fmt(x.eng) + '</td><td>' + fmt(x.views / x.n) + '</td></tr>';
+    }).join('') + '</tbody>';
+  const ok = cur.list.reduce((s,x) => s + x.ok, 0);
+  $('noteGroup').textContent = ok + '/' + cur.total + ' bài đã có người duyệt nhóm; còn lại là nhóm máy đoán. Product Marketing được tách theo nhóm Cấp 2.';
+}
+
+/* ---------- D. Website ---------- */
+let webShown = 30;
+function webRows(){ return (D.webPosts && D.webPosts.rows) || null; }
+function webCount(r){ const w = webRows(); return w ? w.filter(x => x[1] && inR(x[1], r)).length : null; }
+function webCovers(){ const w = webRows(); return w ? covers(w.filter(x => !x[7]).map(x => x[1])) : false; }
+function renderWeb(){
+  const w = webRows();
+  $('webEmpty').style.display = w ? 'none' : 'block';
+  $('webBody').style.display = w ? '' : 'none';
+  if(!w) return;
+  const cur = w.filter(x => x[1] && inR(x[1], R));
+  const nP = webCovers() ? webCount(P) : null;
+  $('kWebNew').textContent = fmt(cur.length); setDelta('dWebNew', cur.length, nP);
+  const byM = {}; cur.forEach(x => { const m = byM[x[0]] || (byM[x[0]] = { m: x[0], n:0, v:0, v30:0 }); m.n++; m.v += x[4]; m.v30 += x[6]; });
+  const list = Object.values(byM).sort((a,b) => b.n - a.n);
+  $('sWebNew').textContent = list.slice(0, 3).map(x => x.m + ' ' + x.n).join(' · ');
+  $('kWebNewViews').textContent = fmt(cur.reduce((t,x) => t + x[4], 0));
+  $('kWeb30').textContent = fmt(w.reduce((t,x) => t + x[6], 0));
+  const top = cur.slice().sort((a,b) => b[4] - a[4])[0];
+  $('kWebTop').textContent = top ? fmt(top[4]) + ' lượt' : '—';
+  $('sWebTop').textContent = top ? top[2] : '';
+  $('tblWebMuc').innerHTML = list.length ? '<thead><tr><th>Mục</th><th>Bài</th><th class="hl">Lượt xem</th><th>Xem TB / bài</th><th>30 ngày gần nhất</th></tr></thead><tbody>' +
+    list.map(x => '<tr><td>' + esc(x.m) + '</td><td>' + fmt(x.n) + '</td><td class="hl">' + fmt(x.v) + '</td><td>' + fmt(x.v / x.n) + '</td><td>' + fmt(x.v30) + '</td></tr>').join('') + '</tbody>'
+    : '<tbody><tr><td class="empty-note">Chưa có bài đăng trong kỳ này.</td></tr></tbody>';
+  drawChart('chWeb', { type:'bar', data:{ labels: list.map(x => x.m), datasets:[{ label:'Lượt xem', data: list.map(x => x.v), backgroundColor: C.navy, borderRadius:4 }] },
+    options:{ indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false }, tooltip:{ callbacks:{ label: c => fmt(c.parsed.x) + ' lượt xem' } } },
+      scales:{ x:{ beginAtZero:true, ticks:{ callback: v => fmt(v) } } } } });
+  const sel = $('wMuc'), keep = sel.value;
+  const allM = [...new Set(w.map(x => x[0]))].sort();
+  sel.innerHTML = '<option value="">Tất cả</option>' + allM.map(m => '<option>' + esc(m) + '</option>').join('');
+  sel.value = allM.includes(keep) ? keep : '';
+  const guess = cur.filter(x => x[7]).length;
+  $('noteWeb').textContent = 'Lượt xem là tổng từ khi đăng đến hôm qua (GA4). Bài đăng trước kỳ không tính ở đây dù vẫn có lượt xem.' +
+    (guess ? ' ' + guess + ' bài không đọc được ngày đăng, đang lấy ngày đầu có lượt xem.' : '');
+  webShown = 30; renderWebItems();
+}
+function renderWebItems(){
+  const w = webRows(); if(!w) return;
+  const m = $('wMuc').value;
+  let list = w.filter(x => x[1] && inR(x[1], R) && (!m || x[0] === m));
+  list.sort($('wSort').value === 'date' ? ((a,b) => a[1] < b[1] ? 1 : -1) : ((a,b) => b[4] - a[4]));
+  if(!list.length){ $('tblWebItems').innerHTML = '<tbody><tr><td class="empty-note">Không có bài phù hợp.</td></tr></tbody>'; $('btnMoreWeb').style.display = 'none'; return; }
+  $('tblWebItems').innerHTML = '<thead><tr><th>Ngày đăng</th><th>Tiêu đề</th><th>Mục</th><th class="num">Lượt xem</th><th class="num">30 ngày</th></tr></thead><tbody>' +
+    list.slice(0, webShown).map(x => {
+      const u = safeUrl(x[3]);
+      const t = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(x[2]) + '</a>' : esc(x[2]);
+      return '<tr><td style="white-space:nowrap">' + vnDate(x[1]) + (x[7] ? ' <span class="muted">(ước tính)</span>' : '') + '</td><td>' + t + '</td><td>' + esc(x[0]) + '</td><td class="num">' + fmt(x[4]) + '</td><td class="num">' + fmt(x[6]) + '</td></tr>';
+    }).join('') + '</tbody>';
+  $('btnMoreWeb').style.display = list.length > webShown ? 'block' : 'none';
+  $('btnMoreWeb').textContent = 'Xem thêm (' + fmt(list.length - webShown) + ' bài)';
+}
+
+/* ---------- E. PR ---------- */
+function prAgg(r){
+  const pr = D.pr || {}, I = n => col(pr, n);
+  const shs = new Set((pr.shsGroups||[]).map(g => (pr.groups||[]).indexOf(g)).filter(i => i >= 0));
+  const ind = (pr.groups||[]).indexOf('Tin ngành chứng khoán');
+  const o = { shs:0, pos:0, neu:0, neg:0, key:0, focus:0, ind:0, comp:0, byGroup:{}, any:false };
+  (pr.days||[]).forEach(x => {
+    if(!inR(x[0], r)) return;
+    o.any = true;
+    const g = x[I('group')], n = +x[I('n')]||0;
+    const bg = o.byGroup[g] || (o.byGroup[g] = { n:0, pos:0, neu:0, neg:0, key:0 });
+    bg.n += n; bg.pos += +x[I('pos')]||0; bg.neu += +x[I('neu')]||0; bg.neg += +x[I('neg')]||0; bg.key += +x[I('keySrc')]||0;
+    o.comp += +x[I('competitor')]||0;
+    if(g === ind) o.ind += n;
+    if(shs.has(g)){ o.shs += n; o.pos += +x[I('pos')]||0; o.neu += +x[I('neu')]||0; o.neg += +x[I('neg')]||0; o.key += +x[I('keySrc')]||0; o.focus += +x[I('focus')]||0; }
+  });
+  return { o, shs };
+}
+function prItemsFiltered(){
+  const items = ((D.pr && D.pr.items) || []).filter(it => inR(it.d, R));
+  const g = $('pGroup').value, s = $('pSent').value, imp = $('pImp').value, key = $('pKey').value;
+  return items.filter(it => (!g || it.g === g) && (!s || (s === 'Trung lập' ? (it.s !== 'Tích cực' && it.s !== 'Tiêu cực') : it.s === s)) &&
+    (!imp || it.imp === 'Quan trọng' || it.imp === 'Rất quan trọng') && (!key || it.key));
+}
+function renderPr(){
+  const pr = D.pr;
+  if(!pr){
+    ['kPrShs','kPrPos','kPrNeu','kPrNeg','kPrKey','kPrInd','kPr'].forEach(id => $(id).textContent = '—');
+    $('tblPrItems').innerHTML = '<tbody><tr><td class="empty-note">Chưa đọc được dữ liệu social listening.</td></tr></tbody>';
+    return;
+  }
+  const { o, shs } = prAgg(R), prev = prAgg(P).o;
+  if(!covers(firstCol(pr.days))) prev.any = false;
+  $('kPrShs').textContent = fmt(o.shs); setDelta('dPrShs', o.shs, prev.any ? prev.shs : null);
+  $('kPr').textContent = fmt(o.shs); setDelta('dPr', o.shs, prev.any ? prev.shs : null);
+  $('sPr').textContent = o.shs ? 'Tích cực ' + pctTxt(o.pos, o.shs) + ' · tiêu cực ' + pctTxt(o.neg, o.shs) : '';
+  $('kPrPos').textContent = fmt(o.pos); $('sPrPos').textContent = pctTxt(o.pos, o.shs) + ' tin liên quan SHS';
+  $('kPrNeu').textContent = fmt(o.neu); $('sPrNeu').textContent = pctTxt(o.neu, o.shs) + ' tin liên quan SHS';
+  $('kPrNeg').textContent = fmt(o.neg); $('sPrNeg').textContent = pctTxt(o.neg, o.shs) + ' tin liên quan SHS';
+  setDelta('dPrNeg', o.neg, prev.any ? prev.neg : null, true);
+  $('kPrKey').textContent = fmt(o.key);
+  $('kPrInd').textContent = fmt(o.ind); $('sPrInd').textContent = fmt(o.comp) + ' tin có tag Đối thủ';
+
+  // Biểu đồ theo tuần / ngày
+  const len = dayDiff(R.from, R.to) + 1;
+  const B = buckets(R, len > 31);
+  $('lblGrainPr').textContent = B.week ? 'tuần' : 'ngày';
+  const I = n => col(pr, n), only = x => shs.has(x[I('group')]);
+  const sp = series(pr.days, I('pos'), R, B, only) || [], sn = series(pr.days, I('neu'), R, B, only) || [], sg = series(pr.days, I('neg'), R, B, only) || [];
+  drawChart('chPr', { type:'bar', data:{ labels: B.keys.map(B.label), datasets:[
+      { label:'Tích cực', data: B.keys.map((k,i) => sp[i]||0), backgroundColor: C.green, stack:'s' },
+      { label:'Trung lập', data: B.keys.map((k,i) => sn[i]||0), backgroundColor: '#B9C4D8', stack:'s' },
+      { label:'Tiêu cực', data: B.keys.map((k,i) => sg[i]||0), backgroundColor: C.red, stack:'s' } ] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } },
+      scales:{ x:{ stacked:true }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
+
+  // Theo nhóm
+  const rows = Object.keys(o.byGroup).map(i => Object.assign({ g: pr.groups[i], shs: shs.has(+i) }, o.byGroup[i])).sort((a,b) => (b.shs - a.shs) || (b.n - a.n));
+  $('tblPrGroup').innerHTML = rows.length ? '<thead><tr><th>Nhóm tin</th><th>Tin</th><th>Tích cực</th><th>Tiêu cực</th><th>Nguồn trọng điểm</th></tr></thead><tbody>' +
+    rows.map(x => '<tr><td>' + esc(x.g) + (x.shs ? '' : ' <span class="muted">(không tính vào SHS)</span>') + '</td><td>' + fmt(x.n) + '</td><td>' + fmt(x.pos) + '</td><td>' + fmt(x.neg) + '</td><td>' + fmt(x.key) + '</td></tr>').join('') + '</tbody>'
+    : '<tbody><tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr></tbody>';
+
+  // Nguồn (từ danh sách tin SHS gửi kèm)
+  const items = (pr.items||[]).filter(it => inR(it.d, R));
+  const src = {}; items.forEach(it => { const k = it.src || '(không rõ nguồn)'; src[k] = (src[k]||0) + 1; });
+  const topSrc = Object.entries(src).sort((a,b) => b[1]-a[1]).slice(0, 8);
+  const maxS = topSrc.length ? topSrc[0][1] : 1;
+  $('tblPrSrc').innerHTML = topSrc.length ? '<thead><tr><th>Nguồn</th><th>Tin</th></tr></thead><tbody>' +
+    topSrc.map(([k,v]) => '<tr><td>' + esc(k) + '</td><td><div class="bar-cell" style="justify-content:flex-end"><i style="width:' + Math.round(v/maxS*80) + 'px"></i>' + fmt(v) + '</div></td></tr>').join('') + '</tbody>'
+    : '<tbody><tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr></tbody>';
+
+  // Bộ lọc nhóm cho danh sách
+  const gSel = $('pGroup'), keep = gSel.value;
+  gSel.innerHTML = '<option value="">Tất cả</option>' + (pr.shsGroups||[]).map(g => '<option>' + esc(g) + '</option>').join('');
+  gSel.value = keep;
+  const all = pr.items || [];
+  const oldest = all.length ? all[all.length-1].d : null;
+  $('notePr').textContent = (all.length >= 400 && oldest && oldest > R.from)
+    ? 'Danh sách và bảng nguồn chỉ có 400 tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.'
+    : '';
+  prShown = 30; renderPrItems();
+}
+function renderPrItems(){
+  const list = prItemsFiltered();
+  const chipS = s => s === 'Tích cực' ? 'pos' : (s === 'Tiêu cực' ? 'neg' : 'neu');
+  if(!list.length){ $('tblPrItems').innerHTML = '<tbody><tr><td class="empty-note">Không có tin phù hợp.</td></tr></tbody>'; $('btnMorePr').style.display = 'none'; return; }
+  $('tblPrItems').innerHTML = '<thead><tr><th>Ngày</th><th>Tiêu đề</th><th>Nguồn</th><th>Nhóm</th><th>Sắc thái</th><th>Mức</th></tr></thead><tbody>' +
+    list.slice(0, prShown).map(it => {
+      const u = safeUrl(it.url);
+      const t = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(it.t) + '</a>' : esc(it.t);
+      const imp = (it.imp === 'Quan trọng' || it.imp === 'Rất quan trọng') ? '<span class="chip imp">' + esc(it.imp) + '</span>' : '<span class="muted">' + esc(it.imp || '') + '</span>';
+      return '<tr><td style="white-space:nowrap">' + vnDate(it.d) + '</td><td>' + t + '</td><td>' + esc(it.src) + (it.key ? ' <span class="chip key">Trọng điểm</span>' : '') + '</td>' +
+        '<td>' + esc(it.g) + '</td><td><span class="chip ' + chipS(it.s) + '">' + esc(it.s || 'Chưa rõ') + '</span></td><td>' + imp + '</td></tr>';
+    }).join('') + '</tbody>';
+  $('btnMorePr').style.display = list.length > prShown ? 'block' : 'none';
+  $('btnMorePr').textContent = 'Xem thêm (' + fmt(list.length - prShown) + ' tin)';
+}
+
+/* ---------- F. Chuyển đổi ---------- */
+function convSum(r){
+  const rows = (D.conv || []).filter(c => inR(c.date, r));
+  if(!rows.length) return null;
+  const s = k => rows.some(c => c[k] != null) ? rows.reduce((t,c) => t + (c[k]||0), 0) : null;
+  const last = k => { for(let i = rows.length-1; i >= 0; i--) if(rows[i][k] != null) return { v: rows[i][k], at: rows[i].date }; return null; };
+  return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), paid:s('paid'), paidMkt:s('paidMkt'), paidTvdt:s('paidTvdt'),
+           navNew:s('navNew'), navMkt:s('navMkt'), navTvdt:s('navTvdt'), nav:last('nav'), debt:last('debt') };
+}
+function renderConv(){
+  const c = convSum(R), p = (covers((D.conv||[]).map(x => x.date)) && convSum(P)) || {};
+  $('convEmpty').style.display = c ? 'none' : 'block';
+  $('convKpis').style.display = c ? '' : 'none';
+  $('tblConv').parentNode.parentNode.style.display = c ? '' : 'none';
+  if(!c) return;
+  $('kNav').textContent = c.nav ? fmtTy(c.nav.v) : '—'; $('sNav').textContent = c.nav ? 'ngày ' + vnDate(c.nav.at) : '';
+  $('kDebt').textContent = c.debt ? fmtTy(c.debt.v) : '—'; $('sDebt').textContent = c.debt ? 'ngày ' + vnDate(c.debt.at) : '';
+  const row = (label, t, m, v, f) => '<tr><td>' + label + '</td>' +
+    '<td>' + f(c[t]) + (c[t]==null?'':cellDelta(c[t], p[t])) + '</td>' +
+    '<td class="hl">' + f(c[m]) + (c[m]==null?'':cellDelta(c[m], p[m])) + '</td>' +
+    '<td>' + f(c[v]) + (c[v]==null?'':cellDelta(c[v], p[v])) + '</td>' +
+    '<td>' + (c[m]!=null && c[t] ? pctTxt(c[m], c[t]) : '—') + '</td></tr>';
+  $('tblConv').innerHTML = '<thead><tr><th>Chỉ tiêu</th><th>Tổng</th><th class="hl">Online &amp; Marketing</th><th>TVĐT</th><th>% Online &amp; MKT</th></tr></thead><tbody>' +
+    row('Khách hàng mới (TK mở mới)', 'tot', 'mkt', 'tvdt', fmt) +
+    row('Khách hàng nộp tiền', 'paid', 'paidMkt', 'paidTvdt', fmt) +
+    row('NAV khách hàng mới', 'navNew', 'navMkt', 'navTvdt', fmtTy) +
+    '</tbody>';
+}
+
+/* ---------- Chung ---------- */
+function drawChart(id, cfg){
+  if(charts[id]) charts[id].destroy();
+  charts[id] = new Chart($(id), cfg);
+}
+function renderAll(){
+  if(!D) return;
+  renderBrand(); renderGroups(); renderWeb(); renderPr(); renderConv();
+  $('foot').textContent = 'Số liệu tổng hợp lúc ' + (D.at ? SHS.fmtDateTimeVN(D.at) : '—') + '. Trang tự giữ số liệu 10 phút; key Admin bấm "Làm mới" để đọc lại ngay từ các Sheet nguồn.';
+}
+
+if(window.Chart){ Chart.defaults.font.family = "'Inter',Arial,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = '#5A6B8C'; }
+
+$('fFrom').addEventListener('change', () => { document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on')); setRange($('fFrom').value || R.from, $('fTo').value || R.to); });
+$('fTo').addEventListener('change', () => { document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on')); setRange($('fFrom').value || R.from, $('fTo').value || R.to); });
+document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#presets button').forEach(x => x.classList.toggle('on', x === b)); preset(b.dataset.p);
+}));
+document.querySelectorAll('#segMetric button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#segMetric button').forEach(x => x.classList.toggle('on', x === b)); trendMetric = b.dataset.m; renderTrend();
+}));
+['pGroup','pSent','pImp','pKey'].forEach(id => $(id).addEventListener('change', () => { prShown = 30; renderPrItems(); }));
+$('btnMorePr').addEventListener('click', () => { prShown += 50; renderPrItems(); });
+['wMuc','wSort'].forEach(id => $(id).addEventListener('change', () => { webShown = 30; renderWebItems(); }));
+$('btnMoreWeb').addEventListener('click', () => { webShown += 50; renderWebItems(); });
+
+function toggleSec(head, force){
+  const body = $(head.dataset.sec); if(!body) return;
+  const closed = force !== undefined ? force : !head.classList.contains('closed');
+  head.classList.toggle('closed', closed); body.classList.toggle('hide', closed);
+}
+document.querySelectorAll('.sec-head').forEach(h => h.addEventListener('click', () => toggleSec(h)));
+$('secCollapseAll').addEventListener('click', () => document.querySelectorAll('.sec-head').forEach(h => toggleSec(h, true)));
+$('secExpandAll').addEventListener('click', () => document.querySelectorAll('.sec-head').forEach(h => toggleSec(h, false)));
+$('btnInfo').addEventListener('click', () => $('infoModal').classList.add('open'));
+$('btnCloseInfo').addEventListener('click', () => $('infoModal').classList.remove('open'));
+$('infoModal').addEventListener('click', e => { if(e.target.id === 'infoModal') $('infoModal').classList.remove('open'); });
+document.addEventListener('keydown', e => { if(e.key === 'Escape') $('infoModal').classList.remove('open'); });
+
+(async function(){
+  USER = await SHS.requireLogin({ title:'Marcom tổng', lead:'Nhập key truy cập do TT.Marcom cấp để xem số liệu.' });
+  $('userSlot').appendChild(SHS.userChip(USER));
+  if(USER.role === 'admin'){
+    $('btnCms').style.display = 'inline-block';
+    $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';
+  }
+  $('btnRefresh').addEventListener('click', () => load(USER.role === 'admin'));
+  await load(false);
+})();
+</script>
+</body>
+</html>
