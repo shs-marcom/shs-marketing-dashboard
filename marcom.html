@@ -1394,7 +1394,7 @@ function renderPr(c, p){
   const all = pr.items || [];
   const oldest = all.length ? all[all.length-1].d : null;
   $('notePr').textContent = [oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '',
-    pr.privateDropped ? 'Không tính ' + fmt(pr.privateDropped) + ' tin khai thác đời tư, lifestyle của Chủ tịch HĐQT và gia đình (trong 400 ngày gần nhất).' : ''].filter(Boolean).join(' ');
+    (pr.privateDropped || pr.roleDropped) ? 'Tin Lãnh đạo SHS chỉ tính tin tại SHS: đã bỏ ' + [pr.privateDropped ? fmt(pr.privateDropped) + ' tin đời tư, lifestyle của Chủ tịch HĐQT và gia đình' : '', pr.roleDropped ? fmt(pr.roleDropped) + ' tin ở cương vị khác' : ''].filter(Boolean).join(' và ') + ' (trong 400 ngày gần nhất).' : ''].filter(Boolean).join(' ');
 }
 function renderPrItems(){
   const pr = D.pr; if(!pr) return;

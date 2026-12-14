@@ -37,6 +37,11 @@ var MT = {
   // Không tính tin khai thác đời tư / lifestyle của Chủ tịch HĐQT và gia đình (anh Hiệp yêu cầu 14/12/2026).
   // 1) Tag phụ "Đời sống cá nhân" (máy hoặc người duyệt gắn). 2) Lưới an toàn: tiêu đề nhắc Chủ tịch + từ khóa đời tư.
   PRIVATE_TAG: 'Đời sống cá nhân',
+  // Nhóm Lãnh đạo SHS chỉ tính tin tại SHS (anh Hiệp yêu cầu 14/12/2026): bỏ "Cương vị khác" và "Đời sống cá nhân".
+  // Tin chưa gắn tag chỉ giữ khi tiêu đề nhắc tới SHS.
+  LEADER_GROUP: 'Lãnh đạo SHS',
+  AT_SHS_TAG: 'Tại SHS',
+  SHS_RE: /(\bSHS\b|Chứng khoán Sài Gòn|Sài Gòn - Hà Nội|Sài Gòn – Hà Nội)/i,
   // Nhắc tới Chủ tịch: tên, chức danh ở SHS/SHB, hoặc cách báo đời sống hay gọi (con trai chủ tịch T&T, bầu Hiển...)
   CHAIR_RE: /(Đỗ Quang Vinh|Quang Vinh|chủ tịch (HĐQT )?SHS|chủ tịch Chứng khoán SHS|chủ tịch Chứng khoán Sài Gòn|(phó TGĐ|phó tổng giám đốc|PCT|phó chủ tịch)( HĐQT)?( ngân hàng)?( SHB)?|T&T|bầu Hiển|Đỗ Quang Hiển|SN 1989|sinh năm 1989)/i,
   LIFE_RE: /(vợ|chồng|con gái|con trai|các con|bố mẹ|làm bố|làm mẹ|bố bỉm|tin vui|chào đời|sinh con|em bé|gia đình|hôn nhân|đám cưới|hẹn hò|bạn gái|tình yêu|biệt thự|siêu xe|du thuyền|hàng hiệu|thời trang|phong cách sống|lifestyle|đời tư|ái nữ|quý tử|thiếu gia|con dâu|con rể|cháu nội|cháu ngoại|sinh nhật|kỳ nghỉ|du lịch|chàng trai|từng phục vụ|cơ ngơi|khối tài sản|học vấn|tuổi 3\d|SN 19\d\d)/i,
@@ -209,7 +214,7 @@ function mtPr_() {
   var str = function (k, i) { var v = get(k, i); return v === null || v === undefined ? '' : String(v).trim(); };
 
   var minDay = Utilities.formatDate(new Date(Date.now() - MT.PR_DAYS * 86400000), TZ, 'yyyy-MM-dd');
-  var groups = [], gIdx = {}, agg = {}, items = [], total = 0, privN = 0;
+  var groups = [], gIdx = {}, agg = {}, items = [], total = 0, privN = 0, roleN = 0;
   for (var i = 0; i < last - 1; i++) {
     if (str('Trạng thái', i) === MT.DROP) continue;
     var g = str('Nhóm (duyệt)', i) || str('Nhóm', i);
@@ -221,6 +226,7 @@ function mtPr_() {
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
     var title0 = str('Tiêu đề', i);
     if (tag === MT.PRIVATE_TAG || MT.FAMILY_RE.test(title0) || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
+    if (g === MT.LEADER_GROUP && tag !== MT.AT_SHS_TAG && !(MT.SHS_RE.test(title0) && (!tag || tag === 'Chưa gắn tag'))) { roleN++; continue; }
     var key = str('Ảnh hưởng nguồn', i) === 'Trọng điểm';
     var focus = str('Tập trung SHS', i) === 'Có';
     if (!(g in gIdx)) { gIdx[g] = groups.length; groups.push(g); }
@@ -250,7 +256,7 @@ function mtPr_() {
   return {
     groups: groups, shsGroups: MT.SHS_GROUPS,
     cols: ['d', 'group', 'n', 'pos', 'neu', 'neg', 'keySrc', 'focus', 'competitor'],
-    days: days, items: items.slice(0, MT.PR_ITEMS), total: total, privateDropped: privN
+    days: days, items: items.slice(0, MT.PR_ITEMS), total: total, privateDropped: privN, roleDropped: roleN
   };
 }
 
