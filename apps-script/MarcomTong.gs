@@ -6,8 +6,10 @@
  *  - Kênh sở hữu: Fanpage, YouTube, Website (GA4) — đọc Sheet "SHS Marcom – Số liệu kênh".
  *  - Bài trên website SHS (Tin tức, Nhận định thị trường, Báo cáo phân tích) + lượt xem GA4 — tab Web_Bai_viet.
  *  - Bài đăng FB / YouTube theo nhóm nội dung — tab Phan_loai_noi_dung (cột "chốt": người duyệt chọn, chưa chọn thì máy đoán).
- *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu" (bỏ tin có Nhóm / Trạng thái = "Loại";
- *    cột "(duyệt)" ghi đè cột máy phân loại).
+ *  - Website: thêm nguồn truy cập + thời gian tương tác theo ngày — tab GA4_Nguon_Ngay (Website.gs ghi).
+ *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu". Chỉ lấy tin về SHS (4 nhóm trong MT.SHS_GROUPS),
+ *    bỏ tin có Nhóm / Trạng thái = "Loại"; cột "(duyệt)" ghi đè cột máy phân loại.
+ *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard (Admin ghi từ trang).
  *  - Chuyển đổi — tab "Chuyển đổi" của chính Sheet dashboard.
  *  - LinkedIn: chưa có dữ liệu, giao diện để sẵn ô.
  *
@@ -21,11 +23,12 @@ var MT = {
   SL_TAB: 'Dữ liệu',
   FB_DAY: 'FB_Trang_Ngay', FB_TOTAL: 'FB_TongQuan',
   YT_DAY: 'YT_Kenh_Ngay', YT_TOTAL: 'YT_Kenh_TongQuan',
-  GA4: 'GA4_Ngay', WEB_POSTS: 'Web_Bai_viet',
+  GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', WEB_POSTS: 'Web_Bai_viet',
+  INSIGHT_TAB: 'Nhận định',
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v1',
+  CACHE_KEY: 'marcom_overview_v2',
   CACHE_SEC: 600,
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại'
@@ -54,11 +57,13 @@ function mtBuild_() {
     mtTry_(out, 'Fanpage', function () { out.fb = mtFacebook_(ch); });
     mtTry_(out, 'YouTube', function () { out.yt = mtYouTube_(ch); });
     mtTry_(out, 'Website', function () { out.web = mtGa4_(ch); });
+    mtTry_(out, 'Nguồn truy cập website', function () { out.webSrc = mtGa4Src_(ch); });
     mtTry_(out, 'Bài đăng', function () { out.posts = mtPosts_(ch); });
     mtTry_(out, 'Bài website', function () { out.webPosts = mtWebPosts_(ch); });
   }
   mtTry_(out, 'PR / social listening', function () { out.pr = mtPr_(); });
   mtTry_(out, 'Chuyển đổi', function () { out.conv = mtConv_(); });
+  mtTry_(out, 'Nhận định', function () { out.insights = mtInsights_(); });
   out.li = null; // LinkedIn: chờ dữ liệu
   return out;
 }
@@ -106,6 +111,20 @@ function mtGa4_(ss) {
   }).filter(function (r) { return r[0]; });
   days.sort(mtByDate_);
   return { props: props, cols: ['d', 'prop', 'users', 'newUsers', 'sessions', 'engaged', 'pageViews', 'keyEvents'], days: days };
+}
+
+/** Nguồn truy cập website theo ngày (chỉ có sau khi cài Website.gs). */
+function mtGa4Src_(ss) {
+  if (!ss.getSheetByName(MT.GA4_SRC)) return null;
+  var srcs = [], idx = {};
+  var days = autoRows_(ss, MT.GA4_SRC).map(function (r) {
+    var g = String(r['Nguồn'] || '').trim() || '(khác)';
+    if (!(g in idx)) { idx[g] = srcs.length; srcs.push(g); }
+    return [toDateStr_(r['Ngày']), idx[g], mtN_(r['Phiên']), mtN_(r['Phiên tương tác']),
+      mtN_(r['Thời gian tương tác (giây)']), mtN_(r['Người dùng mới']), mtN_(r['Sự kiện chính']), mtN_(r['Lượt xem trang'])];
+  }).filter(function (r) { return r[0]; });
+  days.sort(mtByDate_);
+  return { srcs: srcs, cols: ['d', 'src', 'sessions', 'engaged', 'dur', 'newUsers', 'keyEvents', 'pageViews'], days: days };
 }
 
 /** Bài FB / YouTube kèm nhóm nội dung. Nhóm = Cấp 2 nếu là Product Marketing, còn lại = Cấp 1. */
@@ -183,6 +202,7 @@ function mtPr_() {
     if (str('Trạng thái', i) === MT.DROP) continue;
     var g = str('Nhóm (duyệt)', i) || str('Nhóm', i);
     if (!g || g === MT.DROP) continue;
+    if (MT.SHS_GROUPS.indexOf(g) < 0) continue;   // chỉ tin về SHS
     var d = toDateStr_(get('Thời gian đăng', i)) || toDateStr_(get('Phát hiện lúc', i));
     if (!d || d < minDay) continue;
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
@@ -232,6 +252,55 @@ function mtConv_() {
   return rows;
 }
 
+/* ============================ Nhận định & đề xuất ============================ */
+
+var INS_COLS = [['kind', 'Loại kỳ'], ['from', 'Từ ngày'], ['to', 'Đến ngày'], ['text', 'Nhận định'],
+  ['reco', 'Đề xuất'], ['by', 'Người viết'], ['at', 'Cập nhật lúc']];
+var INS_KINDS = ['Tuần', 'Tháng', 'Quý'];
+
+function mtInsights_() {
+  var sh = ss_().getSheetByName(MT.INSIGHT_TAB);
+  if (!sh) return [];
+  return readTable_(sh, INS_COLS).map(function (r) {
+    return { kind: String(r.kind || '').trim(), from: toDateStr_(r.from), to: toDateStr_(r.to),
+      text: String(r.text || '').slice(0, 4000), reco: String(r.reco || '').slice(0, 4000),
+      by: String(r.by || ''), at: r.at instanceof Date ? Utilities.formatDate(r.at, TZ, "yyyy-MM-dd'T'HH:mm:ss") : String(r.at || '') };
+  }).filter(function (r) { return INS_KINDS.indexOf(r.kind) >= 0 && r.from && (r.text || r.reco); })
+    .sort(function (a, b) { return a.from < b.from ? 1 : -1; });
+}
+
+/** Admin ghi nhận định cho một kỳ. Cùng loại kỳ + ngày bắt đầu thì ghi đè. */
+function marcomInsightSave_(s, b) {
+  var kind = String(b.kind || '');
+  if (INS_KINDS.indexOf(kind) < 0) throw apiError_('Loại kỳ phải là Tuần, Tháng hoặc Quý.', 'bad_input');
+  var from = toDateStr_(b.from), to = toDateStr_(b.to);
+  if (!from || !to || from > to) throw apiError_('Kỳ không hợp lệ.', 'bad_input');
+  var text = String(b.text || '').trim().slice(0, 4000), reco = String(b.reco || '').trim().slice(0, 4000);
+  if (!text && !reco) throw apiError_('Chưa có nội dung nhận định.', 'bad_input');
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận lưu dữ liệu của người khác, vui lòng thử lại sau vài giây.', 'busy');
+  try {
+    var sh = sheet_(MT.INSIGHT_TAB, INS_COLS);
+    var values = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), sh.getLastColumn()).getValues();
+    var head = values[0].map(function (h) { return String(h).trim(); });
+    var names = INS_COLS.map(function (c) { return c[1]; });
+    var iKind = head.indexOf(names[0]), iFrom = head.indexOf(names[1]);
+    var row = [kind, from, to, text, reco, s.name, nowIso_()];
+    var line = head.map(function (h) { var j = names.indexOf(h); return j < 0 ? '' : row[j]; });
+    var at = -1;   // số dòng thật trên Sheet (tính cả dòng trống)
+    for (var r = 1; r < values.length; r++) {
+      if (String(values[r][iKind]).trim() === kind && toDateStr_(values[r][iFrom]) === from) { at = r + 1; break; }
+    }
+    var target = at > 0 ? at : sh.getLastRow() + 1;
+    var rg = sh.getRange(target, 1, 1, line.length);
+    rg.setNumberFormat('@');   // giữ ngày dạng chữ yyyy-mm-dd
+    rg.setValues([line]);
+  } finally { lock.releaseLock(); }
+  log_(s.name, 'Ghi nhận định', kind + ' ' + from + ' – ' + to);
+  mtCacheClear_();
+  return { ok: true, insights: mtInsights_() };
+}
+
 /* ============================ Tiện ích ============================ */
 
 function mtN_(v) { return toNumOrNull_(v); }
@@ -248,6 +317,15 @@ function mtCachePut_(obj) {
     parts[MT.CACHE_KEY] = String(n);
     c.putAll(parts, MT.CACHE_SEC);
   } catch (e) { /* không giữ được thì lần sau đọc lại */ }
+}
+
+function mtCacheClear_() {
+  try {
+    var c = CacheService.getScriptCache();
+    var n = +c.get(MT.CACHE_KEY) || 0, keys = [MT.CACHE_KEY];
+    for (var i = 0; i < n; i++) keys.push(MT.CACHE_KEY + '_' + i);
+    c.removeAll(keys);
+  } catch (e) { }
 }
 
 function mtCacheGet_() {
