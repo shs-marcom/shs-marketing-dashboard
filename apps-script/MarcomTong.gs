@@ -31,7 +31,7 @@ var MT = {
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
   CACHE_KEY: 'marcom_overview_v2',
-  CACHE_SEC: 600,
+  CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại'
 };
@@ -416,13 +416,14 @@ function mtClaudeCall_(key, model, effort, userText) {
 function mtN_(v) { return toNumOrNull_(v); }
 function mtByDate_(a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); }
 
-/** CacheService giới hạn 100KB mỗi khóa: chia nhỏ chuỗi JSON. */
+/** CacheService giới hạn 100KB mỗi khóa (tính theo byte). Chữ tiếng Việt có dấu tốn 2-3 byte,
+ *  nên mỗi phần chỉ 30.000 ký tự để không bị từ chối (trước đây 90.000 ký tự có thể vượt giới hạn và bộ nhớ đệm không giữ được). */
 function mtCachePut_(obj) {
   try {
     var c = CacheService.getScriptCache();
-    var s = JSON.stringify(obj), size = 90000, parts = {};
+    var s = JSON.stringify(obj), size = 30000, parts = {};
     var n = Math.ceil(s.length / size);
-    if (n > 20) return;
+    if (n > 60) return;
     for (var i = 0; i < n; i++) parts[MT.CACHE_KEY + '_' + i] = s.substr(i * size, size);
     parts[MT.CACHE_KEY] = String(n);
     c.putAll(parts, MT.CACHE_SEC);

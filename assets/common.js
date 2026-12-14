@@ -138,6 +138,7 @@
   async function logout() {
     try { await rawCall({ action: 'logout', token: (getSession() || {}).token }); } catch (e) { }
     clearSession();
+    store('shs_marcom_overview_v1', null); // bản số liệu lưu tạm của MARCOM OVERVIEW
     location.reload();
   }
 

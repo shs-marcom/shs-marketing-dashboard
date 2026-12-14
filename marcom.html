@@ -623,22 +623,44 @@ function series(rows, i, r, B, filter){
   return any ? B.keys.map(k => k in m ? m[k] : 0) : null;
 }
 
-/* ---------- Tải ---------- */
+/* ---------- Tải ----------
+ * Mở trang là hiện ngay bản số liệu lần trước (lưu trong trình duyệt),
+ * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
+const LOCAL_KEY = 'shs_marcom_overview_v1';
+function localGet(){
+  try{ const o = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); return o && o.ok ? o : null; }catch(e){ return null; }
+}
+function localPut(o){
+  try{ const c = Object.assign({}, o); delete c.user; localStorage.setItem(LOCAL_KEY, JSON.stringify(c)); }
+  catch(e){ try{ localStorage.removeItem(LOCAL_KEY); }catch(_){} }
+}
+function applyData(d){
+  D = d;
+  $('dataStatus').style.display = '';
+  $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '–';
+  const w = (D.warnings||[]);
+  $('warnBox').innerHTML = w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '';
+  $('app').style.display = 'block';
+  if(!R) preset('month'); else renderAll();
+}
 async function load(fresh){
-  SHS.loading(true, fresh ? 'Đang đọc lại số liệu từ các Sheet nguồn…' : 'Đang tải số liệu…');
+  const cached = fresh ? null : localGet();
+  if(cached){
+    try{ applyData(cached); }catch(e){ D = null; }
+    $('dataAt').textContent = (cached.at ? SHS.fmtDateTimeVN(cached.at) : '–') + ' · đang cập nhật…';
+  }
+  const quiet = !!(cached && D);
+  if(!quiet) SHS.loading(true, fresh ? 'Đang đọc lại số liệu từ các Sheet nguồn…' : 'Đang tải số liệu…');
   try{
-    D = await SHS.api('marcom.overview', fresh ? { fresh:true } : {});
-    $('dataStatus').style.display = '';
-    $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '–';
-    const w = (D.warnings||[]);
-    $('warnBox').innerHTML = w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '';
-    $('app').style.display = 'block';
-    if(!R) preset('month'); else renderAll();
+    const d = await SHS.api('marcom.overview', fresh ? { fresh:true } : {});
+    localPut(d);
+    applyData(d);
     if(fresh) SHS.toast('Đã đọc lại số liệu mới nhất.', 'ok');
   }catch(e){
+    if(quiet) $('dataAt').textContent = (D.at ? SHS.fmtDateTimeVN(D.at) : '–') + ' · chưa cập nhật được';
     SHS.toast(e.message || 'Không tải được số liệu.', 'err');
   }finally{
-    SHS.loading(false);
+    if(!quiet) SHS.loading(false);
   }
 }
 
@@ -1526,7 +1548,7 @@ $('btnInsGen').addEventListener('click', async () => {
   SHS.loading(true, 'Claude đang phân tích số liệu ' + per.label.toLowerCase() + '… (1–2 phút)');
   try{
     const r = await SHS.api('marcom.insight.generate', { kind: per.kind, from: per.from, to: per.to, data: insightData(per) });
-    D.insights = r.insights || D.insights;
+    D.insights = r.insights || D.insights; localPut(D);
     insSel[insKind] = per.from; renderInsights();
     SHS.toast('Claude đã viết xong nhận định ' + per.label.toLowerCase() + '.', 'ok');
   }catch(e){ SHS.toast(e.message || 'Chưa tạo được nhận định.', 'err'); }
@@ -1540,7 +1562,7 @@ $('btnInsSave').addEventListener('click', async () => {
   SHS.loading(true, 'Đang lưu…');
   try{
     const r = await SHS.api('marcom.insight.save', body);
-    D.insights = r.insights || D.insights;
+    D.insights = r.insights || D.insights; localPut(D);
     closeModal('insModal'); renderInsights(); SHS.toast('Đã lưu nhận định.', 'ok');
   }catch(e){ SHS.toast(e.message || 'Không lưu được.', 'err'); }
   finally{ SHS.loading(false); }
