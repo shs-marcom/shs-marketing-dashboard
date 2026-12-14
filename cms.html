@@ -148,6 +148,20 @@ table.tbl tr:hover td{background:#FAFBFD}
 .inline-form .f{display:flex;flex-direction:column;gap:5px}
 .inline-form label{font-size:10.5px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px}
 .inline-form input,.inline-form select{font-family:inherit;font-size:13.5px;padding:8px 10px;border:1.5px solid var(--line);border-radius:8px;min-width:150px}
+/* --- chờ duyệt (bài Facebook / YouTube tự lấy từ Sheet Số liệu kênh) --- */
+.pd-filter{font-family:inherit;font-size:13px;padding:7px 10px;border:1.5px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+table.pd td{vertical-align:top;padding:8px 8px}
+table.pd td.c-content{min-width:260px;max-width:360px}
+table.pd td.c-content .t{font-size:12.5px;line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+table.pd td.c-content a{font-size:11.5px;color:var(--orange);font-weight:600;text-decoration:none}
+table.pd td.num{text-align:right;white-space:nowrap}
+table.pd select{font-family:inherit;font-size:12px;padding:5px 6px;border:1.5px solid var(--line);border-radius:7px;background:#fff;color:var(--ink);max-width:190px;width:100%}
+table.pd select.bad{border-color:var(--red);background:#FFF5F5}
+table.pd tr.sel td{background:#FFFBEF}
+table.pd .src{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--navy-soft);color:var(--navy);white-space:nowrap}
+table.pd .muted{font-size:11px;color:var(--gray)}
+.pill.wait{background:#FFF3D6;color:#8A5A00}
+.pill.dup{background:#EDF0F6;color:#5A6B8C}
 .viewer-block{max-width:520px;margin:60px auto;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:30px}
 .viewer-block a{color:var(--orange);font-weight:700}
 </style>
@@ -168,6 +182,7 @@ table.tbl tr:hover td{background:#FAFBFD}
 
 <nav class="tabs" id="tabs" style="display:none">
   <button data-tab="checklist" class="on">Checklist truyền thông<span class="badge" id="badgeCk" style="display:none">0</span></button>
+  <button data-tab="pending">Chờ duyệt<span class="badge" id="badgePending" style="display:none">0</span></button>
   <button data-tab="multi">Đăng 1 nội dung nhiều kênh</button>
   <button data-tab="programs">Danh mục chương trình</button>
   <button data-tab="channels">Danh sách kênh</button>
@@ -276,6 +291,35 @@ table.tbl tr:hover td{background:#FAFBFD}
         <input type="file" id="convFile" accept=".csv" hidden>
       </div>
       <div id="convPreview"></div>
+    </div>
+  </section>
+
+  <!-- ============ CHỜ DUYỆT ============ -->
+  <section class="pane" id="pane-pending">
+    <div class="toolbar">
+      <button class="ui-btn" id="pdSync">&#8635; Lấy bài mới</button>
+      <select class="pd-filter" id="pdFilter">
+        <option value="wait-pm">Chờ duyệt: Product Marketing</option>
+        <option value="wait-all">Chờ duyệt: tất cả nhóm</option>
+        <option value="ok">Đã duyệt</option>
+        <option value="no">Không đưa lên</option>
+        <option value="dup">Đã có sẵn trên Checklist</option>
+        <option value="all">Tất cả</option>
+      </select>
+      <span class="sep"></span>
+      <button class="ui-btn save" id="pdApprove" disabled>Duyệt bài đã chọn</button>
+      <button class="ui-btn" id="pdReject" disabled>Không đưa lên</button>
+      <span class="status" id="pdStatus"></span>
+    </div>
+    <p class="hint">Bài Facebook, YouTube mới được lấy tự động mỗi sáng từ Sheet <b>Số liệu kênh</b>, kèm nhóm nội dung máy đoán. Kiểm tra <b>Cấp 1/2/3, Hạng mục, PIC</b>, sửa nếu cần, tích chọn rồi bấm <b>Duyệt bài đã chọn</b>: mỗi bài thành một dòng Checklist, người tạo là tên key của bạn.
+      Bài không thuộc sản phẩm thì bấm <b>Không đưa lên</b>. Cũng có thể duyệt trên Sheet Số liệu kênh (tab Phan_loai_noi_dung: tick Đã duyệt, ghi tên đúng tên key Admin); hai cách dùng chung một hàng chờ, bài đã duyệt ở một nơi sẽ không bị duyệt lần nữa.
+      Hiển thị và Tương tác của bài Facebook, YouTube trên Checklist được cập nhật lại mỗi sáng theo link.</p>
+    <div class="err-panel" id="pdErr"></div>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table class="tbl pd"><thead><tr>
+        <th><input type="checkbox" id="pdAll" title="Chọn tất cả bài đang hiện"></th><th>Ngày</th><th>Kênh</th><th>Nội dung</th><th>Lượt xem</th><th>Tương tác</th>
+        <th>Cấp 1</th><th>Cấp 2</th><th>Cấp 3</th><th>Hạng mục</th><th>PIC</th><th>Trạng thái</th><th></th>
+      </tr></thead><tbody id="pdRows"><tr><td colspan="13">Đang tải…</td></tr></tbody></table>
     </div>
   </section>
 

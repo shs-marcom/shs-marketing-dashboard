@@ -32,6 +32,7 @@
     initMulti();
     initCatalogButtons();
     initConv();
+    initPending();
     if (user.owner) initKeys();
     window.addEventListener('beforeunload', function (e) {
       if (ck.dirtyCount || Object.keys(cat.dirty).some(function (k) { return cat.dirty[k]; })) { e.preventDefault(); e.returnValue = ''; }
@@ -63,6 +64,7 @@
     document.querySelectorAll('section.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'pane-' + name); });
     if (name === 'programs' || name === 'channels' || name === 'pics') ensureCatGrid(name);
     if (name === 'multi') refreshMultiOptions();
+    if (name === 'pending') { if (!pd.loaded) loadPending(); else renderPending(); }
     if (name === 'keys') loadKeys();
     if (name === 'log') loadLog();
   }
@@ -992,6 +994,238 @@
       }
       if (r) { keysCache = r.keys; renderKeys(); S.toast('Đã cập nhật.', 'ok'); }
     } catch (e) { S.toast(e.message, 'err'); }
+  }
+
+  /* ===================================================================
+   * CHỜ DUYỆT — bài Facebook / YouTube lấy từ Sheet Số liệu kênh
+   * =================================================================== */
+  var PD_GROUP = 'Kênh sở hữu';
+  var PD_CHANNEL = { Facebook: 'Facebook SHS', YouTube: 'YouTube SHS' };
+  var PD_PM = 'Product Marketing';
+  var PD_NONE = '(chưa phân nhóm)';
+  var pd = { rows: [], edits: {}, sel: {}, loaded: false, lastSync: '', unsupported: false };
+
+  function initPending() {
+    $('pdSync').onclick = syncPending;
+    $('pdFilter').onchange = function () { pd.sel = {}; renderPending(); };
+    $('pdApprove').onclick = approvePending;
+    $('pdReject').onclick = function () { rejectPending(Object.keys(pd.sel), false); };
+    $('pdAll').onchange = function () {
+      var on = $('pdAll').checked;
+      pdVisible().forEach(function (r) { if (r.state === 'Chờ duyệt') { if (on) pd.sel[r.key] = 1; else delete pd.sel[r.key]; } });
+      renderPending();
+    };
+    var tb = $('pdRows');
+    tb.addEventListener('change', function (e) {
+      var tr = e.target.closest('tr[data-key]'); if (!tr) return;
+      var key = tr.dataset.key;
+      if (e.target.matches('input.pd-sel')) {
+        if (e.target.checked) pd.sel[key] = 1; else delete pd.sel[key];
+        tr.classList.toggle('sel', e.target.checked); pdButtons(); return;
+      }
+      var f = e.target.dataset.f; if (!f) return;
+      var ed = pdEdit(key);
+      ed[f] = e.target.value;
+      if (f === 'cap1' || f === 'cap2') {
+        if (validChildren('cap2', ed).indexOf(ed.cap2) < 0) ed.cap2 = '';
+        if (validChildren('cap3', ed).indexOf(ed.cap3) < 0) ed.cap3 = '';
+      }
+      pd.sel[key] = 1;
+      renderPending();
+    });
+    tb.addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]'); if (!b) return;
+      var key = b.closest('tr[data-key]').dataset.key;
+      if (b.dataset.act === 'ok') { pd.sel = {}; pd.sel[key] = 1; approvePending(); }
+      else if (b.dataset.act === 'no') rejectPending([key], false);
+      else if (b.dataset.act === 'reopen') rejectPending([key], true);
+    });
+    loadPending(true);
+  }
+
+  async function loadPending(quiet) {
+    try {
+      var r = await S.api('pending.list');
+      pd.rows = r.rows || []; pd.lastSync = r.lastSync || ''; pd.loaded = true; pd.unsupported = false;
+    } catch (e) {
+      if (e.code === 'bad_action') { pd.unsupported = true; pd.loaded = true; }
+      else if (!quiet) S.toast(e.message, 'err');
+    }
+    renderPending();
+  }
+
+  async function syncPending() {
+    $('pdSync').disabled = true;
+    S.loading(true, 'Đang lấy bài mới từ Sheet Số liệu kênh…');
+    try {
+      var r = await S.api('pending.sync');
+      pd.rows = r.rows || []; pd.lastSync = r.lastSync || ''; pd.loaded = true;
+      var m = r.summary || {};
+      S.toast((m.newPending || 0) + ' bài mới chờ duyệt · ' + (m.approvedSheet || 0) + ' bài duyệt trên Sheet · ' + (m.refreshed || 0) + ' dòng cập nhật số.', 'ok', 5000);
+      pdShowWarnings(m.warnings || []);
+      if ((m.approvedSheet || 0) + (m.refreshed || 0) > 0) await pdRefreshChecklist();
+    } catch (e) { S.toast(e.message, 'err'); }
+    finally { S.loading(false); $('pdSync').disabled = false; renderPending(); }
+  }
+
+  function pdShowWarnings(list) {
+    var box = $('pdErr');
+    if (!list.length) { box.classList.remove('show'); box.innerHTML = ''; return; }
+    box.innerHTML = '<b>Bài duyệt trên Sheet chưa đưa lên được:</b><ul>' + list.slice(0, 40).map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul>';
+    box.classList.add('show');
+  }
+
+  /** Lấy lại Checklist sau khi hệ thống thêm / cập nhật dòng; giữ nguyên nếu đang có thay đổi chưa lưu. */
+  async function pdRefreshChecklist() {
+    if (ck.dirtyCount) { S.toast('Tab Checklist có thay đổi chưa lưu nên chưa tải lại. Lưu xong bấm "Tải lại" để thấy dòng mới.', '', 7000); return; }
+    try { var d = await S.api('data'); STATE.checklist = d.checklist; STATE.loadedAt = new Date(); buildCkGrid(); } catch (e) { }
+  }
+
+  function pdEdit(key) {
+    if (pd.edits[key]) return pd.edits[key];
+    var r = pd.rows.filter(function (x) { return x.key === key; })[0] || {};
+    var ed = {
+      cap1: r.cap1 || '', cap2: r.cap2 === PD_NONE ? '' : (r.cap2 || ''), cap3: r.cap3 === PD_NONE ? '' : (r.cap3 || ''),
+      group: PD_GROUP, channel: PD_CHANNEL[r.src] || r.src, item: r.item || '', pic: pdDefaultPic()
+    };
+    pd.edits[key] = ed;
+    return ed;
+  }
+
+  /** PIC mặc định: tên trong danh mục PIC khớp phần đầu tên key (VD key "Ngọc - Marcom" → "Ngọc"), không có thì "Marcom". */
+  function pdDefaultPic() {
+    var pics = STATE.catalog.pics.map(function (x) { return String(x.pic || '').trim(); }).filter(Boolean);
+    var first = String((STATE.user && STATE.user.name) || '').split(' - ')[0].trim().toLowerCase();
+    var hit = pics.filter(function (p) { return p.toLowerCase() === first; })[0];
+    if (hit) return hit;
+    return pics.indexOf('Marcom') >= 0 ? 'Marcom' : '';
+  }
+
+  function pdVisible() {
+    var f = $('pdFilter').value;
+    return pd.rows.filter(function (r) {
+      if (f === 'wait-pm') return r.state === 'Chờ duyệt' && r.cap1 === PD_PM;
+      if (f === 'wait-all') return r.state === 'Chờ duyệt';
+      if (f === 'ok') return r.state === 'Đã duyệt';
+      if (f === 'no') return r.state === 'Không đưa lên';
+      if (f === 'dup') return r.state === 'Đã có sẵn';
+      return true;
+    });
+  }
+
+  function pdOpts(values, cur, placeholder) {
+    var list = values.slice();
+    if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+    return '<option value="">' + esc(placeholder || '—') + '</option>' +
+      list.map(function (v) { return '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('');
+  }
+
+  function pdRowErrors(ed) {
+    var bad = {};
+    var P = STATE.catalog.programs, H = STATE.catalog.channels;
+    if (!ed.cap1 || !P.some(function (x) { return x.cap1 === ed.cap1; })) bad.cap1 = 1;
+    if (ed.cap2 && validChildren('cap2', ed).indexOf(ed.cap2) < 0) bad.cap2 = 1;
+    if (ed.cap3 && validChildren('cap3', ed).indexOf(ed.cap3) < 0) bad.cap3 = 1;
+    if (!H.some(function (x) { return x.group === ed.group && x.channel === ed.channel; })) bad.item = 1;
+    else if (ed.item && validChildren('item', ed).indexOf(ed.item) < 0) bad.item = 1;
+    var pics = STATE.catalog.pics.map(function (x) { return x.pic; });
+    if (!ed.pic || pics.indexOf(ed.pic) < 0) bad.pic = 1;
+    return bad;
+  }
+
+  function renderPending() {
+    var tb = $('pdRows');
+    if (pd.unsupported) {
+      tb.innerHTML = '<tr><td colspan="13">Máy chủ API chưa có phiên bản hỗ trợ mục Chờ duyệt. Cần cập nhật code Apps Script của dashboard (file TuDong.gs) và triển khai phiên bản mới.</td></tr>';
+      $('pdStatus').textContent = ''; pdButtons(); pdBadge(); return;
+    }
+    var rows = pdVisible();
+    var cap1s = uniq(STATE.catalog.programs.map(function (x) { return x.cap1; }));
+    var pics = STATE.catalog.pics.map(function (x) { return x.pic; });
+    tb.innerHTML = rows.map(function (r) {
+      var wait = r.state === 'Chờ duyệt';
+      var link = /^https:\/\//i.test(r.url) ? ' <a href="' + esc(r.url) + '" target="_blank" rel="noopener noreferrer">Mở bài &#8599;</a>' : '';
+      var head = '<td>' + (wait ? '<input type="checkbox" class="pd-sel"' + (pd.sel[r.key] ? ' checked' : '') + '>' : '') + '</td>' +
+        '<td style="white-space:nowrap">' + esc(S.fmtDateVN(r.date)) + '</td>' +
+        '<td><span class="src">' + esc(r.src) + '</span></td>' +
+        '<td class="c-content"><div class="t" title="' + esc(r.content) + '">' + esc(r.content) + '</div>' + link + '</td>' +
+        '<td class="num">' + (r.views === null ? '' : esc(Number(r.views).toLocaleString('vi-VN'))) + '</td>' +
+        '<td class="num">' + (r.eng === null ? '' : esc(Number(r.eng).toLocaleString('vi-VN'))) + '</td>';
+      if (!wait) {
+        var cls = r.state === 'Đã duyệt' ? 'on' : (r.state === 'Không đưa lên' ? 'off' : 'dup');
+        return '<tr data-key="' + esc(r.key) + '">' + head +
+          '<td>' + esc(r.cap1) + '</td><td>' + esc(r.cap2) + '</td><td>' + esc(r.cap3) + '</td><td>' + esc(r.item) + '</td><td></td>' +
+          '<td><span class="pill ' + cls + '">' + esc(r.state) + '</span>' +
+          (r.reviewer ? '<div class="muted">' + esc(r.reviewer) + (r.via ? ' · ' + esc(r.via) : '') + (r.reviewedAt ? ' · ' + esc(S.fmtDateTimeVN(r.reviewedAt)) : '') + '</div>' : '') +
+          (r.note ? '<div class="muted">' + esc(r.note) + '</div>' : '') + '</td>' +
+          '<td class="acts-cell">' + (r.state === 'Không đưa lên' ? '<button data-act="reopen">Mở lại</button>' : '') + '</td></tr>';
+      }
+      var ed = pdEdit(r.key), bad = pdRowErrors(ed);
+      var sel = function (f, opts, ph) { return '<select data-f="' + f + '"' + (bad[f] ? ' class="bad"' : '') + '>' + pdOpts(opts, ed[f], ph) + '</select>'; };
+      return '<tr data-key="' + esc(r.key) + '"' + (pd.sel[r.key] ? ' class="sel"' : '') + '>' + head +
+        '<td>' + sel('cap1', cap1s, 'Chọn Cấp 1') + '</td>' +
+        '<td>' + sel('cap2', validChildren('cap2', ed), '—') + '</td>' +
+        '<td>' + sel('cap3', validChildren('cap3', ed), '—') + '</td>' +
+        '<td>' + sel('item', validChildren('item', ed), '—') + '</td>' +
+        '<td>' + sel('pic', pics, 'Chọn PIC') + '</td>' +
+        '<td><span class="pill wait">Chờ duyệt</span>' + (r.conf ? '<div class="muted">Máy đoán: độ chắc ' + esc(r.conf) + '</div>' : '') +
+        (r.note ? '<div class="muted">' + esc(r.note) + '</div>' : '') + '</td>' +
+        '<td class="acts-cell"><button data-act="ok">Duyệt</button><button data-act="no" class="danger">Không đưa lên</button></td></tr>';
+    }).join('') || '<tr><td colspan="13">Không có bài nào ở mục này.</td></tr>';
+    var waitAll = pd.rows.filter(function (r) { return r.state === 'Chờ duyệt'; }).length;
+    $('pdStatus').innerHTML = '<b>' + rows.length + '</b> bài đang hiện · <b>' + waitAll + '</b> bài chờ duyệt' +
+      (pd.lastSync ? ' · lấy lúc ' + esc(S.fmtDateTimeVN(pd.lastSync)) : '');
+    $('pdAll').checked = false;
+    pdButtons(); pdBadge();
+  }
+
+  function pdButtons() {
+    var n = Object.keys(pd.sel).length;
+    $('pdApprove').disabled = !n; $('pdReject').disabled = !n;
+    $('pdApprove').textContent = n ? 'Duyệt ' + n + ' bài đã chọn' : 'Duyệt bài đã chọn';
+  }
+  function pdBadge() {
+    var n = pd.rows.filter(function (r) { return r.state === 'Chờ duyệt' && r.cap1 === PD_PM; }).length;
+    var b = $('badgePending'); b.style.display = n ? '' : 'none'; b.textContent = n;
+  }
+
+  async function approvePending() {
+    var keys = Object.keys(pd.sel);
+    if (!keys.length) return;
+    var errs = [];
+    var items = keys.map(function (k) {
+      var r = pd.rows.filter(function (x) { return x.key === k; })[0];
+      var ed = pdEdit(k), bad = pdRowErrors(ed);
+      if (Object.keys(bad).length) errs.push((r ? S.fmtDateVN(r.date) + ' ' + r.src + ': ' : '') + 'cần chọn lại ' + Object.keys(bad).map(function (f) { return LABEL[f]; }).join(', '));
+      return { key: k, cap1: ed.cap1, cap2: ed.cap2, cap3: ed.cap3, item: ed.item, pic: ed.pic };
+    });
+    if (errs.length) { pdShowWarnings(errs); S.toast('Có ' + errs.length + ' bài cần sửa (ô viền đỏ) trước khi duyệt.', 'err'); return; }
+    if (!(await S.confirm('Duyệt bài', 'Thêm <b>' + items.length + '</b> bài vào Checklist, người duyệt là <b>' + esc(STATE.user.name) + '</b>?', 'Duyệt'))) return;
+    S.loading(true, 'Đang thêm vào Checklist…');
+    try {
+      var r = await S.api('pending.approve', { items: items });
+      pd.rows = r.queue || pd.rows; pd.sel = {};
+      items.forEach(function (it) { delete pd.edits[it.key]; });
+      if (r.rows && r.rows.length) {
+        if (ck.dirtyCount) S.toast('Tab Checklist có thay đổi chưa lưu nên chưa hiện dòng mới. Lưu xong bấm "Tải lại".', '', 7000);
+        else { STATE.checklist = STATE.checklist.concat(r.rows); buildCkGrid(); }
+      }
+      S.toast('Đã thêm ' + r.added + ' bài vào Checklist.', 'ok');
+      pdShowWarnings((r.skipped || []).map(function (x) { return x.reason; }));
+    } catch (e) { S.toast(e.message, 'err'); }
+    finally { S.loading(false); renderPending(); }
+  }
+
+  async function rejectPending(keys, reopen) {
+    if (!keys.length) return;
+    if (!reopen && !(await S.confirm('Không đưa lên dashboard', '<b>' + keys.length + '</b> bài sẽ chuyển sang mục "Không đưa lên". Có thể mở lại sau.', 'Đồng ý'))) return;
+    try {
+      var r = await S.api('pending.reject', { keys: keys, reopen: !!reopen });
+      pd.rows = r.queue || pd.rows;
+      keys.forEach(function (k) { delete pd.sel[k]; delete pd.edits[k]; });
+      S.toast(reopen ? 'Đã đưa bài về Chờ duyệt.' : 'Đã chuyển ' + r.changed + ' bài sang Không đưa lên.', 'ok');
+    } catch (e) { S.toast(e.message, 'err'); }
+    renderPending();
   }
 
   async function loadLog() {
