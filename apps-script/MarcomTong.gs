@@ -278,8 +278,9 @@ function marcomInsightSave_(s, b) {
   var k = mtInsightCheck_(b);
   var text = String(b.text || '').trim().slice(0, MT.INS_MAX), reco = String(b.reco || '').trim().slice(0, MT.INS_MAX);
   if (!text && !reco) throw apiError_('Chưa có nội dung nhận định.', 'bad_input');
-  mtInsightUpsert_(k.kind, k.from, k.to, text, reco, s.name);
-  log_(s.name, 'Ghi nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
+  var by = b.source === 'claude-code' ? 'Claude Code · ' + s.name : s.name;
+  mtInsightUpsert_(k.kind, k.from, k.to, text, reco, by);
+  log_(s.name, b.source === 'claude-code' ? 'Ghi nhận định (Claude Code)' : 'Ghi nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
   mtCacheClear_();
   return { ok: true, insights: mtInsights_() };
 }
@@ -455,4 +456,30 @@ function mtCacheGet_() {
     for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
     return JSON.parse(s);
   } catch (e) { return null; }
+}
+
+/* ===================== Nhận định tự động (Claude Code trên máy quản trị viên) ===================== */
+
+/**
+ * Các kỳ đã kết thúc nhưng chưa có nhận định, kèm bản số liệu để Claude viết.
+ * Mỗi loại (Tuần / Tháng / Quý) chỉ xét kỳ vừa kết thúc gần nhất.
+ * Không bao giờ đề nghị ghi đè nhận định do người viết; bản do Claude viết khi kỳ còn chạy thì được viết lại.
+ * b.kinds: ['Tuần','Tháng','Quý'] (mặc định cả ba). b.force: viết lại kể cả khi đã có bản Claude đủ kỳ.
+ */
+function marcomInsightPending_(s, b) {
+  var kinds = (b && b.kinds && b.kinds.length ? b.kinds : INS_KINDS).filter(function (k) { return INS_KINDS.indexOf(k) >= 0; });
+  var data = marcomOverview_(s, { fresh: true });
+  var today = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  var items = [], skipped = [];
+  MarcomCore.withData(data, today, function () {
+    kinds.forEach(function (kind) {
+      var per = MarcomCore.insPeriods(kind).filter(function (x) { return !x.running; })[0];
+      if (!per) return;
+      var ex = MarcomCore.insFor(per);
+      if (ex && !/^Claude/.test(String(ex.by || ''))) { skipped.push(kind + ' ' + per.label + ': đã có bản do ' + ex.by + ' viết'); return; }
+      if (ex && ex.to >= per.to && !(b && b.force)) { skipped.push(kind + ' ' + per.label + ': đã có'); return; }
+      items.push({ kind: kind, from: per.from, to: per.to, label: per.label, data: MarcomCore.insightData(per) });
+    });
+  });
+  return { ok: true, today: today, items: items, skipped: skipped, warnings: data.warnings || [] };
 }
