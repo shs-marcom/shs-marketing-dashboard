@@ -7,12 +7,13 @@
  *  - Đọc / ghi Checklist, Danh mục chương trình, Danh sách kênh, PIC.
  *  - Lưu dữ liệu chuyển đổi (CSV đã chuẩn hóa) — dashboard luôn đọc bản mới nhất.
  *  - Quản lý key (chỉ key Chủ hệ thống).
+ *  - Hàng chờ duyệt bài Facebook / YouTube và cập nhật số liệu kênh (file TuDong.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.0.0';
+var API_VERSION = '1.1.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -101,6 +102,10 @@ function route_(b) {
     case 'saveChecklist': requireAdmin_(s); return saveChecklist_(s, b);
     case 'saveCatalog': requireAdmin_(s); return saveCatalog_(s, b);
     case 'uploadConv': requireAdmin_(s); return uploadConv_(s, b);
+    case 'pending.list': requireAdmin_(s); return pendingList_(s);
+    case 'pending.sync': requireAdmin_(s); return pendingSync_(s);
+    case 'pending.approve': requireAdmin_(s); return pendingApprove_(s, b);
+    case 'pending.reject': requireAdmin_(s); return pendingReject_(s, b);
     case 'keys.list': requireOwner_(s); return { ok: true, keys: listKeys_() };
     case 'keys.create': requireOwner_(s); return createKey_(s, b);
     case 'keys.update': requireOwner_(s); return updateKey_(s, b);
@@ -1003,6 +1008,10 @@ function onOpen() {
     .addSeparator()
     .addItem('Thiết lập nhập liệu trên Sheet (dropdown, lịch, khóa cột hệ thống)', 'thietLapNhapLieu')
     .addItem('Cập nhật lại dropdown theo danh mục mới', 'capNhatDropdown')
+    .addSeparator()
+    .addItem('Đồng bộ số liệu kênh ngay', 'menuDongBoNgay')
+    .addItem('Bật đồng bộ số liệu kênh mỗi sáng', 'menuBatDongBo')
+    .addItem('Tắt đồng bộ số liệu kênh mỗi sáng', 'menuTatDongBo')
     .addToUi();
 }
 
