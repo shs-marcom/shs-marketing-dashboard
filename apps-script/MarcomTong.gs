@@ -37,8 +37,11 @@ var MT = {
   // Không tính tin khai thác đời tư / lifestyle của Chủ tịch HĐQT và gia đình (anh Hiệp yêu cầu 14/12/2026).
   // 1) Tag phụ "Đời sống cá nhân" (máy hoặc người duyệt gắn). 2) Lưới an toàn: tiêu đề nhắc Chủ tịch + từ khóa đời tư.
   PRIVATE_TAG: 'Đời sống cá nhân',
-  CHAIR_RE: /(Đỗ Quang Vinh|Quang Vinh|chủ tịch (HĐQT )?SHS|chủ tịch Chứng khoán SHS|chủ tịch Chứng khoán Sài Gòn)/i,
-  LIFE_RE: /(vợ|chồng|con gái|con trai|các con|bố mẹ|gia đình|hôn nhân|đám cưới|hẹn hò|bạn gái|tình yêu|biệt thự|siêu xe|du thuyền|hàng hiệu|thời trang|phong cách sống|lifestyle|đời tư|ái nữ|quý tử|thiếu gia|cháu nội|cháu ngoại|sinh nhật|kỳ nghỉ|du lịch)/i
+  // Nhắc tới Chủ tịch: tên, chức danh ở SHS/SHB, hoặc cách báo đời sống hay gọi (con trai chủ tịch T&T, bầu Hiển...)
+  CHAIR_RE: /(Đỗ Quang Vinh|Quang Vinh|chủ tịch (HĐQT )?SHS|chủ tịch Chứng khoán SHS|chủ tịch Chứng khoán Sài Gòn|(phó TGĐ|phó tổng giám đốc|PCT|phó chủ tịch)( HĐQT)?( ngân hàng)?( SHB)?|T&T|bầu Hiển|Đỗ Quang Hiển|SN 1989|sinh năm 1989)/i,
+  LIFE_RE: /(vợ|chồng|con gái|con trai|các con|bố mẹ|làm bố|làm mẹ|bố bỉm|tin vui|chào đời|sinh con|em bé|gia đình|hôn nhân|đám cưới|hẹn hò|bạn gái|tình yêu|biệt thự|siêu xe|du thuyền|hàng hiệu|thời trang|phong cách sống|lifestyle|đời tư|ái nữ|quý tử|thiếu gia|con dâu|con rể|cháu nội|cháu ngoại|sinh nhật|kỳ nghỉ|du lịch|chàng trai|từng phục vụ|cơ ngơi|khối tài sản|học vấn|tuổi 3\d|SN 19\d\d)/i,
+  // Tiêu đề gọi thẳng quan hệ gia đình với T&T / bầu Hiển là tin đời tư, không cần thêm từ khóa
+  FAMILY_RE: /(con trai|con gái|ái nữ|quý tử|thiếu gia|con dâu|con rể)( của)?( ông| bầu)?( chủ tịch)? ?(T&T|Đỗ Quang Hiển|bầu Hiển|Hiển)/i
 };
 
 /* ============================ API ============================ */
@@ -217,7 +220,7 @@ function mtPr_() {
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
     var title0 = str('Tiêu đề', i);
-    if (tag === MT.PRIVATE_TAG || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
+    if (tag === MT.PRIVATE_TAG || MT.FAMILY_RE.test(title0) || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
     var key = str('Ảnh hưởng nguồn', i) === 'Trọng điểm';
     var focus = str('Tập trung SHS', i) === 'Có';
     if (!(g in gIdx)) { gIdx[g] = groups.length; groups.push(g); }
