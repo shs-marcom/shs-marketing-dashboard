@@ -12,22 +12,22 @@
 <style>
 :root{
   /* Màu nhận diện SHS: xanh navy, cam, vàng; xanh lá / đỏ chỉ dùng cho tăng / giảm */
-  --navy:#0A2D5C; --navy2:#1B2F6E; --blue:#1F5FBF; --sky:#3D8BE8; --navy-soft:#EDF2FA;
-  --orange:#F47920; --orange2:#F5820A; --yellow:#FFB628;
-  --green:#2E7D52; --red:#C0392B; --gray:#8A94A6; --line:#E5E9F5;
-  --ink:#1F2D4A; --bg:#F5F7FC;
+  --navy:#0B2D5B; --navy2:#13377A; --blue:#1A56C4; --sky:#2F7FE6; --navy-soft:#E6ECF5;
+  --orange:#F7941D; --orange2:#F07C00; --yellow:#FBB829;
+  --green:#1E9E55; --red:#E53935; --gray:#5F6B80; --line:#DCE3EE;
+  --ink:#16213A; --bg:#EEF2F7;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Inter',Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
 
 /* ===== Header ===== */
-header{position:relative;background:linear-gradient(100deg,var(--navy) 0%,#123F7E 55%,var(--blue) 100%);color:#fff;padding:14px 28px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,var(--orange),var(--yellow))}
+header{position:relative;background:var(--navy);color:#fff;padding:14px 28px 18px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--orange)}
 header img{height:34px;display:block}
 header .logo-badge{background:#fff;border-radius:8px;padding:6px 12px}
 header .divider{width:1px;height:34px;background:rgba(255,255,255,.25)}
 header h1{font-size:18px;font-weight:800;letter-spacing:1px}
-header .sub{font-size:11.5px;opacity:.75;font-weight:400;margin-top:2px}
+header .sub{font-size:11.5px;opacity:.9;font-weight:400;margin-top:2px}
 header .spacer{flex:1}
 .file-status{font-size:11.5px;text-align:right;opacity:.9;line-height:1.5}
 .file-status b{color:var(--yellow);font-weight:600}
@@ -73,45 +73,45 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 
 /* ===== Phễu ===== */
 .funnel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
-.stage{position:relative;border-radius:14px;color:#fff;padding:14px 14px 16px;min-height:228px;display:flex;flex-direction:column;overflow:hidden}
+.stage{position:relative;border-radius:10px;color:#fff;padding:14px 14px 16px;min-height:228px;display:flex;flex-direction:column;overflow:hidden}
 .stage::after{content:'';position:absolute;right:-26px;bottom:-26px;width:90px;height:90px;border-radius:50%;background:rgba(255,255,255,.08)}
-.stage .no{font-size:26px;font-weight:800;opacity:.35;line-height:1}
+.stage .no{font-size:26px;font-weight:800;opacity:.5;line-height:1}
 .stage .nm{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin:6px 0 2px}
-.stage .ds{font-size:10.5px;opacity:.75;margin-bottom:10px;min-height:14px}
+.stage .ds{font-size:10.5px;opacity:.92;margin-bottom:10px;min-height:14px}
 .stage .big{font-size:26px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
-.stage .lbl{font-size:11px;opacity:.85;margin-top:2px}
+.stage .lbl{font-size:11px;opacity:.95;margin-top:2px}
 .stage .row{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-size:12px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.18)}
 .stage .row b{font-size:14px;font-variant-numeric:tabular-nums}
 .stage .pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:6px}
-.stage .pill.up{background:#DDF5E8;color:#137043}
-.stage .pill.down{background:#FFE1E1;color:#A82828}
+.stage .pill.up{background:#D3F5E1;color:#0D6B37}
+.stage .pill.down{background:#FFDCDC;color:#B3261E}
 .stage.empty{background:repeating-linear-gradient(135deg,#F4F6FB 0 10px,#EBEEF6 10px 20px)!important;color:var(--navy);border:1.5px dashed #C5CDE0}
 .stage.empty .wait{margin-top:auto;font-size:11.5px;color:var(--gray);font-weight:600}
-.s1{background:linear-gradient(150deg,#0A2D5C 0%,#1B4F9C 100%)}
-.s2{background:linear-gradient(150deg,#164A9A 0%,#2F72D6 100%)}
-.s3{background:linear-gradient(150deg,#2A6FD0 0%,#4FA3F2 100%)}
-.s5{background:linear-gradient(150deg,#F47920 0%,#FFA537 100%)}
-.stage .rate{margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.16);font-size:11.5px;line-height:1.35}
+.s1{background:#0B2D5B}
+.s2{background:#13377A}
+.s3{background:#1A56C4}
+.s5{background:#F07C00}
+.stage .rate{margin-top:8px;padding:7px 9px;border-radius:9px;background:rgba(0,0,0,.18);font-size:11.5px;line-height:1.35}
 .stage .rate b{font-size:16px;display:block}
 
 /* ===== Thẻ số ===== */
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.tile{border-radius:14px;padding:14px 16px;color:#fff;position:relative;overflow:hidden;min-height:118px}
-.tile .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;opacity:.9}
+.tile{border-radius:10px;padding:14px 16px;color:#fff;position:relative;overflow:hidden;min-height:118px}
+.tile .t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;opacity:1}
 .tile .v{font-size:25px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums;line-height:1.15}
-.tile .s{font-size:11px;opacity:.8;margin-top:3px}
+.tile .s{font-size:11px;opacity:.95;margin-top:3px}
 .tile .pill{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:rgba(255,255,255,.2);margin-top:7px}
-.tile .pill.up{background:#DDF5E8;color:#137043}
-.tile .pill.down{background:#FFE1E1;color:#A82828}
-.tile svg{position:absolute;right:10px;bottom:8px;width:40px;height:40px;opacity:.28}
-.c1{background:linear-gradient(140deg,#0A2D5C,#1B4F9C)}.c2{background:linear-gradient(140deg,#1A4FA8,#2F72D6)}.c3{background:linear-gradient(140deg,#2F72D6,#55A6F2)}
-.c4{background:linear-gradient(140deg,#1B2F6E,#3B5BA8)}.c5{background:linear-gradient(140deg,#2E7D52,#3FA36B)}.c6{background:linear-gradient(140deg,#F47920,#FF9A3C)}
-.c7{background:linear-gradient(140deg,#F5820A,#FFB628)}.c8{background:linear-gradient(140deg,#123F7E,#F47920)}.c9{background:linear-gradient(140deg,#C0392B,#E25B45)}
+.tile .pill.up{background:#D3F5E1;color:#0D6B37}
+.tile .pill.down{background:#FFDCDC;color:#B3261E}
+.tile svg{position:absolute;right:10px;bottom:8px;width:40px;height:40px;opacity:.35}
+.c1{background:#0B2D5B}.c2{background:#1A56C4}.c3{background:#2F7FE6}
+.c4{background:#13377A}.c5{background:#1E9E55}.c6{background:#F07C00}
+.c7{background:#F7941D}.c8{background:#0E4A8F}.c9{background:#E53935}
 .tile.empty{background:repeating-linear-gradient(135deg,#F4F6FB 0 10px,#EBEEF6 10px 20px);color:var(--navy);border:1.5px dashed #C5CDE0}
 
 /* ===== Thẻ kênh ===== */
 .chans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.chan{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;transition:.15s;text-align:left;font-family:inherit;color:inherit}
+.chan{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;transition:.15s;text-align:left;font-family:inherit;color:inherit}
 .chan{border-top:4px solid var(--cc,var(--navy))}
 .chan:hover{border-color:var(--orange);border-top-color:var(--cc,var(--navy));box-shadow:0 6px 18px rgba(10,45,92,.10)}
 .chan .hd{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
@@ -128,17 +128,22 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .hl .card h3 .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
 .tbl{width:100%;border-collapse:collapse;font-size:12px}
-.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--gray);font-weight:700;text-align:right;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+.tbl th{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);background:#F3F6FA;font-weight:700;text-align:right;padding:6px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
 .tbl th:first-child,.tbl td:first-child{text-align:left}
 .tbl td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums}
 .tbl tr:last-child td{border-bottom:0}
+.tscroll{overflow-x:auto}
+.ch-tbl tr.on td{background:#FFEFD9}
+.ch-tbl tr.on td:first-child{box-shadow:inset 3px 0 0 var(--orange,#F7941D);font-weight:700;color:#B85A00}
+.ch-tbl tr.sum td{font-weight:700;border-top:2px solid var(--line);background:#EAF0F8}
+.ch-tbl .sub{display:block;font-size:10.5px;font-weight:600}
 .tbl td b{color:var(--navy)}
 .tbl .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
 
 /* ===== Card / biểu đồ ===== */
 .grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-top:14px}
 .grid2e{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 18px;min-width:0}
 .card h3{font-size:13px;font-weight:700;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;gap:8px}
 .card h3 .r{margin-left:auto;font-weight:500;font-size:11.5px;color:var(--gray)}
 .chart{position:relative;height:250px}
@@ -162,6 +167,16 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .bars .fill{height:100%;border-radius:99px;background:var(--navy)}
 .bars .val{text-align:right;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums}
 .bars .lb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars2 .b2{display:grid;grid-template-columns:150px 1fr;column-gap:10px;row-gap:3px;align-items:center;font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+.bars2 .b2:last-child{border-bottom:0}
+.bars2 .lb{grid-row:span 2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--navy)}
+.bars2 .lb em{display:block;font-style:normal;font-weight:500;font-size:10.5px;color:var(--gray)}
+.bars2 .tr{display:grid;grid-template-columns:1fr 62px;gap:8px;align-items:center}
+.bars2 .track{height:10px;background:#E4EAF3;border-radius:99px;overflow:hidden}
+.bars2 .fill{height:100%;border-radius:99px}
+.bars2 .val{text-align:right;font-weight:700;color:#0B2D5B;font-variant-numeric:tabular-nums}
+.bars2 .val.o{color:#D96F00}
+.lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle}
 .empty-note{color:var(--gray);font-size:12.5px;padding:14px 0;text-align:center}
 .lnk{border:0;background:none;color:var(--orange);font-weight:700;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0}
 .lnk:hover{text-decoration:underline}
@@ -177,10 +192,10 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .sig li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;line-height:1.5}
 .sig li:last-child{border-bottom:0}
 .sig .ic{flex:0 0 22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
-.sig .ic.up{background:#E4F5EC;color:var(--green)}
-.sig .ic.down{background:#FBEAEA;color:var(--red)}
+.sig .ic.up{background:#D3F5E1;color:var(--green)}
+.sig .ic.down{background:#FFDCDC;color:var(--red)}
 .sig .ic.info{background:var(--navy-soft);color:var(--navy)}
-.ins-card{border-left:4px solid var(--orange);background:linear-gradient(180deg,#FFF8F1,#FFFFFF);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+.ins-card{border-left:4px solid var(--orange);background:#fff;border-radius:10px;padding:12px 16px;margin-bottom:10px}
 .ins-card .meta{font-size:11px;color:var(--gray);margin-bottom:6px}
 .ins-card h4{font-size:12px;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;margin:12px 0 4px;display:flex;align-items:center;gap:7px}
 .ins-card h4::before{content:'';width:8px;height:8px;border-radius:2px;background:var(--orange)}
@@ -190,14 +205,14 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .ins-card li{font-size:12.8px;line-height:1.6;margin:2px 0}
 .ins-tools{display:flex;gap:8px;flex-wrap:wrap}
 .insv .meta{font-size:11px;color:var(--gray);margin-bottom:8px}
-.ins-key{display:flex;gap:12px;align-items:flex-start;background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;border-radius:12px;padding:13px 16px;margin-bottom:12px;font-size:14px;line-height:1.55;font-weight:600}
+.ins-key{display:flex;gap:12px;align-items:flex-start;background:var(--navy);color:#fff;border-radius:12px;padding:13px 16px;margin-bottom:12px;font-size:14px;line-height:1.55;font-weight:600}
 .ins-key .tag{flex:0 0 auto;background:var(--orange);color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;padding:4px 8px;border-radius:6px;margin-top:2px}
 .ins-key .n,.ins-key .up,.ins-key .dn{color:var(--yellow);background:none}
-.ins-key mark{background:rgba(255,182,40,.28);color:#fff}
+.ins-key mark{background:var(--yellow);color:var(--navy);padding:0 4px;border-radius:4px}
 .ins-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ins-col{border-radius:12px;padding:11px 13px;background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue)}
-.ins-col.risk{border-top-color:var(--red);background:#FFFAFA}
-.ins-col.reco{border-top-color:var(--orange);background:#FFF9F3}
+.ins-col.risk{border-top-color:var(--red);background:#fff}
+.ins-col.reco{border-top-color:var(--orange);background:#fff}
 .ins-col h5{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--blue);margin-bottom:6px;display:flex;align-items:center;gap:6px}
 .ins-col.risk h5{color:var(--red)} .ins-col.reco h5{color:var(--orange)}
 .ins-col ul{list-style:none;margin:0}
@@ -208,7 +223,7 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .ins-col.reco ol li{padding-left:22px}
 .ins-col.reco ol li::before{counter-increment:r;content:counter(r);width:16px;height:16px;top:2px;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
 .insv b,.ins-card b{color:var(--navy);font-weight:700}
-.insv mark,.ins-card mark{background:#FFE6CC;color:inherit;padding:0 3px;border-radius:4px;font-weight:600}
+.insv mark,.ins-card mark{background:#FFE08A;color:inherit;padding:0 3px;border-radius:4px;font-weight:600}
 .insv .n,.ins-card .n{color:var(--navy);font-weight:700}
 .insv .up,.ins-card .up{color:var(--green);font-weight:700}
 .insv .dn,.ins-card .dn{color:var(--red);font-weight:700}
@@ -217,8 +232,8 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 /* Modal */
 .modal-bg{position:fixed;inset:0;background:rgba(8,20,45,.55);display:none;align-items:flex-start;justify-content:center;z-index:100;padding:36px 18px;overflow-y:auto}
 .modal-bg.open{display:flex}
-.modal{background:#fff;border-radius:14px;max-width:820px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.25)}
-.modal-head{background:var(--navy);color:#fff;padding:16px 22px;border-radius:14px 14px 0 0;display:flex;align-items:center;gap:12px}
+.modal{background:#fff;border-radius:10px;max-width:820px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.25)}
+.modal-head{background:var(--navy);color:#fff;padding:16px 22px;border-radius:10px 14px 0 0;display:flex;align-items:center;gap:12px}
 .modal-head h2{font-size:16px;font-weight:700;flex:1}
 .modal-close{background:rgba(255,255,255,.15);border:0;color:#fff;width:30px;height:30px;border-radius:8px;font-size:18px;cursor:pointer;line-height:1}
 .modal-body{padding:20px 24px 24px;font-size:13px;line-height:1.65}
@@ -349,7 +364,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
     </div>
     <div class="grid3">
       <div class="card"><h3>Theo dõi mới &amp; bỏ theo dõi</h3><div class="chart sm"><canvas id="chFbFol"></canvas></div></div>
-      <div class="card"><h3>Theo nhóm nội dung <span class="r">xem TB / bài</span></h3><div class="bars" id="fbGrp"></div></div>
+      <div class="card"><h3>Theo nhóm nội dung <span class="r"><i class="lg" style="background:#0B2D5B"></i>lượt xem · <i class="lg" style="background:#F7941D"></i>tương tác</span></h3><div class="bars2" id="fbGrp"></div></div>
       <div class="card"><h3>Theo ngày đăng <span class="r">xem TB / bài</span></h3><div class="bars" id="fbDow"></div></div>
     </div>
   </section>
@@ -410,6 +425,12 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Cơ cấu kênh mở tài khoản <span class="r" id="khGrain2"></span></h3><div class="chart"><canvas id="chKhMix"></canvas></div></div>
       <div class="card"><h3>Tỷ lệ TK có nạp tiền <span class="r">% TK mở mới</span></h3><div class="chart"><canvas id="chKhRate"></canvas></div></div>
     </div>
+    <div class="card" style="margin-top:14px"><h3>Hiệu quả theo kênh <span class="r">kỳ đang chọn · so kỳ trước</span></h3><div class="tscroll"><table class="tbl ch-tbl" id="khChTbl"></table></div><div class="note" id="noteKhCh"></div></div>
+    <div class="grid2e">
+      <div class="card"><h3>Online &amp; MKT: mở mới và nạp tiền <span class="r" id="khGrain3"></span></h3><div class="chart"><canvas id="chKhOn"></canvas></div></div>
+      <div class="card"><h3>Tỷ lệ nạp tiền theo kênh <span class="r">% TK mở mới của kênh</span></h3><div class="chart"><canvas id="chKhRateCh"></canvas></div></div>
+    </div>
+    <div class="card" style="margin-top:14px"><h3>Online &amp; MKT qua từng <span id="khOnUnit">tuần</span> <span class="r">đặt cạnh lượt tiếp cận các kênh</span></h3><div class="tscroll"><table class="tbl" id="khOnTbl"></table></div></div>
     <div class="card" style="margin-top:14px"><h3>NAV &amp; dư nợ <span class="r">số cuối mỗi ngày / tuần</span></h3><div class="chart"><canvas id="chKhNav"></canvas></div></div>
   </section>
 </main>
@@ -509,8 +530,8 @@ let insKind = 'Tháng', prShown = 8, curTab = 'ov';
 const insSel = {};
 const charts = {};
 // Bảng màu theo nhận diện SHS (navy, cam, vàng và các sắc xanh); xanh lá / đỏ chỉ để báo tăng / giảm.
-const C = { navy:'#0A2D5C', navy2:'#1B2F6E', blue:'#1F5FBF', sky:'#3D8BE8', light:'#9CC3F5', orange:'#F47920', peach:'#FFB27A', yellow:'#FFB628',
-            green:'#2E7D52', red:'#C0392B', yt:'#E0452B', gray:'#B5BDCC' };
+const C = { navy:'#0B2D5B', navy2:'#13377A', blue:'#1A56C4', sky:'#2F7FE6', light:'#6FA8F0', orange:'#F7941D', peach:'#FF7A45', yellow:'#FBB829',
+            green:'#1E9E55', red:'#E53935', yt:'#E62117', gray:'#8C98AC' };
 const PAL = [C.navy, C.orange, C.sky, C.yellow, C.blue, C.peach, C.navy2, C.light, C.gray];
 const DOW = ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
 const dow = s => (toUTC(s).getUTCDay()+6)%7;
@@ -761,7 +782,9 @@ function convSum(r){
   if(!rows.length) return null;
   const s = k => rows.some(c => c[k] != null) ? rows.reduce((t,c) => t + (c[k]||0), 0) : null;
   const last = k => { for(let i = rows.length-1; i >= 0; i--) if(rows[i][k] != null) return { v: rows[i][k], at: rows[i].date }; return null; };
-  return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'),
+  return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'), act:s('act'),
+           paidMkt:s('paidMkt'), paidTvdt:s('paidTvdt'), paidQuay:s('paidQuay'),
+           navMkt:s('navMkt'), navTvdt:s('navTvdt'), navQuay:s('navQuay'),
            navNew:s('navNew'), nav:last('nav'), debt:last('debt') };
 }
 function webPostRows(){ return (D.webPosts && D.webPosts.rows) || null; }
@@ -791,6 +814,18 @@ function groupBars(ch, el, r){
   const list = Object.values(m).map(x => ({ g:x.g, n:x.n, avg: x.v / x.n })).sort((a,b) => b.avg - a.avg).slice(0, 7);
   const max = Math.max(1, ...list.map(x => x.avg));
   $(el).innerHTML = list.length ? list.map((x,i) => bar(x.g + ' (' + x.n + ')', x.avg, max, PAL[i % PAL.length])).join('') : '<div class="empty-note">Chưa có bài trong kỳ này.</div>';
+}
+/** Nhóm nội dung: tổng lượt xem và tổng tương tác của bài đăng trong kỳ. */
+function groupBars2(ch, el, r){
+  const m = {};
+  ((D.posts && D.posts.rows) || []).filter(p => p[0] === ch && inR(p[1], r)).forEach(p => { const g = p[6] || 'Chưa phân nhóm'; const a = m[g] || (m[g] = { g, n:0, v:0, e:0 }); a.n++; a.v += (+p[4]||0); a.e += (+p[5]||0); });
+  const list = Object.values(m).sort((a,b) => b.v - a.v).slice(0, 8);
+  const mv = Math.max(1, ...list.map(x => x.v)), me = Math.max(1, ...list.map(x => x.e));
+  $(el).innerHTML = list.length ? list.map(x =>
+    '<div class="b2"><span class="lb" title="' + esc(x.g) + '">' + esc(x.g) + ' <em>' + x.n + ' bài</em></span>' +
+    '<div class="tr"><div class="track"><div class="fill" style="width:' + Math.max(2, x.v/mv*100) + '%;background:#0B2D5B"></div></div><span class="val">' + fmtK(x.v) + '</span></div>' +
+    '<div class="tr"><div class="track"><div class="fill" style="width:' + Math.max(2, x.e/me*100) + '%;background:#F7941D"></div></div><span class="val o">' + fmtK(x.e) + '</span></div></div>').join('')
+    : '<div class="empty-note">Chưa có bài trong kỳ này.</div>';
 }
 function dowBars(ch, el, r){
   const m = DOW.map(() => ({ n:0, v:0 }));
@@ -895,7 +930,7 @@ function deltaTxt(cur, prev){ const d = delta(cur, prev); return d.cls === 'na' 
 function spark(id, data, color){
   if(charts[id]){ charts[id].destroy(); delete charts[id]; }
   if(!$(id) || !data) return;
-  drawChart(id, { type:'line', data:{ labels: data.map((_,i) => i), datasets:[{ data, borderColor: color, backgroundColor: color + '22', fill:true, pointRadius:0, borderWidth:2, tension:.35 }] },
+  drawChart(id, { type:'line', data:{ labels: data.map((_,i) => i), datasets:[{ data, borderColor: color, backgroundColor: color + '30', fill:true, pointRadius:0, borderWidth:2, tension:.35 }] },
     options:{ responsive:true, maintainAspectRatio:false, animation:false, plugins:{ legend:{ display:false }, tooltip:{ enabled:false } },
       scales:{ x:{ display:false }, y:{ display:false, beginAtZero:true } } } });
 }
@@ -1170,7 +1205,7 @@ function renderWeb(c, p){
   if(sess && eng) qds.push({ type:'line', label:'Tỷ lệ thoát (%)', data: sess.map((x,i) => x ? Math.round((1 - eng[i]/x)*1000)/10 : null), borderColor:C.orange, backgroundColor:C.orange, tension:.3, pointRadius:0, borderWidth:2, yAxisID:'y' });
   if(ws && ws.days){
     const sd = series(ws.days, col(ws,'dur'), R, B), ss = series(ws.days, col(ws,'sessions'), R, B);
-    if(sd && ss) qds.push({ type:'bar', label:'Giây / phiên', data: ss.map((x,i) => x ? Math.round(sd[i]/x) : null), backgroundColor: C.sky + '99', borderRadius:4, yAxisID:'y1' });
+    if(sd && ss) qds.push({ type:'bar', label:'Giây / phiên', data: ss.map((x,i) => x ? Math.round(sd[i]/x) : null), backgroundColor: C.sky, borderRadius:4, yAxisID:'y1' });
   }
   if(qds.length) drawChart('chWebQ', { data:{ labels:B.keys.map(B.label), datasets:qds }, options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
     plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.yAxisID === 'y1' ? c.dataset.label + ': ' + fmtDur(c.parsed.y) : c.dataset.label + ': ' + fmt1(c.parsed.y) + '%' } } },
@@ -1231,7 +1266,7 @@ function renderFb(c, p){
   drawChart('chFb', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
   topPosts('fb', 'fbTop');
   inOutChart('chFbFol', fb.days, col(fb,'newF'), col(fb,'unF'), 'Theo dõi mới', 'Bỏ theo dõi');
-  groupBars('fb', 'fbGrp', R);
+  groupBars2('fb', 'fbGrp', R);
   dowBars('fb', 'fbDow', R);
 }
 function renderYt(c, p){
@@ -1272,7 +1307,7 @@ function prSort(items){
   return items.slice().sort((a,b) => ((rank[b.imp]||0) - (rank[a.imp]||0)) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
 }
 function prLis(items, n){
-  const sc = s => s === 'Tích cực' ? C.green : s === 'Tiêu cực' ? C.red : '#8A94A6';
+  const sc = s => s === 'Tích cực' ? C.green : s === 'Tiêu cực' ? C.red : '#D99A00';
   return prSort(items).slice(0, n).map((x,i) => rankLi(i, x.t, x.url, (x.src || '') + ' · ' + vnDate(x.d) + (x.imp ? ' · ' + x.imp : ''),
     '<span style="color:' + sc(x.s) + '">' + esc(x.s || 'Chưa rõ') + '</span>', x.key ? 'nguồn trọng điểm' : '')).join('');
 }
@@ -1339,7 +1374,7 @@ function renderPr(c, p){
   const pr = D.pr, B = buckets(R); $('prGrain').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
   const I = n => col(pr, n);
   const mk = (lbl, i, color) => ({ label: lbl, data: series(pr.days, I(i), R, B) || B.keys.map(() => 0), backgroundColor: color, borderRadius: 3, stack: 's' });
-  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:[mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.gray), mk('Tiêu cực','neg',C.red)] },
+  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:[mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
   const items = (pr.items || []).filter(x => inR(x.d, R));
   const src = {}; items.forEach(x => { if(x.src) src[x.src] = (src[x.src]||0) + 1; });
@@ -1353,12 +1388,13 @@ function renderPr(c, p){
   $('prGrp').innerHTML = gl.length ? '<tr><th>Nhóm tin</th><th>Số tin</th><th>Tích cực</th><th>Tiêu cực</th></tr>' +
     gl.map(x => '<tr><td>' + esc(x.g) + '</td><td><b>' + fmt(x.n) + '</b></td><td>' + pctS(pct(x.pos, x.n)) + '</td><td style="color:' + (pct(x.neg, x.n) >= 20 ? C.red : 'inherit') + '">' + pctS(pct(x.neg, x.n)) + '</td></tr>').join('')
     : '<tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr>';
-  if(a.n) drawChart('chPrSent', donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.gray, C.red])); else destroy('chPrSent');
+  if(a.n) drawChart('chPrSent', donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
   prShown = 8;
   renderPrItems();
   const all = pr.items || [];
   const oldest = all.length ? all[all.length-1].d : null;
-  $('notePr').textContent = oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '';
+  $('notePr').textContent = [oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '',
+    pr.privateDropped ? 'Không tính ' + fmt(pr.privateDropped) + ' tin khai thác đời tư, lifestyle của Chủ tịch HĐQT và gia đình (trong 400 ngày gần nhất).' : ''].filter(Boolean).join(' ');
 }
 function renderPrItems(){
   const pr = D.pr; if(!pr) return;
@@ -1375,7 +1411,8 @@ function renderKh(c, p){
   const a = c.cv, b = p.cv || {};
   if(!a){
     $('khTiles').innerHTML = emptyTile('Tài khoản mở mới') + emptyTile('Tài khoản có nạp tiền') + emptyTile('NAV') + emptyTile('Dư nợ');
-    destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav');
+    destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav'); destroy('chKhOn'); destroy('chKhRateCh');
+    $('khChTbl').innerHTML = ''; $('khOnTbl').innerHTML = ''; $('noteKhCh').textContent = '';
     $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Quản trị dữ liệu.';
     return;
   }
@@ -1414,6 +1451,77 @@ function renderKh(c, p){
     plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmtTy(c.parsed.y) } } },
     scales:{ x:{ grid:{ display:false } }, y:{ ticks:{ callback: v => fmtTy(v) } }, y1:{ position:'right', grid:{ display:false }, ticks:{ callback: v => fmtTy(v) } } } } });
   else destroy('chKhNav');
+  renderKhChannels(a, p.cv, B);
+}
+
+/** Bảng và biểu đồ theo kênh mở tài khoản, nhấn mạnh Online & MKT. */
+const KH_CH = [
+  { k:'mkt',  nm:'Online & MKT', paid:'paidMkt',  nav:'navMkt',  cl:'#F7941D', on:true },
+  { k:'tvdt', nm:'TVĐT',         paid:'paidTvdt', nav:'navTvdt', cl:'#0B2D5B' },
+  { k:'counter', nm:'Quầy',      paid:'paidQuay', nav:'navQuay', cl:'#2F7FE6' }
+];
+function renderKhChannels(a, b, B){
+  b = b || null;
+  const rate = (x, y) => (x == null || !y) ? null : x / y * 100;
+  const cell = (v, d) => '<td>' + v + (d ? '<span class="sub">' + d + '</span>' : '') + '</td>';
+  const row = (cls, nm, o, ob, kO, kP, kN) => {
+    const op = o[kO], pd = o[kP], nv = o[kN], r = rate(pd, op);
+    const opP = ob ? ob[kO] : null, rP = ob ? rate(ob[kP], ob[kO]) : null;
+    return '<tr class="' + cls + '"><td>' + nm + '</td>' +
+      cell('<b>' + fmt(op) + '</b>', deltaMini(op, opP)) +
+      cell(cls === 'sum' ? '100%' : pctS(rate(op, a.tot))) +
+      cell(fmt(pd), deltaMini(pd, ob ? ob[kP] : null)) +
+      cell('<b>' + pctS(r) + '</b>', (r != null && rP != null) ? '<i style="color:' + (r >= rP ? C.green : C.red) + ';font-size:10.5px">' + deltaPt(r, rP).txt + '</i>' : '') +
+      cell(fmtTy(nv), deltaMini(nv, ob ? ob[kN] : null)) +
+      cell(pd ? fmtTy(nv / pd) : '–') + '</tr>';
+  };
+  const have = KH_CH.filter(c => a[c.k] != null);
+  $('khChTbl').innerHTML = '<tr><th>Kênh</th><th>TK mở mới</th><th>Cơ cấu</th><th>TK có nạp tiền</th><th>Tỷ lệ nạp tiền</th><th>NAV KH mới</th><th>NAV TB / TK nạp</th></tr>' +
+    have.map(c => row(c.on ? 'on' : '', c.nm, a, b, c.k, c.paid, c.nav)).join('') +
+    row('sum', 'Tổng', a, b, 'tot', 'paid', 'navNew');
+  const on = a.mkt, onR = rate(a.paidMkt, a.mkt), allR = rate(a.paid, a.tot);
+  $('noteKhCh').innerHTML = (on != null && onR != null && allR != null)
+    ? 'Online &amp; MKT mở <b>' + fmt(on) + '</b> TK (' + pctS(rate(on, a.tot)) + ' tổng), tỷ lệ nạp tiền <b>' + pctS(onR) + '</b> so với bình quân công ty <b>' + pctS(allR) + '</b>.'
+    : '';
+  // Biểu đồ Online & MKT
+  $('khGrain3').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
+  const cr = (D.conv || []).map(x => [x.date, x.mkt, x.paidMkt, x.tvdt, x.paidTvdt, x.counter, x.paidQuay]);
+  const oS = series(cr, 1, R, B), pS = series(cr, 2, R, B);
+  if(oS) drawChart('chKhOn', { data:{ labels:B.keys.map(B.label), datasets:[
+      { type:'bar', label:'TK mở mới Online & MKT', data:oS, backgroundColor:C.orange, borderRadius:4, yAxisID:'y' },
+      { type:'bar', label:'TK có nạp tiền', data:pS || [], backgroundColor:C.navy, borderRadius:4, yAxisID:'y' },
+      { type:'line', label:'Tỷ lệ nạp tiền (%)', data: pS ? oS.map((x,i) => x ? Math.round(pS[i]/x*1000)/10 : null) : [], borderColor:'#16A34A', backgroundColor:'#16A34A', tension:.3, pointRadius:2, borderWidth:2, yAxisID:'y1', spanGaps:true } ] },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
+      plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + (c.dataset.yAxisID === 'y1' ? fmt1(c.parsed.y) + '%' : fmt(c.parsed.y)) } } },
+      scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ precision:0 } }, y1:{ position:'right', beginAtZero:true, grid:{ display:false }, ticks:{ callback: v => v + '%' } } } } });
+  else destroy('chKhOn');
+  const rDs = [[1,2,'Online & MKT','#F7941D'],[3,4,'TVĐT','#0B2D5B'],[5,6,'Quầy','#2F7FE6']].map(([i,j,l,cl]) => {
+    const t = series(cr, i, R, B), q = series(cr, j, R, B);
+    return (t && q) ? { label:l, data:t.map((x,k) => x ? Math.round(q[k]/x*1000)/10 : null), borderColor:cl, backgroundColor:cl, tension:.3, pointRadius:2, borderWidth: l === 'Online & MKT' ? 3 : 2, spanGaps:true } : null;
+  }).filter(Boolean);
+  if(rDs.length) drawChart('chKhRateCh', { type:'line', data:{ labels:B.keys.map(B.label), datasets:rDs },
+    options:{ responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false }, plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmt1(c.parsed.y) + '%' } } },
+      scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ callback: v => v + '%' } } } } });
+  else destroy('chKhRateCh');
+  // Bảng Online & MKT qua từng tuần / tháng, cạnh lượt tiếp cận
+  const len = dayDiff(R.from, R.to) + 1, byMonth = len > 62;
+  $('khOnUnit').textContent = byMonth ? 'tháng' : 'tuần';
+  const subs = [];
+  for(let d = R.from; d <= R.to; ){
+    let end;
+    if(byMonth){ const t = toUTC(d); end = utcStr(new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth()+1, 0))); }
+    else end = addDays(weekStart(d), 6);
+    if(end > R.to) end = R.to;
+    subs.push({ from:d, to:end });
+    d = addDays(end, 1);
+  }
+  const rowsH = subs.map(sr => {
+    const c = calc(sr), v = c.cv || {};
+    const lbl = byMonth ? 'Tháng ' + sr.from.slice(5,7) + '/' + sr.from.slice(0,4) : vnShort(sr.from) + ' – ' + vnShort(sr.to);
+    return '<tr><td>' + lbl + '</td><td>' + fmtK(c.aw.views) + '</td><td>' + fmt(c.web.sessions) + '</td><td><b style="color:#C2560B">' + fmt(v.mkt) + '</b></td><td>' + pctS(rate(v.mkt, v.tot)) +
+      '</td><td>' + fmt(v.paidMkt) + '</td><td><b>' + pctS(rate(v.paidMkt, v.mkt)) + '</b></td><td>' + fmtTy(v.navMkt) + '</td></tr>';
+  });
+  $('khOnTbl').innerHTML = '<tr><th>' + (byMonth ? 'Tháng' : 'Tuần') + '</th><th>Lượt xem các kênh</th><th>Phiên website</th><th>TK Online &amp; MKT</th><th>% tổng TK mở</th><th>TK nạp tiền</th><th>Tỷ lệ nạp</th><th>NAV KH mới</th></tr>' + rowsH.join('');
 }
 
 /* =====================================================================
@@ -1470,7 +1578,7 @@ function renderAll(){
   $('foot').textContent = 'Số liệu tổng hợp lúc ' + (D.at ? SHS.fmtDateTimeVN(D.at) : '–') + '. Trang giữ số liệu 10 phút; key Admin bấm "Làm mới" để đọc lại ngay.';
 }
 
-if(window.Chart){ Chart.defaults.font.family = "'Inter',Arial,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = '#5A6B8C'; Chart.defaults.borderColor = '#EEF1F7'; }
+if(window.Chart){ Chart.defaults.font.family = "'Inter',Arial,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = '#3F4D66'; Chart.defaults.borderColor = '#E3E8F0'; }
 
 /* ---------- Sự kiện ---------- */
 const clearPreset = () => document.querySelectorAll('#presets button').forEach(b => b.classList.remove('on'));
