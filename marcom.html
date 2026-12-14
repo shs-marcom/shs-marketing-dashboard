@@ -410,7 +410,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Theo nhóm tin</h3><table class="tbl" id="prGrp"></table></div>
       <div class="card"><h3>Sắc thái cả kỳ</h3><div class="chart sm"><canvas id="chPrSent"></canvas></div></div>
     </div>
-    <div class="card" style="margin-top:14px"><h3>Tin đáng chú ý <span class="r">quan trọng trước, mới trước</span></h3><ul class="rank" id="prItems"></ul><button class="more" id="btnMorePr" style="display:none">Xem thêm</button><div class="note" id="notePr"></div></div>
+    <div class="card" style="margin-top:14px"><h3>Tin đáng chú ý <span class="r">tin trùng tiêu đề gộp 1 dòng · xếp theo tính chất, nguồn trọng điểm, số báo</span></h3><ul class="rank" id="prItems"></ul><button class="more" id="btnMorePr" style="display:none">Xem thêm</button><div class="note" id="notePr"></div></div>
   </section>
 
   <!-- ================= KHÁCH HÀNG & TÀI SẢN ================= -->
@@ -1118,9 +1118,8 @@ function insightData(per){
   top('YouTube, xem nhiều nhất', ytC, postRow, 5);
   if(ytC.length > 6) top('YouTube, xem ít nhất', ytC.slice(-2).reverse(), postRow, 2);
   const prIt = ((D.pr && D.pr.items) || []).filter(x => inR(x.d, r));
-  const rank = { 'Rất quan trọng':3, 'Quan trọng':2 };
-  top('PR, tin đáng chú ý về SHS', prIt.slice().sort((a,b) => (rank[b.imp]||0) - (rank[a.imp]||0)),
-    x => '"' + cut(x.t, 110) + '" | ' + (x.src || '') + ' | ' + vnDate(x.d) + ' | ' + (x.s || 'chưa rõ sắc thái') + (x.imp ? ' | ' + x.imp : ''), 6);
+  top('PR, tin đáng chú ý về SHS (tin trùng tiêu đề đã gộp)', prSort(prIt),
+    x => '"' + cut(x.t, 110) + '" | ' + (x.g || '') + ' | ' + x.srcs.length + ' báo (' + x.keySrcs.length + ' nguồn trọng điểm) | ' + vnDate(x.d) + ' | ' + (x.s || 'chưa rõ sắc thái') + (x.imp ? ' | ' + x.imp : ''), 6);
 
   L.push('', '3. NHÓM SẢN PHẨM, DỊCH VỤ (bài Fanpage + YouTube, nhóm Cấp 2; người duyệt chốt hoặc máy đoán)');
   const gC = groupAgg(r), gP = p.ok.posts ? groupAgg(pr) : [];
@@ -1302,14 +1301,47 @@ function postLis(ch, r, n){
 function topPosts(ch, el){
   $(el).innerHTML = postLis(ch, R, 6) || '<li style="display:block" class="empty-note">Chưa có bài đăng trong kỳ này.</li>';
 }
+// Gộp các tin cùng tiêu đề (nhiều báo đăng lại) thành 1 dòng
+const prKey = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function prGroup(items){
+  const m = new Map();
+  items.forEach(x => {
+    const k = prKey(x.t) || x.url || Math.random();
+    let a = m.get(k);
+    if(!a){ a = { t:x.t, url:'', g:x.g, d:x.d, d0:x.d, imp:'', f:0, n:0, keyN:0, srcs:[], keySrcs:[], sent:{} }; m.set(k, a); }
+    a.n++;
+    if(x.src && a.srcs.indexOf(x.src) < 0) a.srcs.push(x.src);
+    if(x.key){ a.keyN++; if(x.src && a.keySrcs.indexOf(x.src) < 0) a.keySrcs.push(x.src); }
+    if(x.d > a.d) a.d = x.d; if(x.d < a.d0) a.d0 = x.d;
+    if((PR_IMP[x.imp]||0) > (PR_IMP[a.imp]||0)) a.imp = x.imp;
+    if(x.f) a.f = 1;
+    if(PR_GW[x.g] > (PR_GW[a.g]||0)) a.g = x.g;
+    if(x.url && (!a.url || (x.key && !a.urlKey))){ a.url = x.url; a.urlKey = !!x.key; }
+    const sv = x.s || 'Chưa rõ'; a.sent[sv] = (a.sent[sv]||0) + 1;
+  });
+  return [...m.values()].map(a => {
+    a.s = a.sent['Tiêu cực'] ? 'Tiêu cực' : ((a.sent['Tích cực']||0) >= (a.sent['Trung lập']||0) && a.sent['Tích cực'] ? 'Tích cực' : (a.sent['Trung lập'] ? 'Trung lập' : 'Chưa rõ'));
+    a.score = prScore(a); return a;
+  });
+}
+// Mức đáng chú ý: tính chất tin + mức quan trọng + số nguồn trọng điểm + số báo đăng (tin tiêu cực luôn được đẩy lên)
+const PR_GW = { 'Lãnh đạo SHS':30, 'Tin về SHS':18, 'Nhận định chuyên gia SHS':10, 'Nhận định cổ phiếu SHS':6 };
+const PR_IMP = { 'Rất quan trọng':3, 'Quan trọng':2 };
+function prScore(a){
+  return (PR_GW[a.g] || 0) + (a.g === 'Tin về SHS' && a.f ? 8 : 0) + (PR_IMP[a.imp] || 0) * 4
+    + Math.min(a.keySrcs.length, 5) * 6 + Math.min(a.srcs.length || a.n, 10) * 2 + (a.s === 'Tiêu cực' ? 25 : 0);
+}
 function prSort(items){
-  const rank = { 'Rất quan trọng':3, 'Quan trọng':2 };
-  return items.slice().sort((a,b) => ((rank[b.imp]||0) - (rank[a.imp]||0)) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+  return prGroup(items).sort((a,b) => (b.score - a.score) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
 }
 function prLis(items, n){
   const sc = s => s === 'Tích cực' ? C.green : s === 'Tiêu cực' ? C.red : '#D99A00';
-  return prSort(items).slice(0, n).map((x,i) => rankLi(i, x.t, x.url, (x.src || '') + ' · ' + vnDate(x.d) + (x.imp ? ' · ' + x.imp : ''),
-    '<span style="color:' + sc(x.s) + '">' + esc(x.s || 'Chưa rõ') + '</span>', x.key ? 'nguồn trọng điểm' : '')).join('');
+  return prSort(items).slice(0, n).map((x,i) => {
+    const srcTxt = x.srcs.length > 1 ? x.srcs.length + ' báo: ' + x.srcs.slice(0, 3).join(', ') + (x.srcs.length > 3 ? '…' : '') : (x.srcs[0] || '');
+    const dTxt = x.d0 !== x.d ? vnDate(x.d0) + ' – ' + vnDate(x.d) : vnDate(x.d);
+    return rankLi(i, x.t, x.url, [x.g ? x.g.replace(' SHS','') : '', srcTxt, dTxt, x.imp].filter(Boolean).join(' · '),
+      '<span style="color:' + sc(x.s) + '">' + esc(x.s) + '</span>', x.keySrcs.length ? x.keySrcs.length + ' nguồn trọng điểm' : '');
+  }).join('');
 }
 
 /* =====================================================================
@@ -1400,8 +1432,9 @@ function renderPrItems(){
   const pr = D.pr; if(!pr) return;
   const items = (pr.items || []).filter(x => inR(x.d, R));
   $('prItems').innerHTML = items.length ? prLis(items, prShown) : '<li style="display:block" class="empty-note">Chưa có tin trong kỳ này.</li>';
-  $('btnMorePr').style.display = items.length > prShown ? 'block' : 'none';
-  $('btnMorePr').textContent = 'Xem thêm (' + fmt(items.length - prShown) + ' tin)';
+  const nG = prGroup(items).length;
+  $('btnMorePr').style.display = nG > prShown ? 'block' : 'none';
+  $('btnMorePr').textContent = 'Xem thêm (' + fmt(nG - prShown) + ' tin)';
 }
 
 /* =====================================================================
