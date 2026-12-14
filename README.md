@@ -6,7 +6,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 |---|---|---|
 | `index.html` — **Dashboard** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
-| `marcom.html` — **Marcom tổng** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
+| `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
 
 ## Kiến trúc
 
@@ -137,7 +137,7 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 ```
 index.html            Dashboard
 cms.html              Quản trị dữ liệu
-marcom.html           Marcom tổng (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
+marcom.html           MARCOM OVERVIEW (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
 assets/config.js      URL máy chủ API
 assets/common.js      Đăng nhập, gọi API, đọc CSV, tiện ích dùng chung
 assets/common.css     Giao diện đăng nhập, hộp thoại, thông báo

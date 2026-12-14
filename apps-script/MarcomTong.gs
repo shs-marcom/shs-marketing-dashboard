@@ -1,5 +1,5 @@
 /**
- * SHS Marketing Dashboard — Phân hệ Marcom tổng (trang marcom.html)
+ * SHS Marketing Dashboard — Phân hệ MARCOM OVERVIEW (trang marcom.html)
  * TT.Marcom SHS
  *
  * Gom số liệu để xem toàn cảnh Marcom, mọi key (Viewer, Admin) đều xem được:
@@ -9,7 +9,8 @@
  *  - Website: thêm nguồn truy cập + thời gian tương tác theo ngày — tab GA4_Nguon_Ngay (Website.gs ghi).
  *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu". Chỉ lấy tin về SHS (4 nhóm trong MT.SHS_GROUPS),
  *    bỏ tin có Nhóm / Trạng thái = "Loại"; cột "(duyệt)" ghi đè cột máy phân loại.
- *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard (Admin ghi từ trang).
+ *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard. Admin bấm "Tạo nhận định"
+ *    để Claude (API Anthropic) viết từ số liệu kỳ, hoặc sửa tay. Key API đặt ở Script properties: ANTHROPIC_API_KEY.
  *  - Chuyển đổi — tab "Chuyển đổi" của chính Sheet dashboard.
  *  - LinkedIn: chưa có dữ liệu, giao diện để sẵn ô.
  *
@@ -25,6 +26,7 @@ var MT = {
   YT_DAY: 'YT_Kenh_Ngay', YT_TOTAL: 'YT_Kenh_TongQuan',
   GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', WEB_POSTS: 'Web_Bai_viet',
   INSIGHT_TAB: 'Nhận định',
+  INS_MAX: 8000,                // số ký tự tối đa mỗi ô Nhận định / Đề xuất
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
@@ -263,7 +265,7 @@ function mtInsights_() {
   if (!sh) return [];
   return readTable_(sh, INS_COLS).map(function (r) {
     return { kind: String(r.kind || '').trim(), from: toDateStr_(r.from), to: toDateStr_(r.to),
-      text: String(r.text || '').slice(0, 4000), reco: String(r.reco || '').slice(0, 4000),
+      text: String(r.text || '').slice(0, MT.INS_MAX), reco: String(r.reco || '').slice(0, MT.INS_MAX),
       by: String(r.by || ''), at: r.at instanceof Date ? Utilities.formatDate(r.at, TZ, "yyyy-MM-dd'T'HH:mm:ss") : String(r.at || '') };
   }).filter(function (r) { return INS_KINDS.indexOf(r.kind) >= 0 && r.from && (r.text || r.reco); })
     .sort(function (a, b) { return a.from < b.from ? 1 : -1; });
@@ -271,12 +273,24 @@ function mtInsights_() {
 
 /** Admin ghi nhận định cho một kỳ. Cùng loại kỳ + ngày bắt đầu thì ghi đè. */
 function marcomInsightSave_(s, b) {
+  var k = mtInsightCheck_(b);
+  var text = String(b.text || '').trim().slice(0, MT.INS_MAX), reco = String(b.reco || '').trim().slice(0, MT.INS_MAX);
+  if (!text && !reco) throw apiError_('Chưa có nội dung nhận định.', 'bad_input');
+  mtInsightUpsert_(k.kind, k.from, k.to, text, reco, s.name);
+  log_(s.name, 'Ghi nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
+  mtCacheClear_();
+  return { ok: true, insights: mtInsights_() };
+}
+
+function mtInsightCheck_(b) {
   var kind = String(b.kind || '');
   if (INS_KINDS.indexOf(kind) < 0) throw apiError_('Loại kỳ phải là Tuần, Tháng hoặc Quý.', 'bad_input');
   var from = toDateStr_(b.from), to = toDateStr_(b.to);
   if (!from || !to || from > to) throw apiError_('Kỳ không hợp lệ.', 'bad_input');
-  var text = String(b.text || '').trim().slice(0, 4000), reco = String(b.reco || '').trim().slice(0, 4000);
-  if (!text && !reco) throw apiError_('Chưa có nội dung nhận định.', 'bad_input');
+  return { kind: kind, from: from, to: to };
+}
+
+function mtInsightUpsert_(kind, from, to, text, reco, by) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận lưu dữ liệu của người khác, vui lòng thử lại sau vài giây.', 'busy');
   try {
@@ -285,7 +299,7 @@ function marcomInsightSave_(s, b) {
     var head = values[0].map(function (h) { return String(h).trim(); });
     var names = INS_COLS.map(function (c) { return c[1]; });
     var iKind = head.indexOf(names[0]), iFrom = head.indexOf(names[1]);
-    var row = [kind, from, to, text, reco, s.name, nowIso_()];
+    var row = [kind, from, to, text, reco, by, nowIso_()];
     var line = head.map(function (h) { var j = names.indexOf(h); return j < 0 ? '' : row[j]; });
     var at = -1;   // số dòng thật trên Sheet (tính cả dòng trống)
     for (var r = 1; r < values.length; r++) {
@@ -296,9 +310,109 @@ function marcomInsightSave_(s, b) {
     rg.setNumberFormat('@');   // giữ ngày dạng chữ yyyy-mm-dd
     rg.setValues([line]);
   } finally { lock.releaseLock(); }
-  log_(s.name, 'Ghi nhận định', kind + ' ' + from + ' – ' + to);
+}
+
+/* ============================ Claude viết nhận định ============================ */
+
+var CLAUDE = {
+  URL: 'https://api.anthropic.com/v1/messages',
+  VERSION: '2026-10-21',
+  BETA: 'server-side-fallback-2026-07-01',
+  MODEL: 'claude-opus-5-5',       // đổi được bằng Script property CLAUDE_MODEL
+  EFFORT: 'medium',               // low | medium | high; đổi bằng Script property CLAUDE_EFFORT
+  MAX_TOKENS: 16000,
+  DATA_MAX: 30000                 // số ký tự số liệu tối đa gửi lên
+};
+
+var CLAUDE_SYSTEM = [
+  'Bạn là chuyên gia chiến lược marketing và truyền thông trong ngành chứng khoán Việt Nam, viết nhận định định kỳ cho Trưởng TT.Marcom của Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS).',
+  'Đầu vào là số liệu tổng hợp của một kỳ (tuần, tháng hoặc quý) so với kỳ trước cùng số ngày: phễu khách hàng 7 bước của SHS, nội dung đã đăng, nhóm sản phẩm dịch vụ, các kênh (Website, Fanpage, YouTube, PR báo chí).',
+  'Yêu cầu:',
+  '- Đi từ tổng quát đến chi tiết theo đúng thứ tự: Phễu, rồi Nội dung, rồi Nhóm sản phẩm dịch vụ, rồi Kênh, cuối cùng là Điểm nghẽn và Đề xuất.',
+  '- Mang tính chiến lược: chỉ ra điểm nghẽn hoặc điểm yếu (bước phễu rơi nhiều, kênh giảm, nội dung kéo kém, tỷ lệ chuyển đổi thấp), nêu nguyên nhân có thể nhưng ghi rõ đó là giả thuyết khi số liệu không chứng minh được.',
+  '- Chỉ dùng số trong đầu vào. Không bịa số, không suy ra số không có. Dữ liệu thiếu thì nói thẳng là thiếu. Kỳ đang chạy chưa đủ ngày thì lưu ý khi so sánh.',
+  '- Dẫn số cụ thể (số tuyệt đối và % thay đổi) cho mỗi nhận định quan trọng. Dùng dấu phẩy thập phân kiểu Việt Nam.',
+  '- Đề xuất 3 đến 5 việc cụ thể, làm được trong kỳ tới, gắn với kênh hoặc nhóm nội dung, kèm chỉ số để theo dõi.',
+  '- Tiếng Việt chuyên nghiệp, ngắn, chắc ý; không sáo rỗng, không ngôn ngữ quảng cáo, không dùng gạch ngang dài.',
+  '- Không dùng ngôn ngữ có thể hiểu là khuyến nghị đầu tư hay cam kết lợi nhuận.',
+  '- Mỗi phần 2 đến 4 câu. Toàn bộ không quá khoảng 600 chữ.'
+].join('\n');
+
+var CLAUDE_SCHEMA = {
+  type: 'object',
+  properties: {
+    tom_tat: { type: 'string', description: 'Một đến hai câu: kết luận chính của kỳ.' },
+    phieu: { type: 'string', description: 'Nhận định theo phễu khách hàng.' },
+    noi_dung: { type: 'string', description: 'Nhận định về nội dung đã đăng, bài nổi bật và bài yếu.' },
+    nhom_spdv: { type: 'string', description: 'Nhận định theo nhóm sản phẩm dịch vụ.' },
+    kenh: { type: 'string', description: 'Nhận định theo kênh truyền thông.' },
+    diem_nghen: { type: 'array', items: { type: 'string' }, description: 'Các điểm nghẽn hoặc điểm yếu, mỗi ý một câu.' },
+    de_xuat: { type: 'array', items: { type: 'string' }, description: '3 đến 5 đề xuất cụ thể kèm chỉ số theo dõi.' }
+  },
+  required: ['tom_tat', 'phieu', 'noi_dung', 'nhom_spdv', 'kenh', 'diem_nghen', 'de_xuat'],
+  additionalProperties: false
+};
+
+/** Admin bấm Tạo / Tạo lại: gửi số liệu kỳ cho Claude, lưu kết quả vào tab Nhận định. */
+function marcomInsightGenerate_(s, b) {
+  var k = mtInsightCheck_(b);
+  var data = String(b.data || '').trim();
+  if (data.length < 50) throw apiError_('Chưa có số liệu kỳ để gửi Claude.', 'bad_input');
+  data = data.slice(0, CLAUDE.DATA_MAX);
+  var props = PropertiesService.getScriptProperties();
+  var key = String(props.getProperty('ANTHROPIC_API_KEY') || '').trim();
+  if (!key) throw apiError_('Chưa có ANTHROPIC_API_KEY trong Script properties của Apps Script. Quản trị viên thêm key rồi thử lại.', 'not_configured');
+  var effort = String(props.getProperty('CLAUDE_EFFORT') || CLAUDE.EFFORT).trim();
+  if (['low', 'medium', 'high'].indexOf(effort) < 0) effort = CLAUDE.EFFORT;
+  var model = String(props.getProperty('CLAUDE_MODEL') || CLAUDE.MODEL).trim();
+
+  var out = mtClaudeCall_(key, model, effort, 'Kỳ ' + k.kind.toLowerCase() + ' từ ' + k.from + ' đến ' + k.to + '.\n\n' + data);
+  var sec = function (h, v) { v = String(v || '').trim(); return v ? '## ' + h + '\n' + v : ''; };
+  var list = function (a) { return (a || []).map(function (x) { return '- ' + String(x).trim(); }).filter(function (x) { return x.length > 2; }).join('\n'); };
+  var text = [sec('Tóm tắt', out.tom_tat), sec('Phễu khách hàng', out.phieu), sec('Nội dung', out.noi_dung),
+    sec('Nhóm sản phẩm, dịch vụ', out.nhom_spdv), sec('Kênh', out.kenh), sec('Điểm nghẽn', list(out.diem_nghen))]
+    .filter(String).join('\n\n').slice(0, MT.INS_MAX);
+  var reco = list(out.de_xuat).slice(0, MT.INS_MAX);
+  if (!text && !reco) throw apiError_('Claude trả về nội dung rỗng, vui lòng thử lại.', 'claude_error');
+  mtInsightUpsert_(k.kind, k.from, k.to, text, reco, 'Claude · ' + s.name);
+  log_(s.name, 'Claude viết nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
   mtCacheClear_();
   return { ok: true, insights: mtInsights_() };
+}
+
+function mtClaudeCall_(key, model, effort, userText) {
+  var body = {
+    model: model,
+    max_tokens: CLAUDE.MAX_TOKENS,
+    system: CLAUDE_SYSTEM,
+    messages: [{ role: 'user', content: userText }],
+    output_config: { effort: effort, format: { type: 'json_schema', schema: CLAUDE_SCHEMA } },
+    fallbacks: 'default'
+  };
+  var res;
+  try {
+    res = UrlFetchApp.fetch(CLAUDE.URL, {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'x-api-key': key, 'anthropic-version': CLAUDE.VERSION, 'anthropic-beta': CLAUDE.BETA },
+      payload: JSON.stringify(body)
+    });
+  } catch (e) {
+    throw apiError_('Không gọi được Claude (' + String(e && e.message || e).slice(0, 160) + '). Nếu lỗi do quá thời gian, đặt Script property CLAUDE_EFFORT = low rồi thử lại.', 'claude_error');
+  }
+  var code = res.getResponseCode(), json = null;
+  try { json = JSON.parse(res.getContentText()); } catch (e) { }
+  if (code !== 200 || !json) {
+    var m = (json && json.error && json.error.message ? json.error.message : 'không rõ nguyên nhân') + ' (HTTP ' + code + ')';
+    if (code === 401) m = 'API key không hợp lệ (401). Kiểm tra lại ANTHROPIC_API_KEY.';
+    if (code === 429) m = 'hết hạn mức gọi tạm thời (429). Thử lại sau ít phút.';
+    if (code === 529 || code === 503) m = 'máy chủ Claude đang quá tải (' + code + '). Thử lại sau ít phút.';
+    throw apiError_('Claude báo lỗi: ' + String(m).slice(0, 300), 'claude_error');
+  }
+  if (json.stop_reason === 'refusal') throw apiError_('Claude từ chối viết nhận định cho số liệu này. Thử lại hoặc viết tay.', 'claude_error');
+  if (json.stop_reason === 'max_tokens') throw apiError_('Claude viết quá dài và bị cắt. Thử lại.', 'claude_error');
+  var txt = (json.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('');
+  try { return JSON.parse(txt); }
+  catch (e) { throw apiError_('Không đọc được kết quả của Claude, vui lòng thử lại.', 'claude_error'); }
 }
 
 /* ============================ Tiện ích ============================ */
