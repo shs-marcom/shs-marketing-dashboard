@@ -300,13 +300,14 @@ const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e
 function bind(){document.querySelectorAll('.ch').forEach(g=>{g.addEventListener('click',()=>pick(g.dataset.id,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,true)}})});pick(SEL,false);}
 render();
 
-/* Trang chủ xem tự do. Các trang số liệu (kéo từ Google Sheet) vẫn đòi key khi mở. */
-(function(){
+/* Cần key mới xem (dùng phần đăng nhập sẵn có của dashboard). Nội dung khoang ở assets/to-kien.js. */
+(async function(){
+ const user = await SHS.requireLogin({ title:'Tổ Kiến Marcom SHS', lead:'Nhập key truy cập do TT.Marcom cấp để vào trang chủ Marcom.' });
+ $('userSlot').appendChild(SHS.userChip(user));
+ if(user.role === 'admin') $('btnCms').style.display='inline-block';
  const T = window.TO_KIEN || {rows:[]};
  K = buildK(T.rows||[]); render();
- const s = SHS.getSession && SHS.getSession();
- if(s && s.user){ $('userSlot').appendChild(SHS.userChip(s.user)); if(s.user.role==='admin') $('btnCms').style.display='inline-block'; }
- $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '. Các trang số liệu cần key truy cập do TT.Marcom cấp.';
+ $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.';
 })();
 }
 </script>
