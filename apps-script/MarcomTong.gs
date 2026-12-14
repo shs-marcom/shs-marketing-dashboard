@@ -4,6 +4,7 @@
  *
  * Gom số liệu để xem toàn cảnh Marcom, mọi key (Viewer, Admin) đều xem được:
  *  - Kênh sở hữu: Fanpage, YouTube, Website (GA4) — đọc Sheet "SHS Marcom – Số liệu kênh".
+ *  - Bài trên website SHS (Tin tức, Nhận định thị trường, Báo cáo phân tích) + lượt xem GA4 — tab Web_Bai_viet.
  *  - Bài đăng FB / YouTube theo nhóm nội dung — tab Phan_loai_noi_dung (cột "chốt": người duyệt chọn, chưa chọn thì máy đoán).
  *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu" (bỏ tin có Nhóm / Trạng thái = "Loại";
  *    cột "(duyệt)" ghi đè cột máy phân loại).
@@ -20,7 +21,7 @@ var MT = {
   SL_TAB: 'Dữ liệu',
   FB_DAY: 'FB_Trang_Ngay', FB_TOTAL: 'FB_TongQuan',
   YT_DAY: 'YT_Kenh_Ngay', YT_TOTAL: 'YT_Kenh_TongQuan',
-  GA4: 'GA4_Ngay',
+  GA4: 'GA4_Ngay', WEB_POSTS: 'Web_Bai_viet',
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
@@ -54,6 +55,7 @@ function mtBuild_() {
     mtTry_(out, 'YouTube', function () { out.yt = mtYouTube_(ch); });
     mtTry_(out, 'Website', function () { out.web = mtGa4_(ch); });
     mtTry_(out, 'Bài đăng', function () { out.posts = mtPosts_(ch); });
+    mtTry_(out, 'Bài website', function () { out.webPosts = mtWebPosts_(ch); });
   }
   mtTry_(out, 'PR / social listening', function () { out.pr = mtPr_(); });
   mtTry_(out, 'Chuyển đổi', function () { out.conv = mtConv_(); });
@@ -130,6 +132,20 @@ function mtPosts_(ss) {
   out = out.filter(function (p) { return p[1]; });
   out.sort(function (a, b) { return a[1] < b[1] ? 1 : -1; });
   return { cols: ['ch', 'd', 'title', 'url', 'views', 'eng', 'group', 'cap3', 'approved'], rows: out };
+}
+
+/** Bài trên website: [mục, ngày đăng, tiêu đề, link, lượt xem tổng, người dùng tổng, lượt xem 30 ngày, nguồn ngày]. */
+function mtWebPosts_(ss) {
+  if (!ss.getSheetByName(MT.WEB_POSTS)) return null;   // chưa cài Website.gs
+  var rows = autoRows_(ss, MT.WEB_POSTS).map(function (r) {
+    var muc = String(r['Mục'] || '').trim();
+    var url = String(r['Link'] || '');
+    return [muc, toDateStr_(r['Ngày đăng']), String(r['Tiêu đề'] || r['Đường dẫn'] || '').slice(0, 140),
+      /^https:\/\/(www\.)?shs\.com\.vn\//i.test(url) ? url : '',
+      mtN_(r['Lượt xem (tổng)']) || 0, mtN_(r['Người dùng (tổng)']) || 0, mtN_(r['Lượt xem 30 ngày']) || 0,
+      /GA4/.test(String(r['Nguồn ngày đăng'] || '')) ? 1 : 0];
+  }).filter(function (r) { return r[0] && r[0] !== 'Bỏ'; });
+  return { cols: ['muc', 'd', 'title', 'url', 'views', 'users', 'views30', 'dateGuess'], rows: rows };
 }
 
 function mtClean_(v) {
