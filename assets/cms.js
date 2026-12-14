@@ -20,7 +20,7 @@
       $('main').style.display = 'block';
       $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">Key của bạn là key Viewer</h2>' +
         '<p>Key Viewer chỉ xem được Dashboard, không nhập liệu được. Liên hệ TT.Marcom nếu cần quyền nhập liệu.</p>' +
-        '<p><a href="index.html">&#8592; Mở Dashboard</a></p></div>';
+        '<p><a href="index.html">&#8592; Về Trang chủ</a></p></div>';
       return;
     }
     if (user.owner) document.querySelectorAll('.owner-only').forEach(function (b) { b.style.display = ''; });
