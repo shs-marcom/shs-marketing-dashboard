@@ -56,7 +56,7 @@ try {
   if (-not (Test-Path $CfgFile) -or -not (Test-Path $KeyFile)) { throw 'Chưa cài đặt. Chạy CaiDat.ps1 trước.' }
   $cfg = Get-Content $CfgFile -Raw -Encoding UTF8 | ConvertFrom-Json
   $script:ApiUrl = $cfg.ApiUrl
-  $sec = Get-Content $KeyFile -Raw | ConvertTo-SecureString
+  $sec = ([IO.File]::ReadAllText($KeyFile)).Trim() | ConvertTo-SecureString   # bỏ xuống dòng cuối file, nếu không sẽ lỗi định dạng
   $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 
   $login = Invoke-ShsApi @{ action = 'login'; key = $key }
