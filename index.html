@@ -488,10 +488,10 @@ const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e
  document.querySelector(`.ch[data-id="${id}"]`)?.classList.add('sel');const kk=K.find(x=>x.id===id);if(kk&&render.card)$('detail').innerHTML=render.card(kk,'');const c=$('c-'+id);if(!c)return;c.classList.add('sel');if(scroll&&!matchMedia('(min-width:1081px)').matches)c.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function bind(){document.querySelectorAll('.ch').forEach(g=>{g.addEventListener('click',()=>pick(g.dataset.id,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,true)}})});pick(SEL,false);}
 /* ===== Thẻ cá nhân: bấm vào người trên tàu hoặc tên trong thẻ khoang.
- * Ảnh gốc: bản xem trước dùng window.HUB_PHOTOS; trang thật gọi API hub.photo (cần key, ảnh trong thư mục Drive riêng). ===== */
+ * Ảnh gốc ở assets/anh/A1.jpg... (repo công khai, anh Hiệp chọn 15/12). Thêm người: thêm ảnh ~480px theo mã "| ảnh: A#". ===== */
 const PH={};
-async function photoOf(av){if(!av)return '';if(av in PH)return PH[av];const pre=(window.HUB_PHOTOS||{})[av];if(pre!=null)return PH[av]=pre;
- try{const r=await SHS.api('hub.photo',{av});return PH[av]=(r&&r.url)||'';}catch(e){return '';}}
+function photoOf(av){if(!av)return Promise.resolve('');if(av in PH)return Promise.resolve(PH[av]);const pre=(window.HUB_PHOTOS||{})[av];if(pre!=null)return Promise.resolve(PH[av]=pre);
+ const url='assets/anh/'+av+'.jpg';return new Promise(r=>{const im=new Image();im.onload=()=>r(PH[av]=url);im.onerror=()=>r(PH[av]='');im.src=url;});}
 function personInfo(n){const rows=[];let av='';K.forEach(k=>k.people.forEach(p=>{if(p[0]===n){rows.push([k.name,p[1]]);if(p[2]&&!av)av=p[2];}}));return {n,av,rows};}
 const toonSvg=(inner,lbl)=>`<figure><svg viewBox="-32 -50 64 90" role="img" aria-label="${lbl}"><g class="bob">${inner}</g></svg><figcaption>${lbl}</figcaption></figure>`;
 let PBACK=null;
