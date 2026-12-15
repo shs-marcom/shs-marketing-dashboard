@@ -10,12 +10,13 @@
  *  - Hàng chờ duyệt bài Facebook / YouTube và cập nhật số liệu kênh (file TuDong.gs).
  *  - Phân hệ Marcom tổng: kênh sở hữu, nhóm nội dung, PR, chuyển đổi (file MarcomTong.gs).
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
+ *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.0.0';
+var API_VERSION = '2.2.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -132,6 +133,7 @@ function route_(b) {
   switch (action) {
     case 'me': return { ok: true, user: publicUser_(s) };
     case 'logout': CacheService.getScriptCache().remove('sess_' + b.token); return { ok: true };
+    case 'key.self': return changeOwnKey_(s, b);
     case 'data': requirePerm_(s, 'product'); return getData_(s);
     case 'saveChecklist': requirePerm_(s, 'product.edit'); return saveChecklist_(s, b);
     case 'saveCatalog': requirePerm_(s, 'product.edit'); return saveCatalog_(s, b);
@@ -151,6 +153,8 @@ function route_(b) {
     case 'keys.delete': requireSuper_(s); return deleteKey_(s, b);
     case 'keys.automap': requireSuper_(s); return autoMapKeys_(s);
     case 'members.save': requireSuper_(s); return saveMember_(s, b);
+    case 'welcome.list': requireSuper_(s); return welcomeList_(s);
+    case 'welcome.send': requireSuper_(s); return welcomeSend_(s, b);
     case 'log.list': requireSuper_(s); return { ok: true, log: listLog_(b.limit) };
     case 'perms.schema': requireSuper_(s); return { ok: true, modules: MODULES, levels: LEVEL_NAME, roles: ROLES };
     default: throw apiError_('Hành động không được hỗ trợ: ' + action, 'bad_action');
@@ -407,6 +411,29 @@ function keyInUse_(keys, plain, exceptId) {
     if (hashKey_(keys[i].salt, plain) === keys[i].hash) return true;
   }
   return false;
+}
+
+/** key.self: mỗi người tự đổi key của mình (cần key hiện tại). Để trống key mới thì hệ thống tạo. Phiên đang mở vẫn giữ. */
+function changeOwnKey_(s, b) {
+  var cur = String(b.current || '').trim();
+  if (!cur) throw apiError_('Vui lòng nhập key hiện tại.', 'validation');
+  var lock = lock_();
+  try {
+    var sh = sheet_(SHEETS.keys, KEY_COLS), keys = readTable_(sh, KEY_COLS), k = null;
+    keys.forEach(function (x) { if (x.id === s.id) k = x; });
+    if (!k) throw apiError_('Key không còn tồn tại. Vui lòng đăng nhập lại.', 'session');
+    if (hashKey_(k.salt, cur) !== k.hash) { Utilities.sleep(1200); throw apiError_('Key hiện tại không đúng.', 'validation'); }
+    var gen = !String(b.newKey || '').trim();
+    var plain = gen ? generateKey_() : validateCustomKey_(b.newKey);
+    if (plain === cur) throw apiError_('Key mới phải khác key hiện tại.', 'validation');
+    if (keyInUse_(keys, plain, k.id)) throw apiError_('Key này đã có người dùng. Chọn key khác.', 'validation');
+    k.salt = Utilities.getUuid();
+    k.hash = hashKey_(k.salt, plain);
+    writeTable_(sh, KEY_COLS, keys);
+    forgetKeyRow_(k.id);
+    log_(k.name, 'Tự đổi key', gen ? 'hệ thống tạo' : 'tự đặt');
+    return { ok: true, key: gen ? plain : '' };
+  } finally { lock.releaseLock(); }
 }
 
 function createKey_(s, b) {
