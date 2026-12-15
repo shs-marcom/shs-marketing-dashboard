@@ -278,10 +278,6 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
   <div class="file-status" id="dataStatus" style="display:none">Số liệu lúc: <b id="dataAt">–</b></div>
   <button class="info-btn" id="btnInfo" title="Cách tính các chỉ số">i</button>
   <button class="btn btn-orange" id="btnRefresh" title="Tải lại số liệu">&#8635; Làm mới</button>
-  <a class="btn btn-ghost" href="index.html">Trang chủ</a>
-  <a class="btn btn-ghost" href="product.html">Product Marketing</a>
-  <a class="btn btn-ghost" href="listening.html">Trạm lắng nghe</a>
-  <a class="btn btn-ghost" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
   <div id="userSlot"></div>
 </header>
 
@@ -1460,7 +1456,7 @@ function renderKh(c, p){
     $('khTiles').innerHTML = emptyTile('Tài khoản mở mới') + emptyTile('Tài khoản có nạp tiền') + emptyTile('NAV') + emptyTile('Dư nợ');
     destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav'); destroy('chKhOn'); destroy('chKhRateCh');
     $('khChTbl').innerHTML = ''; $('khOnTbl').innerHTML = ''; $('noteKhCh').textContent = '';
-    $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Quản trị dữ liệu.';
+    $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Nhập liệu.';
     return;
   }
   $('khTiles').innerHTML =
@@ -1726,7 +1722,6 @@ $('btnInsSave').addEventListener('click', async () => {
   USER = await SHS.requireLogin({ title:'MARCOM OVERVIEW', lead:'Nhập key truy cập do TT.Marcom cấp để xem số liệu.' });
   $('userSlot').appendChild(SHS.userChip(USER));
   if(!SHS.guard(USER,'marcom')) return;
-  if(SHS.can(USER,'product.edit')) $('btnCms').style.display = 'inline-block';
   if(SHS.can(USER,'marcom.admin')){
     $('insTools').style.display = 'flex';
     $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';

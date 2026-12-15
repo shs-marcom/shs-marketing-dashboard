@@ -169,11 +169,6 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
   <nav class="topnav">
     <img src="assets/logo.png" alt="SHS">
     <span class="sp"></span>
-    <a class="nbtn hot" href="marcom.html">MARCOM OVERVIEW</a>
-    <a class="nbtn" href="product.html">Product Marketing</a>
-    <a class="nbtn" href="listening.html">Trạm lắng nghe</a>
-    <a class="nbtn" href="kanban.html">Bảng việc</a>
-    <a class="nbtn" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
     <div id="userSlot"></div>
   </nav>
   <h1>Tàu Marcom SHS</h1>
@@ -607,7 +602,6 @@ MOBILE.addEventListener?MOBILE.addEventListener('change',relayoutShip):MOBILE.ad
  $('userSlot').appendChild(SHS.userChip(user));
  if(!SHS.guard(user,'hub')) return;
  HUBUSER=user;
- if(SHS.can(user,'product.edit')) $('btnCms').style.display='inline-block';
  const T = window.HUB_DATA || {rows:[]};
  ROWS = T.rows||[]; K = buildK(ROWS); render();
  /* Số thật trên Bảng việc cho câu nói của Ma Lôm Côm; lỗi thì Ma nói câu chung. */

@@ -84,3 +84,30 @@
 .shs-btn.ghost:hover{background:rgba(255,255,255,.2)}
 .shs-btn:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
 @media (max-width:700px){.shs-top{padding:12px 14px 16px;gap:10px}.shs-top .divider{display:none}.shs-top .sub{display:none}}
+
+/* ---------- Thanh điều hướng chung (mọi trang) ---------- */
+.shs-nav{background:#07204F;color:#fff;font-family:'Inter',Arial,sans-serif;border-bottom:1px solid rgba(255,255,255,.12);position:relative;z-index:70}
+.shs-nav-in{display:flex;align-items:center;gap:6px;padding:6px 18px;min-height:44px;box-sizing:border-box}
+.shs-nav .brand{color:#fff;font-weight:800;font-size:13.5px;letter-spacing:.2px;text-decoration:none;margin-right:12px;white-space:nowrap}
+.shs-nav .brand:hover{color:var(--yellow)}
+.shs-nav .links{display:flex;align-items:center;gap:2px;flex:1;min-width:0}
+.shs-nav .links>a{color:#C9D3E8;text-decoration:none;font-size:13px;font-weight:600;padding:7px 11px;border-radius:8px;white-space:nowrap}
+.shs-nav .links>a:hover{color:#fff;background:rgba(255,255,255,.1)}
+.shs-nav .links>a.on{color:var(--navy);background:var(--yellow)}
+.shs-nav .links>a.adm{border:1px solid rgba(255,255,255,.28)}
+.shs-nav .links>a.adm.on{border-color:var(--yellow)}
+.shs-nav .sp{flex:1}
+.shs-nav .chip-slot{display:flex;align-items:center;margin-left:8px}
+.shs-nav .user-chip{padding:3px 4px 3px 10px}
+.shs-nav .burger{display:none;margin-left:auto;background:transparent;border:1px solid rgba(255,255,255,.3);border-radius:8px;width:40px;height:34px;cursor:pointer;padding:8px 9px;flex-direction:column;justify-content:space-between}
+.shs-nav .burger span{display:block;height:2px;background:#fff;border-radius:2px}
+@media (max-width:900px){
+  .shs-nav .burger{display:flex}
+  .shs-nav-in{flex-wrap:wrap}
+  .shs-nav .links{display:none;flex-basis:100%;flex-direction:column;align-items:stretch;gap:2px;padding:6px 0 4px}
+  .shs-nav.open .links{display:flex}
+  .shs-nav .links>a{padding:10px 12px;font-size:14px}
+  .shs-nav .sp{display:none}
+  .shs-nav .chip-slot{margin:8px 0 0;flex-wrap:wrap}
+  .shs-nav .user-chip{flex-wrap:wrap}
+}
