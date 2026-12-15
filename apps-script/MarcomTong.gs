@@ -69,11 +69,11 @@ var MT_NEG_RE = /ti[eê]u c[uự]c|kh[uủ]ng ho[aả]ng|tin x[aấ]u|ph[aả]n 
 function mtNoNeg_(out) {
   var o = JSON.parse(JSON.stringify(out));
   if (o.pr) {
-    var ci = o.pr.cols || [], iNeu = ci.indexOf('neu'), iNeg = ci.indexOf('neg');
-    (o.pr.days || []).forEach(function (r) { if (iNeu >= 0) r[iNeu] = null; if (iNeg >= 0) r[iNeg] = null; });
-    o.pr.items = (o.pr.items || []).filter(function (x) { return x.s !== 'Tiêu cực'; })
-      .map(function (x) { if (x.s !== 'Tích cực') x.s = ''; return x; });
-    o.pr.noNeg = true;
+    // Anh Hiệp 15/12: người không vào Trạm thấy Trung lập như bản đủ; phần còn lại hiện là "Chưa xác định".
+    var ci = o.pr.cols || [], iNeg = ci.indexOf('neg');
+    (o.pr.days || []).forEach(function (r) { if (iNeg >= 0) r[iNeg] = null; });
+    o.pr.items = (o.pr.items || []).filter(function (x) { return x.s !== 'Tiêu cực'; });
+    o.pr.noNeg = true; o.pr.neuShown = true;
   }
   if (o.insights) o.insights = mtInsNoNeg_(o.insights);
   return o;
