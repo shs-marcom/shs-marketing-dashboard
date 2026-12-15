@@ -1046,7 +1046,7 @@ function renderInsights(){
   const has = new Set((D.insights || []).filter(x => x.kind === insKind).map(x => x.from));
   $('insPeriod').innerHTML = list.map(x => '<option value="' + x.from + '">' + esc(x.label + (x.running ? ' (đang chạy)' : '') + (has.has(x.from) ? ' ✓' : '')) + '</option>').join('');
   $('insPeriod').value = per.from;
-  const ex = insFor(per), admin = USER && USER.role === 'admin';
+  const ex = insFor(per), admin = USER && SHS.can(USER,'marcom.admin');
   $('btnInsGen').textContent = aiReady() ? (ex ? 'Tạo lại' : 'Tạo nhận định') : 'Chép số liệu cho Ma Số';
   $('btnInsGen').title = aiReady() ? 'Ma Số đọc số liệu kỳ này và viết nhận định' : 'Chưa nối API cho Ma Số: chép số liệu và yêu cầu, dán vào AI, rồi bấm Viết tay / Sửa để dán kết quả';
   $('btnInsEdit').textContent = ex ? 'Sửa' : 'Viết tay';
@@ -1715,11 +1715,11 @@ $('btnInsSave').addEventListener('click', async () => {
   $('userSlot').appendChild(SHS.userChip(USER));
   if(!SHS.guard(USER,'marcom')) return;
   if(SHS.can(USER,'product.edit')) $('btnCms').style.display = 'inline-block';
-  if(USER.role === 'admin'){
+  if(SHS.can(USER,'marcom.admin')){
     $('insTools').style.display = 'flex';
     $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';
   }
-  $('btnRefresh').addEventListener('click', () => load(USER.role === 'admin'));
+  $('btnRefresh').addEventListener('click', () => load(SHS.can(USER,'marcom.admin')));
   await load(false);
 })();
 </script>

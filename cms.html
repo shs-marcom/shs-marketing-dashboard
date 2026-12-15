@@ -144,6 +144,13 @@ table.tbl tr:hover td{background:#FAFBFD}
 .perm-row{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 0;cursor:pointer}
 .perm-row input{width:auto}
 .pill.owner{background:var(--navy);color:#fff}
+.mx-tbl select.mx{font-size:12px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:#fff;font-family:inherit;max-width:150px}
+.mx-tbl td.lv{white-space:nowrap;font-size:12px;font-weight:600}
+.mx-tbl td.lv0{color:#9AA6BC}.mx-tbl td.lv0 select{color:#9AA6BC}
+.mx-tbl td.lv1 select,.mx-tbl td.lv1{color:#1F6E9C}
+.mx-tbl td.lv2 select,.mx-tbl td.lv2{color:#137647}
+.mx-tbl td.lv3 select,.mx-tbl td.lv3{color:#8A5A00}
+.mx-tbl tr.off td{opacity:.55}
 .pill.on{background:#E4F5EC;color:#137647}
 .pill.off{background:#FBEAEA;color:var(--red)}
 .acts-cell{display:flex;gap:6px;flex-wrap:wrap}
@@ -195,7 +202,7 @@ table.pd .muted{font-size:11px;color:var(--gray)}
   <button data-tab="pics">PIC</button>
   <button data-tab="conv">Dữ liệu chuyển đổi</button>
   <span class="gap"></span>
-  <button data-tab="keys" class="owner-only" style="display:none">Key truy cập</button>
+  <button data-tab="keys" class="owner-only" style="display:none">Người dùng &amp; quyền</button>
   <button data-tab="log" class="owner-only" style="display:none">Nhật ký</button>
 </nav>
 
@@ -334,19 +341,33 @@ table.pd .muted{font-size:11px;color:var(--gray)}
     <div class="card">
       <h3>Tạo key mới</h3>
       <div class="inline-form">
-        <div class="f"><label>Tên gợi nhớ</label><input id="kName" placeholder="VD: Ban TGĐ, tên Marcomer"></div>
-        <div class="f"><label>Loại</label><select id="kRole"><option value="viewer">Viewer (nhân sự)</option><option value="admin">Admin (nhân sự, quản trị)</option><option value="guest">Khách (chỉ xem)</option></select></div>
+        <div class="f"><label>Người trên Bảng việc</label><select id="kMember"><option value="">Không gắn (Khách, Ban TGĐ…)</option></select></div>
+        <div class="f"><label>Tên gợi nhớ</label><input id="kName" placeholder="VD: Ngọc, Ban TGĐ"></div>
+        <div class="f"><label>Mẫu quyền</label><select id="kTpl"></select></div>
         <div class="f"><label>Key</label><select id="kMode"><option value="auto">Tự sinh (khuyến nghị)</option><option value="custom">Tự đặt</option></select></div>
         <div class="f" id="kCustomWrap" style="display:none"><label>Key tự đặt (≥10 ký tự)</label><input id="kCustom"></div>
         <div class="f"><label>Ghi chú</label><input id="kNote" placeholder="Không bắt buộc"></div>
         <button class="ui-btn primary" id="kCreate">Tạo key</button>
       </div>
+      <p class="hint">Mẫu chỉ để cấp nhanh. Tạo xong chỉnh từng ô trong bảng bên dưới.</p>
     </div>
     <div class="card">
-      <h3>Danh sách key</h3>
-      <p class="hint"><b>Phân quyền:</b> key nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW và Bảng việc; Trạm lắng nghe và Product marketing phải tick. Key Khách chỉ xem phần được tick. Lưu trữ, khôi phục, xóa thẻ trên Bảng việc chỉ key Chủ hệ thống.</p>
-      <p class="hint">Key chỉ hiển thị <b>một lần</b> khi tạo hoặc đặt lại. Quên key thì bấm <b>Đặt lại</b> để cấp key mới; key cũ hết hiệu lực ngay. <b>Khóa</b> một key sẽ đăng xuất người đang dùng key đó.</p>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên</th><th>Loại</th><th>Quyền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Dùng lần cuối</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table></div>
+      <h3>Người dùng và phân quyền <span class="hint" id="keyStat"></span></h3>
+      <p class="hint"><b>Vai trò:</b> Super Admin có mọi quyền và quản lý người, quyền của người khác. Thành viên chỉ vào phân hệ được cấp. Khách chỉ ở mức Xem. Key Chủ hệ thống là key kỹ thuật cất riêng: không sửa, khóa, xóa được từ đây.</p>
+      <p class="hint"><b>Mức quyền mỗi phân hệ:</b> Không vào / Xem / Làm / Quản lý. Rê chuột lên tên cột để xem từng mức được làm gì. Đổi ô nào là lưu ngay và ghi nhật ký; người dùng thấy khi mở lại trang.</p>
+      <p class="hint"><b>Người trên Bảng việc</b> quyết định mail Ma Lôm Côm gửi tới ai và trợ lý trên Bảng việc nói về ai. "(tự khớp)" là đang đoán theo tên key; bấm nút dưới để chốt. Key chỉ hiện <b>một lần</b> khi tạo hoặc đặt lại.</p>
+      <p><button class="ui-btn" id="kAutoMap">Lưu các gợi ý tự khớp</button></p>
+      <div style="overflow-x:auto"><table class="tbl mx-tbl"><thead id="keyHead"></thead><tbody id="keyRows"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Thành viên Bảng việc và email nhận mail</h3>
+      <p class="hint">Danh sách này là tab MEMBERS của Sheet MARCOM BOARD: tên hiện trên thẻ, email nhận mail Ma Lôm Côm (nhắc việc, giao việc, thảo luận). Chỉ Super Admin thấy email.</p>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên trên Bảng việc</th><th>Email nhận mail</th><th>Key đang gắn</th><th>Thao tác</th></tr></thead><tbody id="memRows"></tbody></table></div>
+      <div class="inline-form" style="margin-top:10px">
+        <div class="f"><label>Thêm người: tên</label><input id="mName" placeholder="VD: Linh"></div>
+        <div class="f"><label>Email SHS</label><input id="mEmail" placeholder="ten@shs.com.vn"></div>
+        <button class="ui-btn" id="mAdd">Thêm vào Bảng việc</button>
+      </div>
     </div>
   </section>
 

@@ -36,7 +36,7 @@ function listeningFeed_(s, b) {
   } else if (!LN.RANGES[range]) range = '24h';
   if (typeof SLGOC === 'undefined' || !SLGOC.api_getDashboard)
     throw new Error('Thiếu tệp SLGoc.gs (bản chép mã SHS Listening cũ) trong project Apps Script');
-  var fresh = !!b.fresh && s.role === 'admin';
+  var fresh = !!b.fresh && can_(s, 'listening.admin');
   var key = LN.CACHE_KEY + (range === 'custom' ? 'c' + Math.floor(fromMs / 6e4) + '_' + Math.floor(toMs / 6e4) : range);
   var out = fresh ? null : lnCacheGet_(key);
   if (!out) {

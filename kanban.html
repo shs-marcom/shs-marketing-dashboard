@@ -467,7 +467,7 @@ function fromApi(d){
       subtask:c.sub, deadline:c.dl, note:c.note, priority:c.prio, flag:c.flag, order:c.order, cmt:c.cmt||0, mlc:c.mlc||null}; }),
     members: d.members.map(function(m){ return {name:m.name}; }),
     swimlanes: d.lanes, statuses: d.statuses, priorities: d.priorities, flags: d.flags,
-    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, canEdit: d.canEdit!==false, archivedCount: d.archivedCount||0, mlc: d.mlc||{},
+    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, isSuper: !!d.isSuper, canEdit: d.canEdit!==false, archivedCount: d.archivedCount||0, mlc: d.mlc||{},
     me: d.me||'', people: d.people||[]
   };
 }
@@ -725,7 +725,7 @@ function bind(){
     td.addEventListener('drop',function(e){
       e.preventDefault(); td.classList.remove('over');
       if(!dragId) return;
-      if(!DATA.isOwner){ toast('Chỉ Chủ hệ thống mới được lưu trữ.'); return; }
+      if(!DATA.isOwner){ toast('Chỉ người có quyền Quản lý Bảng việc mới được lưu trữ.'); return; }
       var c=DATA.cards.filter(function(x){return x.id===dragId;})[0];
       if(!c || !confirm('Lưu trữ "'+c.task+'"?\nCard sẽ ẩn khỏi board, vẫn giữ trong Sheet và LOG.')) return;
       busy(true);
@@ -855,9 +855,9 @@ function helpHtml(){
   '<p>Cột <b>Archive</b> ở cuối bảng dùng để cất việc đã xong từ lâu, giúp bảng không quá dày. ',
   'Card lưu trữ vẫn còn nguyên dữ liệu, bấm <b>Xem</b> để tra lại.</p>',
   DATA.isOwner
-    ? '<p>Anh/chị dùng key Chủ hệ thống: kéo card vào cột Archive để lưu trữ, hoặc bấm <b>Dọn Done</b> ' +
+    ? '<p>Anh/chị có quyền Quản lý Bảng việc: kéo card vào cột Archive để lưu trữ, hoặc bấm <b>Dọn Done</b> ' +
       'để lưu trữ hàng loạt việc đã xong quá số ngày chỉ định.</p>'
-    : '<p>Chỉ key Chủ hệ thống mới lưu trữ, khôi phục và xóa thẻ.</p>',
+    : '<p>Chỉ người có quyền Quản lý Bảng việc mới lưu trữ, khôi phục và xóa thẻ.</p>',
   '<h3>9. Vài lưu ý</h3>',
   '<ul>',
   '<li>Mọi thay đổi lưu ngay, không có nút hoàn tác — cân nhắc trước khi xoá.</li>',
@@ -1117,9 +1117,9 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){ closeHelp(); closeArchive(); }
 });
 $('mask').addEventListener('click',function(e){if(e.target.id==='mask') closeCard();});
-/* ---------- Ma Lôm Côm: xem trước và điều khiển mail (chỉ key Admin; đổi chế độ cần key Chủ hệ thống) ---------- */
+/* ---------- Ma Lôm Côm: xem trước và điều khiển mail (người Quản lý Bảng việc xem trước; gửi, đổi chế độ, bật lịch cần Super Admin) ---------- */
 function openMlc(){
-  var m=DATA.mlc||{}, own=DATA.isOwner;
+  var m=DATA.mlc||{}, own=DATA.isSuper;
   var h='<div class="mlcbox"><p>'+(m.mode==='live'?'<b>Gửi thật</b>: mail tới đúng từng người.':'<b>Chế độ thử</b>: mọi mail chỉ tới anh Hiệp.')+
     (m.trigger?' Lịch 8h30, thứ Hai đến thứ Sáu.':' Chưa bật lịch gửi.')+'</p><div class="row">'+
     '<button class="btn" type="button" data-a="prev">Xem mail sáng mai</button>'+
@@ -1223,7 +1223,7 @@ function mlaShow(name){
   var nBack=cnt(function(c){return /Backlog/.test(c.mlc.why);});
   var nSoon=cnt(function(c){return c.mlc.mood==='Sốt ruột';});
   if(nLate) tips.push('Đặt hạn mới hoặc ghi lý do trễ cho '+nLate+' việc quá hạn.');
-  if(nStone) tips.push(nStone+' việc đã hóa đá: làm tiếp, đổi người, hoặc '+(d.isOwner?'cho vào Lưu trữ.':'báo anh Hiệp cho vào Lưu trữ.'));
+  if(nStone) tips.push(nStone+' việc đã hóa đá: làm tiếp, đổi người, hoặc '+(d.isOwner?'cho vào Lưu trữ.':'báo người Quản lý Bảng việc cho vào Lưu trữ.'));
   if(nIdle) tips.push('Ghi một dòng tiến độ cho '+nIdle+' việc lâu chưa cập nhật.');
   if(nRev) tips.push('Nhắc người duyệt '+nRev+' việc đang chờ Review.');
   if(nBack) tips.push('Dọn Backlog: cho hạn hoặc bỏ hẳn '+nBack+' việc ngủ đông.');
