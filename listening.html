@@ -60,7 +60,7 @@ a{color:var(--navy)}
 .kpi b{display:block;font-size:22px;color:var(--navy)}
 .kpi span{font-size:12px;color:var(--muted)}
 .kpi.neg{border-top-color:var(--red2)} .kpi.neg b{color:var(--red2)}
-.kpi.pend{border-top-color:var(--orange)}
+.kpi.kpend{border-top-color:var(--orange)}
 
 .grid{display:grid;grid-template-columns:1fr 1.2fr .9fr;gap:12px;margin-bottom:14px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
@@ -100,7 +100,7 @@ td{padding:5px 6px;border-bottom:1px solid #EEF2F7}
 .xbtn{background:var(--orange);color:#fff;border:0;border-radius:6px;padding:6px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .xbtn:hover{filter:brightness(.95)}
 .xmsg{font-size:12.5px;margin:6px 0 0;color:var(--muted)}
-.pend{margin-top:26px;padding-top:12px;border-top:2px dashed var(--line)}
+details.pend{margin-top:26px;padding-top:12px;border-top:2px dashed var(--line)}
 .pend summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:15px}
 .pend .row{padding:6px 0;border-bottom:1px solid #EEF2F7;font-size:13px}
 .pend .row a{font-weight:600;color:var(--ink);text-decoration:none}
@@ -176,7 +176,7 @@ td{padding:5px 6px;border-bottom:1px solid #EEF2F7}
       <div class="kpi"><b id="kEv">-</b><span>Sự kiện (tin trùng đã gộp)</span></div>
       <div class="kpi neg"><b id="kNeg">-</b><span>Sự kiện tiêu cực</span></div>
       <div class="kpi"><b id="kArt">-</b><span>Số bài báo</span></div>
-      <div class="kpi pend"><b id="kPend">-</b><span>Tin đang chờ AI phân loại</span></div>
+      <div class="kpi kpend"><b id="kPend">-</b><span>Tin đang chờ AI phân loại</span></div>
     </div>
 
     <div class="grid">
