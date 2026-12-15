@@ -1417,7 +1417,7 @@ function renderPr(c, p){
   const mk = (lbl, i, color) => ({ label: lbl, data: series(pr.days, I(i), R, B) || B.keys.map(() => 0), backgroundColor: color, borderRadius: 3, stack: 's' });
   drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets: nn ? [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow)] : [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
-  const items = (pr.items || []).filter(x => inR(x.d, R));
+  const items = (pr.items || []).filter(x => inR(x.d, R) && latinOk(x));
   const src = {}; items.forEach(x => { if(x.src) src[x.src] = (src[x.src]||0) + 1; });
   const sl = Object.keys(src).map(k => ({ k, n: src[k] })).sort((x,y) => y.n - x.n).slice(0, 7);
   const max = Math.max(1, ...sl.map(x => x.n));
@@ -1438,9 +1438,13 @@ function renderPr(c, p){
   $('notePr').textContent = [oldest && oldest > R.from && all.length < (pr.total || 0) ? 'Danh sách tin và bảng nguồn chỉ có ' + fmt(all.length) + ' tin mới nhất (từ ' + vnDate(oldest) + '). Các ô số phía trên vẫn tính đủ cả kỳ.' : '',
     (pr.privateDropped || pr.roleDropped) ? 'Tin Lãnh đạo SHS chỉ tính tin tại SHS: đã bỏ ' + [pr.privateDropped ? fmt(pr.privateDropped) + ' tin đời tư, lifestyle của Chủ tịch HĐQT và gia đình' : '', pr.roleDropped ? fmt(pr.roleDropped) + ' tin ở cương vị khác' : ''].filter(Boolean).join(' và ') + ' (trong 400 ngày gần nhất).' : ''].filter(Boolean).join(' ');
 }
+/* Anh Hiệp 15/12: ẩn khỏi Overview các nguồn/tin không viết bằng chữ Latin (tiếng Việt, tiếng Anh).
+ * Tin vẫn còn ở Trạm lắng nghe. */
+const NON_LATIN_RE = /[\u0370-\u03FF\u0400-\u04FF\u0590-\u08FF\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/;
+const latinOk = x => !NON_LATIN_RE.test((x.src || '') + ' ' + (x.t || ''));
 function renderPrItems(){
   const pr = D.pr; if(!pr) return;
-  const items = (pr.items || []).filter(x => inR(x.d, R));
+  const items = (pr.items || []).filter(x => inR(x.d, R) && latinOk(x));
   $('prItems').innerHTML = items.length ? prLis(items, prShown) : '<li style="display:block" class="empty-note">Chưa có tin trong kỳ này.</li>';
   const nG = prGroup(items).length;
   $('btnMorePr').style.display = nG > prShown ? 'block' : 'none';
