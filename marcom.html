@@ -1405,7 +1405,6 @@ function renderPr(c, p){
     $('btnMorePr').style.display = 'none'; destroy('chPr'); destroy('chPrSent'); return;
   }
   const pp = (x, k) => x ? pct(x[k], x.n) : null, nn = noNeg();
-  $('chPrSent').closest('.card').style.display = nn ? 'none' : '';
   $('prTiles').innerHTML =
     tile('c1', 'Tin về SHS', fmt(a.n), 'báo chí, mạng xã hội', delta(a.n, b && b.n), 'news') +
     tile('c5', 'Tích cực', pctS(pp(a,'pos')), fmt(a.pos) + ' tin', deltaPt(pp(a,'pos'), pp(b,'pos')), 'smile') +
@@ -1415,7 +1414,7 @@ function renderPr(c, p){
   const pr = D.pr, B = buckets(R); $('prGrain').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
   const I = n => col(pr, n);
   const mk = (lbl, i, color) => ({ label: lbl, data: series(pr.days, I(i), R, B) || B.keys.map(() => 0), backgroundColor: color, borderRadius: 3, stack: 's' });
-  const restDs = () => { const t = mk('', 'n').data, ps = mk('', 'pos').data; return { label: 'Tin khác', data: t.map((v, i) => Math.max(0, (v||0) - (ps[i]||0))), backgroundColor: C.sky, borderRadius: 3, stack: 's' }; };
+  const restDs = () => { const t = mk('', 'n').data, ps = mk('', 'pos').data; return { label: 'Tin khác', data: t.map((v, i) => Math.max(0, (v||0) - (ps[i]||0))), backgroundColor: C.yellow, borderRadius: 3, stack: 's' }; };
   drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets: nn ? [mk('Tích cực','pos',C.green), restDs()] : [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
   const items = (pr.items || []).filter(x => inR(x.d, R));
@@ -1430,7 +1429,8 @@ function renderPr(c, p){
   $('prGrp').innerHTML = gl.length ? '<tr><th>Nhóm tin</th><th>Số tin</th><th>Tích cực</th>' + (nn ? '' : '<th>Tiêu cực</th>') + '</tr>' +
     gl.map(x => '<tr><td>' + esc(x.g) + '</td><td><b>' + fmt(x.n) + '</b></td><td>' + pctS(pct(x.pos, x.n)) + '</td>' + (nn ? '' : '<td style="color:' + (pct(x.neg, x.n) >= 20 ? C.red : 'inherit') + '">' + pctS(pct(x.neg, x.n)) + '</td>') + '</tr>').join('')
     : '<tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr>';
-  if(a.n && !nn) drawChart('chPrSent', donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
+  if(a.n) drawChart('chPrSent', nn ? donut(['Tích cực','Tin khác'], [a.pos, Math.max(0, a.n - a.pos)], [C.green, C.yellow])
+    : donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
   prShown = 8;
   renderPrItems();
   const all = pr.items || [];
