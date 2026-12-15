@@ -159,6 +159,8 @@ dd{margin:0}
 .pnote{color:var(--dim);font-size:12.5px;margin:10px 0 0}
 @media (max-width:520px){.pfig{grid-template-columns:1fr}.ptoon{grid-template-rows:none;grid-template-columns:1fr 1fr}.pph{min-height:0}.pph img{max-height:300px}}
 .who.ghost{background:transparent;border:1px dashed #7d8fb8;color:#cfd8ee}
+.moods{display:inline-flex;gap:2px;vertical-align:middle;margin:0 6px 4px 0}.moods svg{width:30px;height:32px}
+.agrow{display:block;margin-bottom:4px}
 footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--hbg2)}
 </style>
 </head>
@@ -208,12 +210,13 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
   <p class="note" id="note">Đang tải…</p>
   <div class="grid" id="cards"></div>
 </div></section>
-<footer><div class="wrap">Tàu Marcom SHS · MA (viết tắt Marcom) là hệ thống agent của TT.Marcom. Ma ghi "đề xuất" là chưa chạy.</div></footer>
+<footer><div class="wrap">Tàu Marcom SHS · MA (viết tắt Marcom) là hệ thống agent của TT.Marcom. Mỗi chú Ma một màu và 3 biểu cảm theo việc; Ma mờ viền đứt là đề xuất, chưa chạy. Ma trắng bay ngoài hành lang là Ma đưa thư.</div></footer>
 
 <script src="assets/config.js"></script>
 <script src="assets/common.js"></script>
 <script src="assets/hub-data.js"></script>
 <script src="assets/malomcom.js"></script>
+<script src="assets/maagents.js"></script>
 <script>
 {
 /* Bố cục 11 khoang cố định. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js.
@@ -267,7 +270,7 @@ function buildK(rows){
   const agent=lines(r.agent).map(l=>{const p=parts(l);return [p[0],p[1]||'',/đề xuất|chưa/i.test(p[2]||'')?'g':'a']});
   const people=lines(r.people).map(l=>{const p=parts(l);const av=(p.find(x=>/^ảnh\s*:/i.test(x))||'').replace(/^ảnh\s*:\s*/i,'');return [p[0],p.slice(1).filter(x=>!/^ảnh\s*:/i.test(x)).join(' | '),av]});
   /* Ma đứng yên trong khoang của mình (tối đa 2: Ma đang chạy, rồi 1 Ma đề xuất). Người đi lại, xem phần Phi hành gia. */
-  const ants=[...agent.filter(a=>a[2]==='a'&&a[0]!==MLC_NAME).map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(()=>({t:'g'}))].slice(0,2);
+  const ants=[...agent.filter(a=>a[2]==='a'&&a[0]!==MLC_NAME).map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(a=>({t:'g',n:a[0]}))].slice(0,2);
   return Object.assign({},L,{name:r.name||L.name,st:STATE_OF(r.state),stt:r.label||r.state||'',agent,people,sys:lines(r.sys),next:r.next||'',ants});
  });
 }
@@ -302,7 +305,7 @@ function drawShip(){
  /* các chú Ma bay qua hành lang, mang gói số liệu */
  const act=G.links.map((l,i)=>l[2]?i:-1).filter(i=>i>=0);
  $('movers').innerHTML=act.map((i,j)=>[0,1,2].map(p=>`<circle class="mover" r="5" fill="#ffd36b"><animateMotion dur="3s" begin="${p+j*.5}s" repeatCount="indefinite"><mpath href="#t${i}"/></animateMotion></circle>`).join('')).join('')
- +[[G.walk[0],'0s',11,['#7fd6ff','#c9efff','#3a8cc0']],[G.walk[1],'-4s',13,['#9be7b4','#d8f7e2','#3f9a62']],[G.walk[2],'-2s',15,['#ff9fc4','#ffd8e7','#c4507f']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');
+ +[[G.walk[0],'0s',11,['#e8eefc','#ffffff','#8fa0c4']],[G.walk[1],'-4s',13,['#e8eefc','#ffffff','#8fa0c4']],[G.walk[2],'-2s',15,['#e8eefc','#ffffff','#8fa0c4']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');
 }
 
 /* đồ vật trong khoang */
@@ -346,6 +349,13 @@ function MA(o={}){const c=o.c||'#F7941D',lt=o.lt||'#ffc27a',dk=o.dk||'#c96a08',m
  <path d="M-4.5-5q4.5 6 9 0z" fill="#7a1f2b" stroke="#3a0e14" stroke-width="1.1" stroke-linejoin="round"/><path d="M-2-2.6q2 1.6 4 0" fill="#ff8fa0"/>
  ${o.b?`<rect x="-8" y="6" width="16" height="9" rx="3" fill="#0B2D5B"/><text y="13" text-anchor="middle" font-size="6.6" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">${o.b}</text>`:''}
  </g></g>`}
+/* Ma có màu, đồ riêng và 3 biểu cảm ở assets/maagents.js; Ma chưa có trong đó vẽ kiểu cũ */
+function maFig(n,i,mode,ghost){if(window.MAG&&n&&MAG.has(n))return MAG.drawG(n,i,mode,ghost);return ghost?GHOST():MA({b:initials(n||''),mode});}
+/* Ma đổi biểu cảm theo việc: phần lớn thời gian ở biểu cảm làm việc, thỉnh thoảng đổi sang 2 biểu cảm còn lại, tên dưới chân hiện tên biểu cảm vài giây */
+function maMood(f){if(!window.MAG||!MAG.has(f.n))return;const s=MAG.spec(f.n),r=Math.random(),i=f.mi===0?(r<.5?1:2):0;f.mi=i;
+ const inner=f.el.querySelector('.ppi > g');if(inner)inner.innerHTML=maFig(f.n,i,f.mode,f.g);
+ const t=f.el.querySelector('.tag');if(t){t.textContent=i?f.n+': '+s.moods[i].n:f.n;}
+ if(i){const g=GEN;setTimeout(()=>{if(g===GEN&&f.mi===i)maMood(f)},4200+Math.random()*2500);}}
 /* Ma đề xuất: chưa chạy */
 function GHOST(){return `<g class="flt"><path d="${GBODY}" fill="none" stroke="#9fb0d6" stroke-width="1.8" stroke-dasharray="4 3"/><text y="2" text-anchor="middle" font-size="16" font-weight="800" fill="#9fb0d6" font-family="system-ui,sans-serif">?</text></g>`}
 
@@ -436,8 +446,13 @@ $('chambers').innerHTML=K.map(k=>{
 /* thẻ */
 const st=k=>`<span class="st ${ST[k.st][0]}">${esc(k.stt)}</span>`;
 const row=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`;
+/* 3 biểu cảm của mỗi Ma, hiện cạnh tên trong thẻ khoang (Ma Lôm Côm lấy 3 trong bộ 16) */
+const moodsOf=n=>{let L=[];
+ if(n===MLC_NAME&&window.MLC)L=['Khen','Soi','Hóa đá'].map(m=>[MLC.draw(m),m]);
+ else if(window.MAG&&MAG.has(n))L=MAG.spec(n).moods.map((m,i)=>[MAG.draw(n,i),m.n]);
+ return L.length?`<span class="moods">${L.map(([svg,t])=>`<span title="${esc(n+': '+t)}">${svg}</span>`).join('')}</span>`:''};
 const card=(k,pid)=>`<article class="card" ${pid?`id="${pid}"`:''}>${st(k)}<h3>${esc(k.name)}</h3><dl>
- ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span> ${esc(a[1])}`).join('<br>'):'Chưa có')}
+ ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="agrow"><span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span>${moodsOf(a[0])} ${esc(a[1])}</span>`).join(''):'Chưa có')}
  ${row('Người',k.people.length?k.people.map(p=>`<span class="who" data-p="${esc(p[0])}" role="button" tabindex="0" title="Xem thẻ ${esc(p[0])}">${esc(p[0])}</span>${esc(p[1])}`).join('<br>'):'Chưa cập nhật')}
  ${k.sys.length?row('Hệ thống',k.sys.map(esc).join('<br>')):''}
  ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`;
@@ -468,7 +483,7 @@ function figEl(inner,name,person){const g=document.createElementNS('http://www.w
   +(person?`<g transform="translate(12,-43) scale(.78)"><g class="emo"><path d="M-12-11h24a8 8 0 0 1 8 8v4a8 8 0 0 1-8 8H-4l-6 6 1-6h-3a8 8 0 0 1-8-8v-4a8 8 0 0 1 8-8z" fill="#fff" stroke="#c9d6f2" stroke-width="1"/><text x="0" y="3.4" text-anchor="middle"></text></g></g>`:'');$('crew').appendChild(g);return g;}
 function buildCrew(){
  GEN++;clearInterval(TICK);$('crew').innerHTML='';AG={};OCC={};CREW=[];
- K.forEach(k=>{OCC[k.id]=[];AG[k.id]=k.ants.map(o=>({el:figEl(o.t==='g'?GHOST():MA({b:o.b,mode:k.prop==='console'?'type':''}),o.n||'')}));});
+ K.forEach(k=>{OCC[k.id]=[];AG[k.id]=k.ants.map(o=>{const mode=o.t==='g'?'':k.prop==='console'?'type':'';const f={n:o.n||'',g:o.t==='g',mode,mi:0,el:figEl(maFig(o.n,0,mode,o.t==='g'),o.n||'')};return f;});});
  const m=new Map();K.forEach(k=>k.people.forEach(p=>{if(!m.has(p[0]))m.set(p[0],{n:p[0],av:'',rooms:[]});const o=m.get(p[0]);if(p[2]&&!o.av)o.av=p[2];if(o.rooms.indexOf(k.id)<0)o.rooms.push(k.id);}));
  [...m.values()].forEach((o,i)=>{const p=Object.assign(o,{id:'p'+i,busy:0,t:2+i*2});
   p.el=figEl(`<g class="${i%2?'bob2':'bob'}"><g class="of in">${OFFICE(p.av)}</g><g class="of su">${SUIT(p.av)}</g></g>`,p.n,1);
@@ -493,6 +508,7 @@ const EMO={good:['🥰','😎','🎉','🙌','😊'],tease:['🙈','😅','🏃'
 function feel(p,kind){const b=p.el.querySelector('.emo');if(!b||b.classList.contains('show'))return;const L=EMO[kind]||EMO.idle;
  b.querySelector('text').textContent=L[Math.floor(Math.random()*L.length)];b.classList.add('show');const g=GEN;setTimeout(()=>{if(g===GEN)b.classList.remove('show')},2600+Math.random()*1200);}
 function tick(){let outs=CREW.filter(p=>p.el.classList.contains('out')).length;
+ const ags=Object.values(AG).flat().filter(f=>f.mi===0&&window.MAG&&MAG.has(f.n));if(ags.length&&Math.random()<.35)maMood(ags[Math.floor(Math.random()*ags.length)]);
  const showing=CREW.filter(p=>p.el.querySelector('.emo.show')).length;
  if(showing<2&&Math.random()<.6){const c=CREW[Math.floor(Math.random()*CREW.length)];if(c)feel(c,c.el.classList.contains('out')?'out':c.el.classList.contains('walk')?'walk':'idle');}
  CREW.forEach(p=>{if(p.busy||--p.t>0)return;p.t=3+Math.floor(Math.random()*3);const r=Math.random();
