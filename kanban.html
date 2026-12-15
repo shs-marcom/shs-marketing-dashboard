@@ -53,13 +53,29 @@ body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);fo
 .bar .cnt{font-size:12px;color:var(--muted)}
 
 /* Bảng */
-.board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
-.col{background:#EDF1F7;border-radius:12px;padding:8px;min-height:200px;transition:background .15s}
-.col.over{background:#DCE8FA;outline:2px dashed var(--navy2)}
-.col h3{display:flex;align-items:center;gap:6px;margin:2px 4px 8px;font-size:13px;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
-.col h3 .n{background:#fff;border-radius:99px;padding:0 8px;font-size:11.5px;color:var(--muted)}
-.col h3 .add{margin-left:auto;border:0;background:none;color:var(--navy2);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
-.cards{display:flex;flex-direction:column;gap:8px;min-height:40px}
+.board{overflow:auto;max-height:calc(100vh - 150px);border:1px solid var(--line);border-radius:12px;background:#fff}
+.sw{display:grid;grid-template-columns:150px repeat(5,minmax(230px,1fr));min-width:1300px}
+/* Hàng tiêu đề giai đoạn */
+.ph{position:sticky;top:0;z-index:3;background:var(--navy);color:#fff;padding:9px 10px;font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:6px;border-left:1px solid rgba(255,255,255,.12)}
+.ph .n{background:rgba(255,255,255,.18);border-radius:99px;padding:0 8px;font-size:11.5px}
+.ph.corner{left:0;z-index:4;border-left:0}
+.ph .step{opacity:.6;font-weight:600}
+/* Cột tên swimlane */
+.lh{position:sticky;left:0;z-index:2;background:#F6F8FC;border-top:1px solid var(--line);border-right:1px solid var(--line);padding:10px 10px 10px 12px;display:flex;flex-direction:column;gap:6px;border-left:6px solid var(--lc,#8FA6CF)}
+.lh b{font-size:13px;color:var(--navy);line-height:1.3}
+.lh .n{font-size:11.5px;color:var(--muted)}
+.lh .n .l{color:var(--redtx);font-weight:700}
+.lh button{align-self:flex-start;border:1px solid var(--line);background:#fff;border-radius:6px;font:inherit;font-size:11.5px;color:var(--navy2);cursor:pointer;padding:1px 7px}
+.cell{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:8px;background:var(--lb,#fff);transition:background .15s;min-width:0}
+.cell.over{background:#DCE8FA;outline:2px dashed var(--navy2);outline-offset:-3px}
+.cell .add{display:block;width:100%;border:1px dashed #C9D3E6;background:transparent;color:var(--muted);border-radius:8px;font:inherit;font-size:12px;cursor:pointer;padding:3px;margin-top:6px;opacity:0;transition:opacity .15s}
+.cell:hover .add,.cell .add:focus{opacity:1}
+.cell .more{border:0;background:none;color:var(--navy2);font:inherit;font-size:12px;cursor:pointer;padding:4px 2px;text-decoration:underline}
+.lane-off .cell{padding:6px 8px}
+.mini{display:flex;flex-wrap:wrap;gap:4px}
+.mini span{font-size:11.5px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:1px 8px;color:var(--muted)}
+.mini span.l{color:var(--redtx);border-color:#F3C4BF}
+.cards{display:flex;flex-direction:column;gap:8px;min-height:34px}
 .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;cursor:pointer;position:relative;box-shadow:0 1px 2px rgba(10,39,98,.05)}
 .card:hover{border-color:#B9C6DE}
 .card.drag{opacity:.45}
@@ -135,8 +151,8 @@ body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);fo
 @media (max-width:900px){
   .mlc{grid-template-columns:auto minmax(0,1fr)}
   .mlc .ctl{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;min-width:0}
-  .board{grid-template-columns:repeat(5,84vw);scroll-snap-type:x mandatory}
-  .col{scroll-snap-align:start}
+  .sw{grid-template-columns:110px repeat(5,minmax(220px,74vw));min-width:0}
+  .board{max-height:none}
   .mails{grid-template-columns:1fr}
   .mails .lst{flex-direction:row;overflow:auto;max-height:none}
   .mails .lst button{flex:none}
@@ -311,7 +327,7 @@ function cardHtml(c){
   }
   const mg = c.mlc ? `<span class="mg" title="Ma Lôm Côm: ${esc(c.mlc.mood)} · ${esc(c.mlc.why)}">${MLC.draw(c.mlc.mood)}</span>` : '';
   return `<div class="card p-${esc(c.prio)}${c.mlc&&c.mlc.snooze?' snooze':''}" draggable="true" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${esc(c.task)}">
-    ${mg}<div class="top"><span class="lane ${laneCls(c.lane)}">${esc(c.lane)}</span>${c.flag?`<span class="flag f-${esc(c.flag.split(' ')[0])}">${esc(c.flag)}</span>`:''}${c.prio==='Cao'?'<span class="flag">Ưu tiên cao</span>':''}</div>
+    ${mg}${c.flag||c.prio==='Cao'?`<div class="top">${c.flag?`<span class="flag f-${esc(c.flag.split(' ')[0])}">${esc(c.flag)}</span>`:''}${c.prio==='Cao'?'<span class="flag">Ưu tiên cao</span>':''}</div>`:''}
     <div class="t">${esc(c.task)}</div>
     <div class="m"><span>${esc(c.id)}</span>${dl}${sc.t?`<span>☑ ${sc.d}/${sc.t}</span>`:''}${c.cmt?`<span>💬 ${c.cmt}</span>`:''}</div>
     ${pics(c.pic).length?`<div class="pics">${pics(c.pic).map(p=>`<span class="pic">${esc(title(p))}</span>`).join('')}</div>`:''}
@@ -319,16 +335,45 @@ function cardHtml(c){
   </div>`;
 }
 
+/* Mỗi swimlane một hàng, mỗi giai đoạn (trạng thái) một cột, giống board cũ */
+const LANE_COL = {'BRT (Expedite)':['#E8572A','#FFF5F0'],'Branding':['#2F45A8','#FAFBFF'],'PR':['#0F7FBF','#F7FBFF'],'Marketing':['#D08A00','#FFFCF3'],'Internal Com.':['#7A3FB0','#FCF9FF'],'Design':['#C2306A','#FFF8FB'],'Other':['#6B7A99','#FAFBFD']};
+const DONE_SHOW = 3;
+const FOLD = (()=>{ try{ return JSON.parse(localStorage.getItem('kbFold')||'{}'); }catch(e){ return {}; } })();
+const OPEN_DONE = {};
+function saveFold(){ try{ localStorage.setItem('kbFold', JSON.stringify(FOLD)); }catch(e){} }
+function filtering(){ return !!($('q').value.trim() || $('fPic').value || $('fLane').value || $('fMine').checked || $('fStuck').checked); }
+
 function render(){
-  const list = visible();
+  const list = visible(), fl = $('fLane').value, f = filtering();
   $('cnt').textContent = list.length + ' / ' + D.cards.length + ' thẻ';
-  const by = {}; D.statuses.forEach(s=>by[s]=[]);
-  list.forEach(c=>{ (by[c.status]||(by[c.status]=[])).push(c); });
-  $('board').innerHTML = D.statuses.map(s=>{
-    const cs = (by[s]||[]).sort((a,b)=>a.order-b.order);
-    return `<section class="col" data-st="${esc(s)}"><h3>${esc(ST_LABEL[s]||s)} <span class="n">${cs.length}</span><button class="add" type="button" data-new="${esc(s)}" title="Thêm thẻ vào cột này" aria-label="Thêm thẻ vào ${esc(s)}">+</button></h3>
-      <div class="cards">${cs.map(cardHtml).join('') || '<div class="empty">Trống</div>'}</div></section>`;
-  }).join('');
+  const cell = {}, nSt = {};
+  D.statuses.forEach(s=>nSt[s]=0);
+  list.forEach(c=>{ const k = c.lane+'|'+c.status; (cell[k]||(cell[k]=[])).push(c); nSt[c.status] = (nSt[c.status]||0)+1; });
+  const lanes = D.lanes.filter(l=>{
+    if(fl) return l===fl;
+    return !f || list.some(c=>c.lane===l);
+  });
+  let h = `<div class="ph corner">Mảng</div>` + D.statuses.map((s,i)=>`<div class="ph"><span class="step">${i+1}</span>${esc(ST_LABEL[s]||s)} <span class="n">${nSt[s]||0}</span></div>`).join('');
+  lanes.forEach(l=>{
+    const lc = LANE_COL[l] || ['#8FA6CF','#fff'], vars = `--lc:${lc[0]};--lb:${lc[1]}`;
+    const inLane = list.filter(c=>c.lane===l), open = inLane.filter(c=>c.status!=='Done');
+    const late = open.filter(c=>c.dl && daysTo(c.dl)<0).length, fold = !!FOLD[l];
+    h += `<div class="lh" style="${vars}"><b>${esc(l)}</b><span class="n">${open.length} đang mở${late?` · <span class="l">${late} trễ</span>`:''}</span><button type="button" data-fold="${esc(l)}" aria-expanded="${!fold}">${fold?'Mở rộng':'Thu gọn'}</button></div>`;
+    D.statuses.forEach(s=>{
+      const cs = (cell[l+'|'+s]||[]).sort((a,b)=>s==='Done' ? String(b.at||'').localeCompare(String(a.at||'')) : a.order-b.order);
+      let body;
+      if(fold){
+        body = cs.length ? `<div class="mini"><span${s!=='Done'&&cs.some(c=>c.dl&&daysTo(c.dl)<0)?' class="l"':''}>${cs.length} thẻ</span></div>` : '';
+      }else{
+        const k = l+'|'+s, cut = s==='Done' && !OPEN_DONE[k] && cs.length>DONE_SHOW;
+        body = `<div class="cards">${(cut?cs.slice(0,DONE_SHOW):cs).map(cardHtml).join('')}</div>` +
+          (cut ? `<button class="more" type="button" data-more="${esc(k)}">Xem thêm ${cs.length-DONE_SHOW} thẻ xong</button>` : '') +
+          (s!=='Done' ? `<button class="add" type="button" data-new="${esc(s)}" data-lane="${esc(l)}" aria-label="Thêm thẻ ${esc(l)}, ${esc(ST_LABEL[s]||s)}">+ Thêm thẻ</button>` : '');
+      }
+      h += `<section class="cell" style="${vars}" data-st="${esc(s)}" data-lane="${esc(l)}">${body}</section>`;
+    });
+  });
+  $('board').innerHTML = `<div class="sw${lanes.every(l=>FOLD[l])?' lane-off':''}">${h}</div>` + (lanes.length ? '' : '<div class="empty" style="padding:14px">Không có thẻ nào khớp bộ lọc.</div>');
   bindBoard();
 }
 
@@ -340,29 +385,43 @@ function bindBoard(){
     el.ondragstart = e=>{ dragId = el.dataset.id; el.classList.add('drag'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', dragId); };
     el.ondragend = ()=>{ el.classList.remove('drag'); dragId = null; };
   });
-  $('board').querySelectorAll('.col').forEach(col=>{
-    col.ondragover = e=>{ if(!dragId) return; e.preventDefault(); col.classList.add('over'); };
-    col.ondragleave = e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove('over'); };
-    col.ondrop = e=>{ e.preventDefault(); col.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); if(id) moveCard(id, col.dataset.st); };
+  $('board').querySelectorAll('.cell').forEach(cl=>{
+    cl.ondragover = e=>{ if(!dragId) return; e.preventDefault(); cl.classList.add('over'); };
+    cl.ondragleave = e=>{ if(!cl.contains(e.relatedTarget)) cl.classList.remove('over'); };
+    cl.ondrop = e=>{ e.preventDefault(); cl.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); if(id) moveCard(id, cl.dataset.st, cl.dataset.lane); };
   });
-  $('board').querySelectorAll('[data-new]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openCard(null, b.dataset.new); });
+  $('board').querySelectorAll('[data-new]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openCard(null, b.dataset.new, b.dataset.lane); });
+  $('board').querySelectorAll('[data-fold]').forEach(b=>b.onclick=()=>{ const l = b.dataset.fold; if(FOLD[l]) delete FOLD[l]; else FOLD[l] = 1; saveFold(); render(); });
+  $('board').querySelectorAll('[data-more]').forEach(b=>b.onclick=()=>{ OPEN_DONE[b.dataset.more] = 1; render(); });
 }
 
-async function moveCard(id, st){
-  const c = D.cards.find(x=>x.id===id); if(!c || c.status===st) return;
-  const inCol = D.cards.filter(x=>x.status===st);
-  const order = inCol.length ? Math.min.apply(null, inCol.map(x=>x.order)) - 1 : 1;
-  const old = c.status; c.status = st; c.order = order; render();
-  try{ await SHS.api('kanban.move', {id, status: st, order}); SHS.toast(st==='Done' ? 'Xong! Ma Lôm Côm tung kim tuyến 🎉' : 'Đã chuyển sang ' + (ST_LABEL[st]||st) + '.'); load(true); }
-  catch(e){ c.status = old; render(); SHS.toast(e.message,'err'); }
+async function moveCard(id, st, lane){
+  const c = D.cards.find(x=>x.id===id); if(!c) return;
+  lane = lane || c.lane;
+  if(c.status===st && c.lane===lane) return;
+  const inCell = D.cards.filter(x=>x.status===st && x.lane===lane);
+  const order = inCell.length ? Math.min.apply(null, inCell.map(x=>x.order)) - 1 : 1;
+  const old = {status:c.status, lane:c.lane, order:c.order};
+  c.status = st; c.lane = lane; c.order = order; render();
+  try{
+    if(old.lane !== lane){
+      /* Đổi mảng: lưu cả thẻ (kanban.move chỉ đổi trạng thái) */
+      await SHS.api('kanban.save', {card:{id:c.id, task:c.task, lane, status:st, dl:c.dl, prio:c.prio, flag:c.flag, pic:c.pic, sub:c.sub, note:c.note}});
+      if(old.status === st) { try{ await SHS.api('kanban.move', {id, status: st, order}); }catch(e){} }
+    } else {
+      await SHS.api('kanban.move', {id, status: st, order});
+    }
+    SHS.toast(st==='Done' && old.status!=='Done' ? 'Xong! Ma Lôm Côm tung kim tuyến 🎉' : 'Đã chuyển sang ' + (old.lane!==lane ? lane + ', ' : '') + (ST_LABEL[st]||st) + '.');
+    load(true);
+  }catch(e){ Object.assign(c, old); render(); SHS.toast(e.message,'err'); }
 }
 
 /* ---------- Ngăn kéo thẻ ---------- */
 function subsToRows(s){ return String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const m = l.match(/^\[( |x|X)\]\s*(.*)$/); return m ? {d: m[1]!==' ', t: m[2]} : {d:false, t:l}; }); }
 function rowsToSubs(rows){ return rows.filter(r=>r.t.trim()).map(r=>(r.d?'[x] ':'[ ] ')+r.t.trim()).join('\n'); }
 
-function openCard(id, status){
-  const c = id ? D.cards.find(x=>x.id===id) : {lane: D.lanes[3]||D.lanes[0], status: status||'To-do', task:'', pic: ME||'', sub:'', dl:'', note:'', prio:'TB', flag:''};
+function openCard(id, status, lane){
+  const c = id ? D.cards.find(x=>x.id===id) : {lane: lane||D.lanes[3]||D.lanes[0], status: status||'To-do', task:'', pic: ME||'', sub:'', dl:'', note:'', prio:'TB', flag:''};
   if(!c) return;
   const isNew = !id;
   let subs = subsToRows(c.sub);
