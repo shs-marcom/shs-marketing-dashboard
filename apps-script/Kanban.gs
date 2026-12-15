@@ -8,7 +8,7 @@
  * nên board cũ vẫn chạy song song cho tới khi anh chuyển hẳn.
  *
  * Người dùng: ai có key dashboard đều xem, tạo, sửa, chuyển thẻ và thảo luận.
- * Lưu trữ, khôi phục, xóa thẻ: cần key Admin (board cũ chỉ quản trị viên làm được).
+ * Lưu trữ, khôi phục, xóa thẻ: cần key Admin (board cũ chỉ quản trị viên làm được). Xem danh sách đã lưu trữ: ai cũng xem được.
  * Tên người thao tác: lấy từ tên key, khớp với cột Tên của tab MEMBERS (bỏ dấu, bỏ Mr/Ms). Không khớp thì ghi tên key.
  * Email của thành viên chỉ đọc ở máy chủ để gửi mail, không bao giờ trả về trang.
  *
@@ -433,7 +433,7 @@ function kanbanRoute_(action, s, b) {
     case 'kanban.comment.delete': return kanbanCommentDelete_(s, b);
     case 'kanban.archive': requireAdmin_(s); return kanbanArchive_(s, b, true);
     case 'kanban.unarchive': requireAdmin_(s); return kanbanArchive_(s, b, false);
-    case 'kanban.archived': requireAdmin_(s); return kanbanArchived_(s);
+    case 'kanban.archived': return kanbanArchived_(s);   // ai có key cũng xem được (như board cũ), khôi phục vẫn cần Admin
     case 'kanban.archiveDone': requireAdmin_(s); return kanbanArchiveDone_(s, b);
     case 'kanban.delete': requireAdmin_(s); return kanbanDelete_(s, b);
     case 'kanban.mlc.preview': requireAdmin_(s); return mlcPreview_(s);
