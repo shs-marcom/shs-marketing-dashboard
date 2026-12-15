@@ -334,8 +334,20 @@ function mlcDeliver_(mail, testOnly, members) {
     subject = '[THỬ → ' + mail.toTitle + '] ' + subject;
     html = html.replace('<!--MLC_TEST-->', '<div style="' + MLC_F + 'background:#fff3cd;color:#7a5a00;font-size:12.5px;padding:8px 18px">[THỬ] Ở chế độ chạy thật, mail này gửi riêng cho <b>' + mlcEsc_(mail.toTitle) + '</b>. Hiện chỉ Mr Hiệp nhận.</div>');
   }
-  MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: MLC.NAME });
+  var inl = mlcInline_(html);
+  MailApp.sendEmail({ to: to, subject: subject, htmlBody: inl.html, inlineImages: inl.images, name: MLC.NAME });
   return true;
+}
+
+/** Đổi link ảnh ngoài (GitHub Pages) thành ảnh gắn kèm cid, vì Outlook chặn hoặc không tải được ảnh link ngoài. */
+function mlcInline_(html) {
+  var images = {}, base = MLC.IMG.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  var out = html.replace(new RegExp(base + '([a-z0-9]+)\\.png', 'g'), function (all, slug) {
+    if (typeof MLC_ANH === 'undefined' || !MLC_ANH[slug]) return all;
+    if (!images['mlc_' + slug]) images['mlc_' + slug] = Utilities.newBlob(Utilities.base64Decode(MLC_ANH[slug]), 'image/png', 'malomcom-' + slug + '.png');
+    return 'cid:mlc_' + slug;
+  });
+  return { html: out, images: images };
 }
 
 /** Trigger hằng ngày (8h30, thứ Hai đến thứ Sáu). */
