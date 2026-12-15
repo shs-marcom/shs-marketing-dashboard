@@ -129,6 +129,7 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 ## Bảng việc Marcom và Ma Lôm Côm
 
 - Thêm `Kanban.gs` và `MaLomCom.gs` vào project Apps Script của dashboard, dán đè `Code.gs` (API 1.7.0), Lưu, triển khai phiên bản mới.
+- Thêm cả `MlcAnh.gs` (ảnh Ma Lôm Côm nhúng sẵn, sinh bằng `python3 tools/mlc_anh_gs.py`): mail gắn ảnh trực tiếp nên Outlook vẫn hiện, không cần tải ảnh ngoài. Đổi ảnh trong `assets/malomcom/` thì chạy lại lệnh đó và dán lại file.
 - Chủ hệ thống chạy hàm `mlcChayThu` một lần trong trình soạn Apps Script: Google hỏi quyền gửi mail, tự bấm cấp quyền. Hàm gửi thử toàn bộ mail hôm nay tới Mr Hiệp.
 - Trên `kanban.html` (key Chủ hệ thống): **Bật lịch 8h30** để chạy hằng ngày; **Bật gửi thật** khi đã duyệt câu chữ. Chưa bật thì mọi mail, kể cả mail giao việc, chờ duyệt, xong việc, thảo luận, chỉ tới Mr Hiệp kèm ghi chú người nhận thật.
 - Các mốc nằm ở `MLC.T` đầu file `MaLomCom.gs` (Hóa đá 30 ngày). Trạng thái nhắc lần trước lưu ở tab Meta (`mlc_mode`, `mlc_last`, `mlc_nag`).
