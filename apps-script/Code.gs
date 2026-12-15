@@ -15,7 +15,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.8.0';
+var API_VERSION = '1.8.1';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -188,15 +188,19 @@ function requireSession_(token) {
   var raw = CacheService.getScriptCache().get('sess_' + token);
   if (!raw) throw apiError_('Phiên làm việc đã hết. Vui lòng đăng nhập lại.', 'session');
   var kid = JSON.parse(raw).kid;
-  var keys = readTable_(sheet_(SHEETS.keys, KEY_COLS), KEY_COLS);
-  for (var i = 0; i < keys.length; i++) {
-    if (keys[i].id === kid) {
-      if (!isActive_(keys[i])) throw apiError_('Key này đã bị khóa.', 'session');
-      return keys[i];
-    }
+  // Nhớ dòng key 60 giây để mỗi lượt gọi không phải đọc lại tab Key; sửa hoặc xóa key thì xóa nhớ ngay.
+  var c = CacheService.getScriptCache(), hit = c.get('krow_' + kid), k = null;
+  if (hit) { try { k = JSON.parse(hit); } catch (e) { k = null; } }
+  if (!k) {
+    var keys = readTable_(sheet_(SHEETS.keys, KEY_COLS), KEY_COLS);
+    for (var i = 0; i < keys.length; i++) if (keys[i].id === kid) k = keys[i];
+    if (!k) throw apiError_('Key không còn tồn tại. Vui lòng đăng nhập lại.', 'session');
+    try { c.put('krow_' + kid, JSON.stringify(k), 60); } catch (e) { }
   }
-  throw apiError_('Key không còn tồn tại. Vui lòng đăng nhập lại.', 'session');
+  if (!isActive_(k)) throw apiError_('Key này đã bị khóa.', 'session');
+  return k;
 }
+function forgetKeyRow_(id) { try { CacheService.getScriptCache().remove('krow_' + id); } catch (e) { } }
 
 function requireAdmin_(s) { if (s.role !== 'admin') throw apiError_('Thao tác này cần key Admin.', 'forbidden'); }
 function requireOwner_(s) { if (!isOwner_(s)) throw apiError_('Chỉ key Chủ hệ thống mới quản lý được key.', 'forbidden'); }
@@ -313,6 +317,7 @@ function createKey_(s, b) {
 }
 
 function updateKey_(s, b) {
+  forgetKeyRow_(b.id);
   var lock = lock_();
   try {
     var sh = sheet_(SHEETS.keys, KEY_COLS);
@@ -361,6 +366,7 @@ function updateKey_(s, b) {
 }
 
 function deleteKey_(s, b) {
+  forgetKeyRow_(b.id);
   var lock = lock_();
   try {
     var sh = sheet_(SHEETS.keys, KEY_COLS);

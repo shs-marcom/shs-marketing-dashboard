@@ -31,11 +31,14 @@ var KB = {
 
 /* ---------------- Đọc Sheet ---------------- */
 
-function kbSs_() { return SpreadsheetApp.openById(KB.SHEET_ID); }
+/* Mở Sheet MARCOM BOARD một lần cho mỗi lượt gọi (mỗi lần openById tốn vài trăm ms). */
+var KB_SS_ = null, KB_SH_ = {};
+function kbSs_() { return KB_SS_ || (KB_SS_ = SpreadsheetApp.openById(KB.SHEET_ID)); }
 function kbSheet_(name) {
+  if (KB_SH_[name]) return KB_SH_[name];
   var sh = kbSs_().getSheetByName(name);
   if (!sh) throw new Error('Sheet MARCOM BOARD thiếu tab ' + name);
-  return sh;
+  return (KB_SH_[name] = sh);
 }
 
 /** Chuẩn hóa tên để so khớp: thường, bỏ dấu, bỏ Mr/Ms. */
@@ -186,7 +189,7 @@ function kanbanBoard_(s) {
   var meta = readMeta_();
   return {
     ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: s.role === 'admin', isOwner: isOwner_(s), canEdit: can_(s, 'kanban.edit'),
-    cards: cards, archivedCount: kbArchivedCount_(),
+    cards: cards, archivedCount: all.length - cards.length,
     members: members.filter(function (m) { return !m.system; }).map(function (m) { return { name: m.name, title: kbTitle_(m.name), role: m.role }; }),
     lanes: KB.LANES, statuses: KB.STATUSES, priorities: KB.PRIOS, flags: KB.FLAGS,
     people: sig.people, totals: sig.totals,
