@@ -201,9 +201,40 @@
     var el = document.createElement('div');
     el.className = 'user-chip';
     el.innerHTML = '<b>' + esc(user.name) + '</b><span class="role' + (user.owner || user.role === 'super' ? '' : ' viewer') + '">' + role + '</span>' +
-      (extraHtml || '') + '<button type="button" data-act="logout">Đăng xuất</button>';
+      (extraHtml || '') + '<button type="button" data-act="key">Đổi key</button><button type="button" data-act="logout">Đăng xuất</button>';
     el.querySelector('[data-act=logout]').onclick = logout;
+    el.querySelector('[data-act=key]').onclick = changeKey;
     return el;
+  }
+
+  /* Tự đổi key: nhập key hiện tại, tự đặt key mới hoặc để trống cho hệ thống tạo. */
+  async function changeKey() {
+    var v = await modal({
+      title: 'Đổi key của tôi',
+      html: '<label style="display:block;font-size:12.5px;font-weight:600;margin:0 0 4px">Key hiện tại</label>' +
+        '<input id="ckCur" type="password" autocomplete="current-password" style="width:100%;margin:0 0 12px">' +
+        '<label style="display:block;font-size:12.5px;font-weight:600;margin:0 0 4px">Key mới (ít nhất 10 ký tự, để trống để hệ thống tạo)</label>' +
+        '<input id="ckNew" type="password" autocomplete="new-password" style="width:100%;margin:0 0 8px">' +
+        '<input id="ckNew2" type="password" autocomplete="new-password" placeholder="Nhập lại key mới" style="width:100%">' +
+        '<p style="font-size:12px;color:#6b7891;margin:10px 0 0">Sau khi lưu, key cũ hết hiệu lực. Phiên đang mở vẫn giữ.</p>',
+      buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu key mới', cls: 'primary', collect: function (bg) {
+        return { current: bg.querySelector('#ckCur').value, newKey: bg.querySelector('#ckNew').value, again: bg.querySelector('#ckNew2').value };
+      } }]
+    });
+    if (!v) return;
+    if (!v.current.trim()) { toast('Chưa nhập key hiện tại.', 'err'); return; }
+    if (v.newKey.trim() && v.newKey.trim() !== v.again.trim()) { toast('Hai lần nhập key mới không khớp.', 'err'); return; }
+    if (v.newKey.trim() && v.newKey.trim().length < 10) { toast('Key mới cần ít nhất 10 ký tự.', 'err'); return; }
+    loading(true, 'Đang đổi key…');
+    try {
+      var r = await call('key.self', { current: v.current, newKey: v.newKey.trim() });
+      loading(false);
+      if (r.key) {
+        await modal({ title: 'Key mới của bạn', sticky: true,
+          html: '<p>Key chỉ hiện một lần. Copy và cất ở chỗ an toàn.</p><input readonly value="' + esc(r.key) + '" style="width:100%;font-family:Consolas,Menlo,monospace;font-size:15px;font-weight:700" onclick="this.select()">',
+          buttons: [{ label: 'Tôi đã lưu key', cls: 'primary', value: true }] });
+      } else toast('Đã đổi key. Lần sau đăng nhập bằng key mới.', 'ok');
+    } catch (e) { loading(false); toast(e.message || 'Không đổi được key.', 'err'); }
   }
 
   /* ---------------- Modal / thông báo / tải ---------------- */

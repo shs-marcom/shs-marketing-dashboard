@@ -18,17 +18,14 @@ var CM = {
   SAMPLE_KEY: 'SHS-XXXX-XXXX-XXXX-XXXX'
 };
 
-/* Mô tả từng khoang theo mức quyền. */
-var CM_DESC = {
-  hub: { 1: 'xem ai đang làm gì ở từng khoang của tàu.' },
-  marcom: { 1: 'số liệu các kênh, phễu khách hàng, nhận định của Ma Số.',
-    3: 'số liệu các kênh, phễu khách hàng, nhận định của Ma Số; được sửa và tạo nhận định.' },
-  kanban: { 1: 'xem việc của team.', 2: 'tạo, sửa, giao việc, bình luận.',
-    3: 'tạo, sửa, giao việc, bình luận; được lưu trữ, khôi phục và xóa thẻ.' },
-  listening: { 1: 'tin tức và bài viết nhắc tới SHS do Ma Tai nghe ngóng.' },
-  product: { 1: 'báo cáo các chương trình sản phẩm.', 2: 'báo cáo các chương trình sản phẩm; được nhập liệu và duyệt bài.' }
-};
-var CM_NAME = { hub: 'Trang chủ Tàu Marcom', marcom: 'Marcom Overview', kanban: 'Bảng việc', listening: 'Trạm lắng nghe', product: 'Product marketing' };
+/* Các chức năng của Tàu (giới thiệu chung, không theo quyền từng người). Anh Hiệp duyệt 15/12/2026. */
+var CM_FEATURES = [
+  ['Trang chủ Tàu Marcom', 'sơ đồ các khoang, ai và Ma nào đang làm gì, ở đâu.'],
+  ['Marcom Overview', 'số liệu các kênh theo phễu khách hàng chuẩn của SHS, lọc theo thời gian, kèm nhận định và đề xuất của Ma Số.'],
+  ['Bảng việc', 'việc của team theo từng mảng và từng giai đoạn. Bảng việc cũ sẽ tắt, từ hôm nay mọi việc làm ở đây.'],
+  ['Trạm lắng nghe', 'tin tức và bài viết nhắc tới SHS, do Ma Tai nghe ngóng.'],
+  ['Product marketing', 'báo cáo các chương trình sản phẩm; bài Facebook, YouTube được tự phân nhóm nội dung để duyệt nhanh.']
+];
 
 /** Danh sách người nhận: mỗi key đang dùng, kèm người trên Bảng việc, email và các khoang được vào. */
 function cmRows_(s, keys, members) {
@@ -46,31 +43,35 @@ function cmRows_(s, keys, members) {
   });
 }
 
-function cmModulesHtml_(lv) {
-  return MODULES.filter(function (m) { return lv[m.id] > 0; }).map(function (m) {
-    var d = CM_DESC[m.id] || {}, v = lv[m.id], txt = d[v] || d[3] || d[2] || d[1] || '';
-    if (m.id === 'kanban') txt += ' Bảng việc cũ sẽ tắt, từ hôm nay mọi việc làm ở đây.';
-    return '<li style="margin:0 0 6px"><b>' + mlcEsc_(CM_NAME[m.id] || m.name) + '</b> (' + LEVEL_NAME[v] + '): ' + mlcEsc_(txt) + '</li>';
+function cmFeaturesHtml_() {
+  return CM_FEATURES.map(function (f) {
+    return '<li style="margin:0 0 6px"><b>' + mlcEsc_(f[0]) + ':</b> ' + mlcEsc_(f[1]) + '</li>';
   }).join('');
 }
 
 function cmMail_(row, key, test) {
-  var name = row.member.name, lv = row.levels, sup = normRole_(row.k.role) === 'super';
+  var name = row.member.name, lv = row.levels;
   var subject = 'Tàu Marcom cất cánh. Vé lên tàu của ' + name + ' nằm trong thư này';
-  var mas = ['Ma Số đọc số liệu và viết nhận định.'];
-  if (lv.listening > 0) mas.push('Ma Tai nghe ngóng tin về SHS.');
+  var mas = ['Ma Số đọc số liệu và viết nhận định.', 'Ma Tai nghe ngóng tin về SHS.'];
   if (lv.kanban > 0) mas.push('Còn tôi sẽ ghé hộp thư của ' + name + ' khi việc trễ hạn hay nằm im quá lâu, và cả khi ' + name + ' làm tốt, vì tôi cũng biết khen.');
   var keyBox = '<div style="' + MLC_F + 'font-size:18px;font-weight:bold;letter-spacing:1px;color:#0b3d1d;background:#eef8f1;border:1px dashed #3fcf6a;border-radius:10px;padding:12px 16px;margin:0 0 10px;font-family:Consolas,Menlo,monospace">' +
     mlcEsc_(key) + '</div>' + (test ? mlcP_('<i>(Bản gửi thử: key thật được tạo mới khi gửi thật.)</i>') : '');
+  var ul = '<ul style="' + MLC_F + 'font-size:14px;line-height:1.6;color:#22304a;margin:0 0 12px;padding-left:20px">';
   var body =
     mlcP_('Chào ' + mlcEsc_(name) + ',') +
-    mlcP_('Ma Lôm Côm đây. Từ hôm nay team Marcom có chung một con tàu: <b>Tàu Marcom SHS</b>. Số liệu các kênh, bảng việc và tin tức về SHS giờ nằm chung một chỗ.') +
+    mlcP_('Ma Lôm Côm đây. Từ hôm nay Marcom có chung một con tàu: <b>Tàu Marcom SHS</b>. Đây là workstation của Marcom, nơi các Marcomer và các chú Ma Agent cùng làm việc.') +
+    mlcP_('<b>Tàu hiện có các chức năng:</b>') + ul + cmFeaturesHtml_() + '</ul>' +
+    mlcP_('Các khoang khác sẽ mở dần. Mỗi người được mở các khoang theo phần việc của mình.') +
     mlcP_('<b>Vé lên tàu (key đăng nhập) của ' + mlcEsc_(name) + ':</b>') + keyBox +
     mlcP_('Key là của riêng ' + mlcEsc_(name) + '. Đừng chuyển tiếp, đừng dán vào nhóm chat nhé, lộ key là Ma Lôm Côm khóc một dòng sông.') +
     mlcP_('<b>Lên tàu:</b> <a href="' + CM.HUB_URL + '" style="color:#1e9e5a">' + CM.HUB_URL + '</a> rồi dán key vào ô đăng nhập.') +
-    mlcP_('<b>Các khoang ' + mlcEsc_(name) + ' vào được:</b>') +
-    '<ul style="' + MLC_F + 'font-size:14px;line-height:1.6;color:#22304a;margin:0 0 12px;padding-left:20px">' + cmModulesHtml_(lv) + '</ul>' +
-    (sup ? mlcP_(mlcEsc_(name) + ' là <b>Super Admin</b>: thêm, sửa người và quyền ở trang Quản trị dữ liệu, tab Người dùng & quyền.') : '') +
+    mlcP_('Nếu bấm link không vào được: hộp thư SHS có thể gắn thêm chữ <b>noclick_</b> vào link. Copy link, xóa chữ <b>noclick_</b> rồi dán vào trình duyệt là vào được.') +
+    mlcP_('<b>Lần đầu lên tàu, ' + mlcEsc_(name) + ' đổi key cho riêng mình nhé:</b>') +
+    '<ol style="' + MLC_F + 'font-size:14px;line-height:1.6;color:#22304a;margin:0 0 12px;padding-left:20px">' +
+    '<li>Bấm nút <b>Đổi key</b> ở góc trên bên phải, cạnh tên mình.</li>' +
+    '<li>Nhập key trong thư này vào ô <b>Key hiện tại</b>.</li>' +
+    '<li>Tự đặt key mới (ít nhất 10 ký tự), hoặc để trống cho hệ thống tạo giúp.</li>' +
+    '<li>Bấm <b>Lưu key mới</b> và ghi key mới ra chỗ an toàn. Từ lần sau đăng nhập bằng key mới; key trong thư này hết hiệu lực.</li></ol>' +
     mlcP_('Trên tàu có vài đồng nghiệp không phải người. ' + mas.join(' ')) +
     mlcP_('Cần thêm quyền hoặc quên key thì nhắn anh Hiệp.') +
     '<p style="' + MLC_F + 'margin:20px 0 6px"><a href="' + CM.HUB_URL + '" style="' + MLC_F + 'background:#1e9e5a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:20px;font-size:14px;font-weight:bold;display:inline-block">Lên tàu</a></p>' +
