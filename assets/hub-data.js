@@ -9,8 +9,8 @@ window.HUB_DATA = {
   at: '2026-12-15',
   rows: [
   { id: 'chihuy', name: 'Đài chỉ huy', state: 'Đang chạy', label: 'Điều phối',
-    agent: '', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
-    sys: 'Doc kiến trúc hệ thống MA\nĐăng nhập dashboard bằng key: tạm thời ai có key đều vào được mọi khoang',
+    agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
+    sys: 'Doc kiến trúc hệ thống MA\nBảng việc Marcom (Kanban) trên dashboard, dữ liệu ở Sheet MARCOM BOARD\nĐăng nhập dashboard bằng key: tạm thời ai có key đều vào được mọi khoang',
     next: 'Chia quyền theo vai trò ở từng khoang (sau)' },
   { id: 'langnghe', name: 'Trạm lắng nghe', state: 'Đang chạy', label: 'Ma Tai đang làm việc',
     agent: 'Ma Tai | thu tin báo chí, AI phân loại, gửi mail cảnh báo tin tiêu cực, tin cần chú ý và tóm tắt hằng ngày | chạy', people: '',

@@ -127,6 +127,15 @@ dd{margin:0}
 .who[data-p]{cursor:pointer;border:1px solid transparent}
 .who[data-p]:hover,.who[data-p]:focus-visible{border-color:var(--or);outline:none}
 #crew .pp.person{pointer-events:auto;cursor:pointer}
+#crew .pp.mlc{pointer-events:auto;cursor:pointer}
+#crew .pp.mlc:hover .tag,#crew .pp.mlc:focus-visible .tag{fill:#7dff9f}
+#crew .pp.mlc:focus{outline:none}
+.mlc .tag{fill:#b9ffcb}
+.say{opacity:0;transition:opacity .35s}
+.say.show{opacity:1}
+.say rect{fill:#fff;stroke:#3FCF6A;stroke-width:1.6}
+.say text{font:600 12px "Be Vietnam Pro",system-ui,sans-serif;fill:#0B3D1D}
+@media (max-width:620px){.say text{font-size:13.5px}}
 #crew .pp.person:focus{outline:none}
 #crew .pp.person:focus-visible .tag,#crew .pp.person:hover .tag{fill:var(--or2)}
 .emo{opacity:0;transform:translateY(6px) scale(.5);transform-box:fill-box;transform-origin:30% 100%;transition:opacity .35s,transform .35s cubic-bezier(.3,1.6,.6,1)}
@@ -161,6 +170,7 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
     <a class="nbtn hot" href="marcom.html">MARCOM OVERVIEW</a>
     <a class="nbtn" href="product.html">Product Marketing</a>
     <a class="nbtn" href="listening.html">Trạm lắng nghe</a>
+    <a class="nbtn" href="kanban.html">Bảng việc</a>
     <a class="nbtn" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
     <div id="userSlot"></div>
   </nav>
@@ -203,12 +213,13 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
 <script src="assets/config.js"></script>
 <script src="assets/common.js"></script>
 <script src="assets/hub-data.js"></script>
+<script src="assets/malomcom.js"></script>
 <script>
 {
 /* Bố cục 11 khoang cố định. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js.
  * Máy tính: tàu dọc 2 cột. Điện thoại (≤620px): tàu dọc 1 cột cho chữ và hình đủ to. */
 const LAYOUT = [
- {id:'chihuy', name:'Đài chỉ huy', x:380, y:228, rx:168, ry:74, prop:'window'},
+ {id:'chihuy', name:'Đài chỉ huy', x:380, y:228, rx:168, ry:74, prop:'window', links:[['kanban.html','Mở Bảng việc Marcom']]},
  {id:'langnghe', name:'Trạm lắng nghe', x:205, y:400, rx:165, ry:80, prop:'dish', links:[['listening.html','Mở Trạm lắng nghe']]},
  {id:'phantich', name:'Phân tích thị trường', x:555, y:400, rx:165, ry:80, prop:'lens'},
  {id:'phongmay', name:'Phòng máy số liệu', x:205, y:580, rx:165, ry:80, prop:'gears'},
@@ -248,6 +259,7 @@ const lines = v => String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const parts = l => l.split('|').map(x=>x.trim());
 const initials = n => n.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
 let ROWS = null;
+const MLC_NAME = 'Ma Lôm Côm'; /* Ma đi khắp tàu, không đứng yên trong khoang (xem phần Ma Lôm Côm) */
 function buildK(rows){
  const by = Object.fromEntries((rows||[]).map(r=>[r.id,r]));
  return G.L.map(L=>{const r=by[L.id];
@@ -255,7 +267,7 @@ function buildK(rows){
   const agent=lines(r.agent).map(l=>{const p=parts(l);return [p[0],p[1]||'',/đề xuất|chưa/i.test(p[2]||'')?'g':'a']});
   const people=lines(r.people).map(l=>{const p=parts(l);const av=(p.find(x=>/^ảnh\s*:/i.test(x))||'').replace(/^ảnh\s*:\s*/i,'');return [p[0],p.slice(1).filter(x=>!/^ảnh\s*:/i.test(x)).join(' | '),av]});
   /* Ma đứng yên trong khoang của mình (tối đa 2: Ma đang chạy, rồi 1 Ma đề xuất). Người đi lại, xem phần Phi hành gia. */
-  const ants=[...agent.filter(a=>a[2]==='a').map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(()=>({t:'g'}))].slice(0,2);
+  const ants=[...agent.filter(a=>a[2]==='a'&&a[0]!==MLC_NAME).map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(()=>({t:'g'}))].slice(0,2);
   return Object.assign({},L,{name:r.name||L.name,st:STATE_OF(r.state),stt:r.label||r.state||'',agent,people,sys:lines(r.sys),next:r.next||'',ants});
  });
 }
@@ -463,6 +475,7 @@ function buildCrew(){
   p.room=p.rooms[0];OCC[p.room].push(p.id);CREW.push(p);});
  K.forEach(k=>relayout(k.id,0));
  if(!REDUCED.matches&&CREW.length)TICK=setInterval(tick,2500);
+ startRoam();
 }
 /* đi từng chặng: ra hành lang giữa tàu, đi dọc, rồi vào chỗ ở khoang mới */
 function go(p,pts,done){const g=GEN;const step=()=>{if(g!==GEN)return;if(!pts.length){done&&done();return;}
@@ -476,7 +489,7 @@ function spacewalk(p){const g=GEN;p.busy=1;p.el.classList.add('suit');
   go(p,[[ox,oy]],()=>setTimeout(()=>{if(g!==GEN)return;OCC[p.room].push(p.id);relayout(p.room);p.el.classList.remove('out','l','r');
    go(p,[[p.tx,p.ty]],()=>{p.busy=0;relayout(p.room)})},6500+Math.random()*3000));},800);}
 /* cảm xúc: thỉnh thoảng một người hiện bong bóng emoji vài giây */
-const EMO={idle:['😄','👍','💡','☕','🤔','✨','❤️','😮','❗','❓','🎉','💪','😆','🔥'],walk:['🏃','📋','🚀','💬'],out:['🌟','🛰️','🛠️','😎','👋']};
+const EMO={good:['🥰','😎','🎉','🙌','😊'],tease:['🙈','😅','🏃','🫡','👌'],cheer:['💪','❤️','😆','👍','🔥'],idle:['😄','👍','💡','☕','🤔','✨','❤️','😮','❗','❓','🎉','💪','😆','🔥'],walk:['🏃','📋','🚀','💬'],out:['🌟','🛰️','🛠️','😎','👋']};
 function feel(p,kind){const b=p.el.querySelector('.emo');if(!b||b.classList.contains('show'))return;const L=EMO[kind]||EMO.idle;
  b.querySelector('text').textContent=L[Math.floor(Math.random()*L.length)];b.classList.add('show');const g=GEN;setTimeout(()=>{if(g===GEN)b.classList.remove('show')},2600+Math.random()*1200);}
 function tick(){let outs=CREW.filter(p=>p.el.classList.contains('out')).length;
@@ -487,7 +500,58 @@ function tick(){let outs=CREW.filter(p=>p.el.classList.contains('out')).length;
   if(r<.8&&outs<1){outs++;spacewalk(p);return;}
   p.el.classList.toggle('suit');});}
 
-/* chọn khoang */
+/* ===== Ma Lôm Côm: chú Ma xanh lá giữ Bảng việc Marcom (kanban.html). Đi khắp tàu, ghé từng người,
+ * khen khi có tiến bộ, trêu nhẹ khi việc trễ, khích lệ khi bình thường; người đáp lại bằng emoji.
+ * Câu nói theo số thật trên Bảng việc nếu đọc được, không thì dùng câu khích lệ chung. Bấm vào Ma để mở Bảng việc. ===== */
+let ROAM=null, KBP=null;
+const one=a=>a[Math.floor(Math.random()*a.length)];
+const GENTLE=['Ms Huệ'];
+function lineFor(p){
+ const n=p.n, s=KBP&&KBP[n], soft=GENTLE.indexOf(n)>=0;
+ if(s){
+  if(s.done7>=3) return ['Ăn mừng',`${n} xong ${s.done7} việc tuần này. Mở tiệc! 🎉`,'good'];
+  if(s.done7>0&&Math.random()<.7) return ['Khen',one([`${n} vừa đóng việc, tớ tung kim tuyến ✨`,`Tuần này ${n} xong ${s.done7} việc, giỏi ghê!`]),'good'];
+  if(s.open&&(s.away==null||s.away>=7)) return soft?['Cầu xin',`${n} ơi, ghé board một chút nhé 🙏`,'tease']:['Thám tử',one([`${n} ơi, ${s.away==null?'lâu':s.away+' ngày'} rồi chưa ghé board…`,`Thám tử tớ đang tìm ${n} trên board 🔍`]),'tease'];
+  if(s.late&&Math.random()<.75) return soft?['Cầu xin',`${n} ơi, ${s.late} thẻ đang chờ một dòng cập nhật 🙏`,'tease']:[s.late>=3?'Kịch tính':'Soi',one([`${n} ơi, ${s.late} thẻ trễ hạn đang ngó bạn 👀`,`Tớ soi thấy ${s.late} thẻ trễ của ${n} rồi nha`,`${n} kéo giúp tớ một thẻ trễ thôi 🙏`]),'tease'];
+  if(s.upd7>=3) return ['Mắt tim',`${n} chăm cập nhật board quá, tớ thả tim ❤️`,'good'];
+  if(!s.open) return ['Mắt tim',`Board của ${n} sạch bóng, tuyệt!`,'good'];
+ }
+ return [one(['Nháy mắt','Chào buổi sáng','Mắt tim']),one([`${n} ơi, cố lên! 💪`,`Hôm nay ${n} kéo một thẻ sang Xong nhé?`,`${n} cà phê chưa? Tớ mời ☕`,`Tớ tin ${n} làm được!`,`${n} cập nhật board là tớ im ngay 🤐`,`Một thẻ nhỏ thôi cũng là tiến bộ, ${n}!`]),'cheer'];
+}
+function mlcFace(mood){if(!ROAM)return;ROAM.el.querySelector('.mlcb').innerHTML=`<g transform="scale(${G.m?.7:.6})">${MLC.drawG(mood)}</g>`;}
+function mlcSay(text){const b=ROAM.el.querySelector('.say'),t=b.querySelector('text'),r=b.querySelector('rect');
+ t.textContent=text;let w=0;try{w=t.getComputedTextLength();}catch(e){}if(!w)w=text.length*(G.m?7.4:6.6);w+=22;const h=G.m?28:25;
+ let x=-w/2;if(ROAM.cx+x<6)x=6-ROAM.cx;if(ROAM.cx+x+w>G.W-6)x=G.W-6-w-ROAM.cx;
+ r.setAttribute('x',x);r.setAttribute('y',-h);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',h/2);
+ t.setAttribute('x',x+w/2);t.setAttribute('y',-h/2+4.5);t.setAttribute('text-anchor','middle');b.classList.add('show');}
+function startRoam(){
+ ROAM=null;if(REDUCED.matches||!window.MLC||!CREW.length)return;
+ const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pp mlc');g.setAttribute('tabindex','0');g.setAttribute('role','link');
+ g.setAttribute('aria-label','Ma Lôm Côm: mở Bảng việc Marcom');
+ g.innerHTML=`<g class="mlcb"></g><text class="tag" y="${G.m?36:32}" text-anchor="middle">${MLC_NAME}</text><g class="say" transform="translate(0,-${G.m?44:38})"><rect/><text></text></g>`;
+ g.addEventListener('click',()=>{location.href='kanban.html'});g.addEventListener('keydown',e=>{if(e.key==='Enter'){location.href='kanban.html'}});
+ $('crew').appendChild(g);
+ const k=byId('chihuy')||K[0];ROAM={el:g,room:k.id,last:null};mlcFace('Chào buổi sáng');setPos(ROAM,k.x+k.rx-60,k.y+20,0);
+ const gen=GEN;setTimeout(()=>{if(gen===GEN)roamStep(gen)},2500);
+}
+function roamStep(gen){
+ if(gen!==GEN||!ROAM)return;const later=(f,ms)=>setTimeout(()=>{if(gen===GEN)f()},ms);
+ const c=CREW.filter(p=>!p.busy&&!p.el.classList.contains('out')&&p!==ROAM.last);
+ if(!c.length){later(()=>roamStep(gen),3000);return;}
+ const p=one(c);ROAM.last=p;p.t=Math.max(p.t,8);
+ const F=byId(ROAM.room),T=byId(p.room),sx=G.spine,tx=()=>p.cx+(p.cx>T.x?-24:24),ty=()=>p.cy+20;
+ const pts=ROAM.room===p.room?[]:[[sx,F.y+26],[sx,T.y+26]];pts.push([tx(),ty()]);
+ mlcFace(one(['Nháy mắt','Chào buổi sáng']));ROAM.room=p.room;
+ go(ROAM,pts,()=>{
+  if(p.busy||p.el.classList.contains('out')||p.room!==ROAM.room){later(()=>roamStep(gen),1200);return;}
+  setPos(ROAM,tx(),ty(),.4);
+  const [mood,text,kind]=lineFor(p);mlcFace(mood);mlcSay(text);
+  later(()=>feel(p,kind),1500);
+  later(()=>{ROAM.el.querySelector('.say').classList.remove('show');},4200);
+  later(()=>roamStep(gen),6200+Math.random()*2500);
+ });
+}
+/* ===== Chọn khoang ===== */
 let SEL='dulieu';
 const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e=>e.classList.remove('sel'));
  document.querySelector(`.ch[data-id="${id}"]`)?.classList.add('sel');const kk=K.find(x=>x.id===id);if(kk&&render.card)$('detail').innerHTML=render.card(kk,'');const c=$('c-'+id);if(!c)return;c.classList.add('sel');if(scroll&&!matchMedia('(min-width:1081px)').matches)c.scrollIntoView({behavior:'smooth',block:'nearest'})};
@@ -527,6 +591,8 @@ MOBILE.addEventListener?MOBILE.addEventListener('change',relayoutShip):MOBILE.ad
  if(user.role === 'admin') $('btnCms').style.display='inline-block';
  const T = window.HUB_DATA || {rows:[]};
  ROWS = T.rows||[]; K = buildK(ROWS); render();
+ /* Số thật trên Bảng việc cho câu nói của Ma Lôm Côm; lỗi thì Ma nói câu chung. */
+ SHS.api('kanban.board',{}).then(d=>{KBP={};(d.people||[]).forEach(x=>{KBP[x.title]=x;});}).catch(()=>{});
  $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.';
 })();
 }

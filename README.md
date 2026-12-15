@@ -5,6 +5,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 | Trang | Ai dùng | Làm gì |
 |---|---|---|
 | `index.html` — **Trang chủ: Tàu Marcom SHS** | Viewer, Admin | Tàu dọc 11 khoang (mảng việc Marcom): ai (người, agent) đang làm gì. Nội dung ở `assets/hub-data.js`, bố cục khoang ở `LAYOUT` trong index.html |
+| `kanban.html` — **Bảng việc Marcom (Kanban)** | Viewer, Admin | Bảng việc chung của TT.Marcom (chuyển từ web app Kanban cũ, đăng nhập bằng key thay Google). Kéo thả thẻ, việc con, thảo luận, lịch sử. Admin: lưu trữ, xóa, xem trước mail. Dữ liệu vẫn ở Sheet MARCOM BOARD (`apps-script/Kanban.gs`). Chú Ma xanh lá **Ma Lôm Côm** (`apps-script/MaLomCom.gs`, `assets/malomcom.js`) chấm tâm trạng từng thẻ và sáng thứ Hai đến thứ Sáu gửi mỗi người một mail riêng: khen khi có tiến bộ, trêu nhẹ thẻ trễ lâu, bỏ bê, lười cập nhật; bản tổng gửi Mr Hiệp. Mặc định ở **chế độ thử**: mọi mail chỉ tới Mr Hiệp |
 | `listening.html` — **Trạm lắng nghe (SHS Listening)** | Viewer, Admin | Tin báo chí và mạng về SHS, ngành chứng khoán: lọc 7/30/90 ngày, nhóm, sắc thái, mức quan trọng, nguồn trọng điểm. Chỉ đọc Sheet SHS Listening qua action `listening.feed` (`apps-script/Langnghe.gs`), bỏ tin "Loại" |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
@@ -125,6 +126,15 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 
 > ⚠ Không bấm *Tùy chọn triển khai mới*: làm vậy sẽ tạo URL mới, giao diện sẽ mất kết nối.
 
+## Bảng việc Marcom và Ma Lôm Côm
+
+- Thêm `Kanban.gs` và `MaLomCom.gs` vào project Apps Script của dashboard, dán đè `Code.gs` (API 1.7.0), Lưu, triển khai phiên bản mới.
+- Chủ hệ thống chạy hàm `mlcChayThu` một lần trong trình soạn Apps Script: Google hỏi quyền gửi mail, tự bấm cấp quyền. Hàm gửi thử toàn bộ mail hôm nay tới Mr Hiệp.
+- Trên `kanban.html` (key Chủ hệ thống): **Bật lịch 8h30** để chạy hằng ngày; **Bật gửi thật** khi đã duyệt câu chữ. Chưa bật thì mọi mail, kể cả mail giao việc, chờ duyệt, xong việc, thảo luận, chỉ tới Mr Hiệp kèm ghi chú người nhận thật.
+- Các mốc nằm ở `MLC.T` đầu file `MaLomCom.gs` (Hóa đá 30 ngày). Trạng thái nhắc lần trước lưu ở tab Meta (`mlc_mode`, `mlc_last`, `mlc_nag`).
+- Email người nhận đọc từ tab MEMBERS của Sheet MARCOM BOARD, không trả ra giao diện và không nằm trong repo.
+- Trên Tàu Marcom, Ma Lôm Côm đi khắp các khoang, ghé từng người nói một câu khen hoặc trêu nhẹ theo số thật trên Bảng việc; bấm vào Ma để mở Bảng việc.
+
 ## Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
@@ -141,6 +151,8 @@ index.html            Trang chủ: Tàu Marcom SHS
 product.html          Product Marketing
 cms.html              Quản trị dữ liệu
 marcom.html           MARCOM OVERVIEW (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
+kanban.html           Bảng việc Marcom (Kanban) + Ma Lôm Côm
+assets/malomcom.js    Hình Ma Lôm Côm, 16 biểu cảm (ảnh mail ở assets/malomcom/*.png, vẽ bằng tools/malomcom_png.py)
 assets/config.js      URL máy chủ API
 assets/common.js      Đăng nhập, gọi API, đọc CSV, tiện ích dùng chung
 assets/common.css     Giao diện đăng nhập, hộp thoại, thông báo
