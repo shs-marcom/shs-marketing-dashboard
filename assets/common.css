@@ -66,3 +66,21 @@
   font-size:13.5px;color:var(--navy);font-weight:600}
 .ui-loading span::before{content:'';display:inline-block;width:16px;height:16px;margin-right:10px;vertical-align:-3px;border:2.5px solid var(--navy-soft);border-top-color:var(--orange);border-radius:50%;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Khung trang dùng chung (đầu trang navy, viền cam). Trang mới dùng class shs-top; trang cũ chuyển dần ---------- */
+.shs-top{position:relative;background:var(--navy);color:#fff;padding:14px 28px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-family:'Inter',Arial,sans-serif}
+.shs-top::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--orange)}
+.shs-top .logo-badge{background:#fff;border-radius:8px;padding:6px 12px}
+.shs-top .logo-badge img{height:30px;display:block}
+.shs-top .divider{width:1px;height:34px;background:rgba(255,255,255,.25)}
+.shs-top h1{font-size:18px;font-weight:800;letter-spacing:1px;margin:0}
+.shs-top .sub{font-size:11.5px;opacity:.9;font-weight:400;margin-top:2px}
+.shs-top .spacer{flex:1}
+.shs-top .at{font-size:11.5px;opacity:.9;text-align:right;line-height:1.5}
+.shs-top .at b{color:var(--yellow);font-weight:600}
+.shs-btn{display:inline-block;text-decoration:none;border:0;border-radius:8px;padding:8px 13px;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.shs-btn.orange{background:var(--orange);color:#fff}
+.shs-btn.ghost{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3)}
+.shs-btn.ghost:hover{background:rgba(255,255,255,.2)}
+.shs-btn:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+@media (max-width:700px){.shs-top{padding:12px 14px 16px;gap:10px}.shs-top .divider{display:none}.shs-top .sub{display:none}}

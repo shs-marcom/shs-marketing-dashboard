@@ -24,14 +24,14 @@ window.HUB_DATA = {
     next: 'LinkedIn tạm bỏ qua, có dữ liệu sẽ nối vào' },
   { id: 'dulieu', name: 'Dữ liệu và báo cáo', state: 'Đang chạy', label: 'Ma Số đang làm việc',
     agent: 'Ma Số | đọc số liệu các kênh, viết nhận định và đề xuất tuần, tháng, quý; chạy 9h và 14h hằng ngày | chạy',
-    people: 'Ms Ngọc | nhập số marketing sản phẩm, đối chiếu phân loại bài',
+    people: 'Ms Ngọc | nhập số marketing sản phẩm, đối chiếu phân loại bài | ảnh: A6',
     sys: 'MARCOM OVERVIEW\nHàng Chờ duyệt bài đăng: quản trị viên dashboard duyệt\nSố chuyển đổi từ CSV của TT.Digital, CNTT (nhập tay)', next: 'Ma Số chạy thử từ tháng 12/2026' },
   { id: 'noidung', name: 'Nội dung', state: 'Đề xuất', label: 'Đề xuất',
     agent: 'Ma Bút | soạn bài PR, social, bài sản phẩm; rà thương hiệu và tuân thủ | đề xuất',
-    people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí\nMs Ngọc | duyệt bài sản phẩm',
+    people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí\nMs Ngọc | duyệt bài sản phẩm | ảnh: A6',
     sys: '', next: 'Chờ chốt luồng soạn và rà' },
   { id: 'studio', name: 'SH Studio', state: 'Đề xuất', label: 'Đề xuất',
-    agent: '', people: 'Ms Diễm | duyệt livestream\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3', sys: 'Video, graphic, livestream',
+    agent: '', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3', sys: 'Video, graphic, livestream',
     next: 'Cập nhật người phụ trách và việc cần tự động' },
   { id: 'xuatban', name: 'Xuất bản', state: 'Đề xuất', label: 'Đề xuất, nên làm tiếp',
     agent: 'Ma Lịch | lịch nội dung, hẹn giờ đăng Fanpage, YouTube sau khi duyệt | đề xuất', people: '',
@@ -43,7 +43,7 @@ window.HUB_DATA = {
     next: 'Anh bổ sung người phụ trách và việc' },
   { id: 'ngansach', name: 'Kho ngân sách & Tờ trình', state: 'Đề xuất', label: 'Đề xuất',
     agent: 'Ma Quỹ | theo dõi % thực hiện, cảnh báo vượt, soát lỗi nhập liệu, theo dõi tờ trình | đề xuất',
-    people: 'Ms Huệ | nhóm A\nMs Diễm | nhóm A4, B, D\nMs Ngọc | nhóm C\nMs Nhi | nhóm E3, F | ảnh: A4',
+    people: 'Ms Huệ | nhóm A\nMs Diễm | nhóm A4, B, D | ảnh: A5\nMs Ngọc | nhóm C | ảnh: A6\nMs Nhi | nhóm E3, F | ảnh: A4',
     sys: '', next: 'Chờ anh chốt cách làm và phân quyền' }
 ]
 };
