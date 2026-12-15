@@ -4,7 +4,8 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 
 | Trang | Ai dùng | Làm gì |
 |---|---|---|
-| `index.html` — **Trang chủ: Tàu Marcom SHS** | Viewer, Admin | Bản đồ các mảng việc Marcom: ai (người, agent) đang làm gì. Nội dung ở `assets/hub-data.js` |
+| `index.html` — **Trang chủ: Tàu Marcom SHS** | Viewer, Admin | Tàu dọc 11 khoang (mảng việc Marcom): ai (người, agent) đang làm gì. Nội dung ở `assets/hub-data.js`, bố cục khoang ở `LAYOUT` trong index.html |
+| `listening.html` — **Trạm lắng nghe (SHS Listening)** | Viewer, Admin | Tin báo chí và mạng về SHS, ngành chứng khoán: lọc 7/30/90 ngày, nhóm, sắc thái, mức quan trọng, nguồn trọng điểm. Chỉ đọc Sheet SHS Listening qua action `listening.feed` (`apps-script/Langnghe.gs`), bỏ tin "Loại" |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
 | `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |

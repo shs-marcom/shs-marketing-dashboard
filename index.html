@@ -30,7 +30,14 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 8px;font-weight:80
 .lnk{display:inline-block;margin-top:10px;color:#ffb45c;font-weight:600;font-size:14px}
 .map{padding:0 16px}
 .map .scroll{border-radius:18px}
-svg.nest{display:block;width:100%;min-width:880px;height:auto}
+svg.nest{display:block;width:100%;min-width:540px;max-width:760px;height:auto;margin:0 auto}
+.mapgrid{display:grid;grid-template-columns:minmax(0,760px) minmax(0,1fr);gap:22px;align-items:start}
+.side{position:sticky;top:14px}
+.side .card{margin:0}
+.side .hint{margin:0 0 10px}
+@media (max-width:1080px){.mapgrid{grid-template-columns:1fr}.side{display:none}}
+.flameV{transform-box:fill-box;transform-origin:50% 0;animation:flameV .18s ease-in-out infinite alternate}
+@keyframes flameV{from{transform:scaleY(.8)}to{transform:scaleY(1.15)}}
 .ch{cursor:pointer}
 .ch:focus{outline:none}
 .ch:focus-visible .cav,.ch.sel .cav{stroke:#fff;stroke-width:4}
@@ -74,7 +81,7 @@ svg.nest{display:block;width:100%;min-width:880px;height:auto}
 @keyframes flap{from{transform:rotate(-30deg)}to{transform:rotate(30deg)}}
 @keyframes wink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @keyframes flame{from{transform:scaleX(.8)}to{transform:scaleX(1.15)}}
-.tag{font:700 11.5px "Be Vietnam Pro",system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#0a1a3c;stroke-width:3px}
+.tag{font:700 11px "Be Vietnam Pro",system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#0a1a3c;stroke-width:3px}
 @keyframes bob{50%{transform:translateY(-4px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes sweep{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
@@ -110,6 +117,7 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
     <span class="sp"></span>
     <a class="nbtn hot" href="marcom.html">MARCOM OVERVIEW</a>
     <a class="nbtn" href="product.html">Product Marketing</a>
+    <a class="nbtn" href="listening.html">Trạm lắng nghe</a>
     <a class="nbtn" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
     <div id="userSlot"></div>
   </nav>
@@ -119,10 +127,11 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
   <div class="stats" id="stats"></div>
 </div></header>
 
-<div class="map"><div class="wrap"><div class="scroll">
-<svg class="nest" id="ship" viewBox="0 0 1200 800" role="img" aria-label="Bản đồ tàu vũ trụ Marcom SHS với các khoang chức năng">
+<div class="map"><div class="wrap mapgrid"><div>
+<div class="scroll">
+<svg class="nest" id="ship" viewBox="0 0 760 1360" role="img" aria-label="Bản đồ tàu vũ trụ Marcom SHS theo chiều dọc với các khoang chức năng">
   <defs>
-    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a4078"/><stop offset=".55" stop-color="#1a2b57"/><stop offset="1" stop-color="#121f42"/></linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#162650"/><stop offset=".5" stop-color="#2a4078"/><stop offset="1" stop-color="#162650"/></linearGradient>
     <radialGradient id="cav" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#16356e"/><stop offset="1" stop-color="#0a1a3c"/></radialGradient>
     <radialGradient id="glow"><stop offset="0" stop-color="#F7941D" stop-opacity=".55"/><stop offset="1" stop-color="#F7941D" stop-opacity="0"/></radialGradient>
     <radialGradient id="planet" cx="35%" cy="35%"><stop offset="0" stop-color="#4ea3ff"/><stop offset="1" stop-color="#0b2d5b"/></radialGradient>
@@ -130,16 +139,18 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
   </defs>
 
   <g id="stars"></g>
-  <circle cx="1140" cy="56" r="32" fill="url(#planet)"/>
-  <ellipse cx="1140" cy="56" rx="52" ry="10" fill="none" stroke="#F7941D" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 1140 56)"/>
-  <circle cx="60" cy="40" r="14" fill="#2b4a86"/>
-  <path d="M150 80 196 26h78l-12 54z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
-  <path d="M150 770 196 800h78l-12-30z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
+  <circle cx="700" cy="70" r="30" fill="url(#planet)"/>
+  <ellipse cx="700" cy="70" rx="48" ry="9" fill="none" stroke="#F7941D" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 700 70)"/>
+  <circle cx="60" cy="110" r="13" fill="#2b4a86"/>
+  <path d="M40 980 2 1130v120l38-30z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
+  <path d="M720 980 758 1130v120l-38-30z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
   <g id="engines"></g>
-  <path d="M140 80H880C1070 80 1172 250 1172 425S1070 770 880 770H140Q62 770 62 692V158Q62 80 140 80Z" fill="url(#hull)" stroke="#8fa6cf" stroke-width="3"/>
-  <path d="M150 96H870M150 754H870" stroke="#F7941D" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-  <ellipse cx="1148" cy="425" rx="10" ry="56" fill="#4ea3ff" fill-opacity=".35" stroke="#8fd3ff" stroke-width="2"/>
+  <path d="M380 22C565 48 702 165 720 310V1200Q720 1262 658 1262H102Q40 1262 40 1200V310C58 165 195 48 380 22Z" fill="url(#hull)" stroke="#8fa6cf" stroke-width="3"/>
+  <ellipse cx="380" cy="70" rx="62" ry="16" fill="#4ea3ff" fill-opacity=".35" stroke="#8fd3ff" stroke-width="2"/>
+  <path d="M58 330V1190M702 330V1190" stroke="#F7941D" stroke-width="4" stroke-linecap="round" opacity=".8"/>
   <g fill="#8fa6cf" opacity=".5" id="rivets"></g>
+  <rect x="362" y="300" width="36" height="930" rx="18" fill="#0a1430"/>
+  <path d="M380 310V1220" stroke="#3a4f7d" stroke-width="2" stroke-dasharray="6 8"/>
 
   <g id="tunnels"></g>
   <g id="chambers"></g>
@@ -147,6 +158,8 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
 </svg>
 </div>
 <p class="hint">Bấm vào một khoang để xem ai đang làm gì. Viền cam sáng là khoang đang có Ma hoặc hệ thống chạy tự động.</p>
+</div>
+<aside class="side" aria-live="polite"><p class="hint">Khoang đang chọn</p><div id="detail"></div></aside>
 </div></div>
 
 <section class="list"><div class="wrap">
@@ -161,20 +174,25 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
 <script src="assets/hub-data.js"></script>
 <script>
 {
-/* Bố cục 9 khoang cố định. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js. */
+/* Bố cục 11 khoang cố định, tàu dọc. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js. */
 const LAYOUT = [
- {id:'chihuy', name:'Đài chỉ huy', x:600, y:158, rx:140, ry:72, prop:'window'},
- {id:'dulieu', name:'Dữ liệu và báo cáo', x:925, y:272, rx:170, ry:84, prop:'console', links:[['marcom.html','Mở MARCOM OVERVIEW'],['product.html','Mở Product Marketing']]},
- {id:'phongmay', name:'Phòng máy số liệu', x:600, y:412, rx:125, ry:60, prop:'gears'},
- {id:'langnghe', name:'Trạm lắng nghe', x:272, y:272, rx:145, ry:72, prop:'dish'},
- {id:'noidung', name:'Xưởng nội dung', x:272, y:525, rx:150, ry:74, prop:''},
- {id:'bephong', name:'Bệ phóng kênh', x:600, y:668, rx:145, ry:70, prop:'rocket'},
- {id:'ngansach', name:'Kho ngân sách', x:930, y:525, rx:150, ry:74, prop:'vault'},
- {id:'noibo', name:'Truyền tin nội bộ', x:300, y:680, rx:125, ry:68, prop:''},
- {id:'sukien', name:'Khoang chờ quy hoạch', x:905, y:680, rx:125, ry:68, prop:''}
+ {id:'chihuy', name:'Đài chỉ huy', x:380, y:228, rx:168, ry:74, prop:'window'},
+ {id:'langnghe', name:'Trạm lắng nghe', x:205, y:400, rx:165, ry:80, prop:'dish', links:[['listening.html','Mở Trạm lắng nghe']]},
+ {id:'phantich', name:'Phân tích thị trường', x:555, y:400, rx:165, ry:80, prop:'lens'},
+ {id:'phongmay', name:'Phòng máy số liệu', x:205, y:580, rx:165, ry:80, prop:'gears'},
+ {id:'dulieu', name:'Dữ liệu và báo cáo', x:555, y:580, rx:165, ry:80, prop:'console', links:[['marcom.html','Mở MARCOM OVERVIEW'],['product.html','Mở Product Marketing']]},
+ {id:'noidung', name:'Nội dung', x:205, y:760, rx:165, ry:80, prop:'pen'},
+ {id:'studio', name:'SH Studio', x:555, y:760, rx:165, ry:80, prop:'camera'},
+ {id:'xuatban', name:'Xuất bản', x:205, y:940, rx:165, ry:80, prop:'rocket'},
+ {id:'noibo', name:'Truyền thông nội bộ', x:555, y:940, rx:165, ry:80, prop:'mega'},
+ {id:'sukien', name:'Sự kiện', x:205, y:1120, rx:165, ry:80, prop:'spot'},
+ {id:'ngansach', name:'Kho ngân sách & Tờ trình', x:555, y:1120, rx:165, ry:80, prop:'vault'}
 ];
-const LINKS = [['chihuy','langnghe'],['chihuy','dulieu'],['chihuy','phongmay'],['langnghe','phongmay',1],['phongmay','dulieu',1],
- ['langnghe','noidung'],['phongmay','bephong'],['noidung','bephong'],['noidung','noibo'],['dulieu','ngansach'],['ngansach','bephong'],['ngansach','sukien']];
+/* Đường hầm giữa các khoang; số 1 ở cuối là đường đang có dữ liệu chạy. WALK: chỉ số đường các chú Ma bay qua lại. */
+const LINKS = [['chihuy','langnghe'],['chihuy','phantich'],['langnghe','phongmay',1],['phongmay','dulieu',1],['phantich','dulieu'],
+ ['langnghe','phantich'],['phongmay','noidung'],['dulieu','studio'],['noidung','studio'],['noidung','xuatban'],['studio','noibo'],
+ ['xuatban','noibo'],['xuatban','sukien'],['noibo','ngansach'],['sukien','ngansach']];
+const WALK = [3,2,9];
 const STATE_OF = t => { t=String(t||'').toLowerCase(); return /chạy/.test(t)?'run':/sẵn có|hệ thống/.test(t)?'sys':/đề xuất/.test(t)?'plan':'empty'; };
 const lines = v => String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const parts = l => l.split('|').map(x=>x.trim());
@@ -200,10 +218,10 @@ const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const by = Object.fromEntries(LAYOUT.map(k=>[k.id,k]));
 
 /* sao */
-let s='';for(let i=0;i<90;i++){const x=(i*137.5)%1200,y=(i*71.3)%800,r=(i%5?1:1.8);s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff" opacity="${(.3+(i%7)/10).toFixed(2)}" ${i%9?'':'class="tw"'}/>`}
+let s='';for(let i=0;i<150;i++){const x=(i*137.5)%760,y=(i*71.3)%1360,r=(i%5?1:1.8);s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff" opacity="${(.3+(i%7)/10).toFixed(2)}" ${i%9?'':'class="tw"'}/>`}
 $('stars').innerHTML=s;
-$('engines').innerHTML=[250,425,600].map(y=>`<path class="flame" d="M34 ${y-16}Q-4 ${y} 34 ${y+16}Z" fill="#F7941D"/><path class="flame" style="animation-delay:-.09s" d="M34 ${y-9}Q12 ${y} 34 ${y+9}Z" fill="#ffd36b"/><rect x="30" y="${y-26}" width="40" height="52" rx="10" fill="#33466f" stroke="#8fa6cf" stroke-width="2"/>`).join('');
-let rv='';for(let x=170;x<=860;x+=46){rv+=`<circle cx="${x}" cy="86" r="2"/><circle cx="${x}" cy="764" r="2"/>`}$('rivets').innerHTML=rv;
+$('engines').innerHTML=[220,380,540].map(x=>`<path class="flameV" d="M${x-16} 1300Q${x} 1350 ${x+16} 1300Z" fill="#F7941D"/><path class="flameV" style="animation-delay:-.09s" d="M${x-9} 1300Q${x} 1326 ${x+9} 1300Z" fill="#ffd36b"/><rect x="${x-26}" y="1252" width="52" height="50" rx="10" fill="#33466f" stroke="#8fa6cf" stroke-width="2"/>`).join('');
+let rv='';for(let y=350;y<=1180;y+=46){rv+=`<circle cx="48" cy="${y}" r="2"/><circle cx="712" cy="${y}" r="2"/>`}$('rivets').innerHTML=rv;
 
 /* đường hầm */
 const tpath=(a,b)=>{const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(a.x===b.x?0:22);return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`};
@@ -216,7 +234,12 @@ const props={
  gears:(x,y)=>`<g transform="translate(${x},${y+10})"><use href="#gear" x="-62" y="-24" width="44" height="44" class="spin"/><use href="#gear" x="-22" y="-14" width="32" height="32" class="spinr"/><use href="#gear" x="14" y="-26" width="40" height="40" class="spin"/><circle cx="66" cy="-4" r="5" fill="#F7941D" class="blink"/></g>`,
  dish:(x,y)=>`<g transform="translate(${x+58},${y+18})"><g class="sweep"><path d="M-22-10a24 24 0 0 0 44 0z" fill="#9fb3d9"/><path d="M0-10v-16" stroke="#9fb3d9" stroke-width="3"/><circle cx="0" cy="-28" r="4" fill="#4ea3ff" class="blink"/></g><rect x="-4" y="-10" width="8" height="18" fill="#6d7fa6"/></g>`,
  rocket:(x,y)=>`<g transform="translate(${x+66},${y+4})"><path d="M0-34c10 8 12 26 8 40h-16c-4-14-2-32 8-40z" fill="#e8eefc"/><circle cy="-14" r="5" fill="#4ea3ff"/><path d="M-8 6l-8 10h8zM8 6l8 10H8z" fill="#F7941D"/><path d="M-5 8q5 14 10 0" fill="#ffb45c" class="blink"/></g>`,
- vault:(x,y)=>`<g transform="translate(${x+68},${y+6})"><rect x="-22" y="-22" width="44" height="40" rx="6" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><circle r="10" fill="none" stroke="#F7941D" stroke-width="3"/><path d="M0-10v20M-10 0h20" stroke="#F7941D" stroke-width="2" class="spinr"/></g>`
+ lens:(x,y)=>`<g transform="translate(${x+66},${y+6})"><rect x="-26" y="-24" width="36" height="44" rx="3" fill="#e8eefc"/><path d="M-20-14h24M-20-6h24M-20 2h16" stroke="#8fa6cf" stroke-width="2.5"/><path d="M-18 14l8-8 6 4 10-12" stroke="#F7941D" stroke-width="2.5" fill="none"/><g class="sweep"><circle cx="12" cy="-2" r="11" fill="#4ea3ff" fill-opacity=".25" stroke="#ffd36b" stroke-width="3"/><path d="M20 6l9 9" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/></g></g>`,
+ pen:(x,y)=>`<g transform="translate(${x+74},${y+6})"><rect x="-22" y="-26" width="38" height="46" rx="3" fill="#e8eefc"/><path d="M-16-16h26M-16-8h26M-16 0h18M-16 8h22" stroke="#8fa6cf" stroke-width="2.5"/><g class="sway"><path d="M20-30l8 6-20 30-9 3 1-9z" fill="#F7941D" stroke="#c96a08" stroke-width="1.5"/></g></g>`,
+ camera:(x,y)=>`<g transform="translate(${x+64},${y+8})"><rect x="-26" y="-18" width="38" height="28" rx="5" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><path d="M12-10l14-8v28l-14-8z" fill="#9fb3d9"/><circle cx="-7" cy="-4" r="8" fill="#030a1c" stroke="#4ea3ff" stroke-width="2"/><circle cx="-20" cy="-24" r="4" fill="#E53935" class="blink"/><text class="tiny" x="-10" y="-21" fill="#ff8a80">REC</text><path d="M-12 10l-6 18M2 10l6 18" stroke="#6d7fa6" stroke-width="3"/></g>`,
+ mega:(x,y)=>`<g transform="translate(${x+62},${y+4})"><g class="sway"><path d="M-20-8h10l20-14v36l-20-14h-10z" fill="#F7941D" stroke="#c96a08" stroke-width="1.5"/><path d="M-12 6l4 14h6l-2-12" fill="#c96a08"/></g><path d="M18-12q8 8 0 16M24-18q14 14 0 28" stroke="#ffd36b" stroke-width="2.5" fill="none" class="blink"/></g>`,
+ spot:(x,y)=>`<g transform="translate(${x+62},${y+2})"><path d="M-6-22L-34 26H22z" fill="#ffd36b" opacity=".22" class="blink"/><rect x="-14" y="-34" width="18" height="14" rx="3" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><rect x="-30" y="24" width="56" height="8" rx="2" fill="#F7941D"/><path d="M-22 24v-8h8v8M4 24v-12h8v12" fill="#4ea3ff"/></g>`,
+ vault:(x,y)=>`<g transform="translate(${x+70},${y+6})"><rect x="-22" y="-22" width="44" height="40" rx="6" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><circle r="10" fill="none" stroke="#F7941D" stroke-width="3"/><path d="M0-10v20M-10 0h20" stroke="#F7941D" stroke-width="2" class="spinr"/><rect x="26" y="-18" width="22" height="30" rx="2" fill="#e8eefc" transform="rotate(8 37 -3)"/><path d="M30-10h14M30-4h14M30 2h9" stroke="#8fa6cf" stroke-width="2" transform="rotate(8 37 -3)"/></g>`
 };
 
 
@@ -280,7 +303,7 @@ function render(){
 /* khoang */
 $('chambers').innerHTML=K.map(k=>{
  const [cls,col]=ST[k.st];const run=k.st==='run';
- const PS={window:-30,console:44,dish:-30,rocket:-34,vault:-36};const n=k.ants.length,gap=n>2?62:68,sc=.74,start=k.x-((n-1)*gap)/2+(PS[k.prop]||0);
+ const PS={window:-30,console:44,dish:-34,rocket:-36,vault:-46,lens:-38,pen:-36,camera:-38,mega:-36,spot:-38};const n=k.ants.length,gap=n>2?70:72,sc=.74,start=k.x-((n-1)*gap)/2+(PS[k.prop]||0);
  const ants=k.ants.map((o,i)=>{const ax=start+i*gap,ay=k.y-2;
    const mode=o.t==='a'&&k.prop==='console'?'type':'';
    return `<g transform="translate(${ax},${ay}) scale(${sc})"><g class="${o.t==='p'||o.t==='h'?(i%2?'bob2':'bob'):''}">${FIG(o,mode)}</g></g>`+(o.n?`<text class="tag" x="${ax}" y="${ay+40}" text-anchor="middle">${esc(o.n)}</text>`:'')}).join('');
@@ -296,16 +319,18 @@ $('chambers').innerHTML=K.map(k=>{
 /* các chú Ma bay qua hành lang, mang gói số liệu */
 const act=LINKS.map((l,i)=>l[2]?i:-1).filter(i=>i>=0);
 if(!render.mv){render.mv=1;$('movers').innerHTML=act.map((i,j)=>[0,1,2].map(p=>`<circle class="mover" r="5" fill="#ffd36b"><animateMotion dur="3s" begin="${p+j*.5}s" repeatCount="indefinite"><mpath href="#t${i}"/></animateMotion></circle>`).join('')).join('')
- +[[4,'0s',11,['#7fd6ff','#c9efff','#3a8cc0']],[3,'-4s',13,['#9be7b4','#d8f7e2','#3f9a62']],[2,'-2s',15,['#ff9fc4','#ffd8e7','#c4507f']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');}
+ +[[WALK[0],'0s',11,['#7fd6ff','#c9efff','#3a8cc0']],[WALK[1],'-4s',13,['#9be7b4','#d8f7e2','#3f9a62']],[WALK[2],'-2s',15,['#ff9fc4','#ffd8e7','#c4507f']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');}
 
 /* thẻ */
 const st=k=>`<span class="st ${ST[k.st][0]}">${esc(k.stt)}</span>`;
 const row=(t,v)=>`<dt>${t}</dt><dd>${v}</dd>`;
-$('cards').innerHTML=K.map(k=>`<article class="card" id="c-${k.id}">${st(k)}<h3>${esc(k.name)}</h3><dl>
+const card=(k,pid)=>`<article class="card" ${pid?`id="${pid}"`:''}>${st(k)}<h3>${esc(k.name)}</h3><dl>
  ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span> ${esc(a[1])}`).join('<br>'):'Chưa có')}
  ${row('Người',k.people.length?k.people.map(p=>`<span class="who">${esc(p[0])}</span>${esc(p[1])}`).join('<br>'):'Chưa cập nhật')}
  ${k.sys.length?row('Hệ thống',k.sys.map(esc).join('<br>')):''}
- ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`).join('');
+ ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`;
+render.card=card;
+$('cards').innerHTML=K.map(k=>card(k,'c-'+k.id)).join('');
 
 /* số tổng */
 const cnt=(f)=>K.reduce((n,k)=>n+f(k),0);
@@ -317,7 +342,7 @@ bind();
 /* chọn khoang */
 let SEL='dulieu';
 const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e=>e.classList.remove('sel'));
- document.querySelector(`.ch[data-id="${id}"]`)?.classList.add('sel');const c=$('c-'+id);if(!c)return;c.classList.add('sel');if(scroll)c.scrollIntoView({behavior:'smooth',block:'nearest'})};
+ document.querySelector(`.ch[data-id="${id}"]`)?.classList.add('sel');const kk=K.find(x=>x.id===id);if(kk&&render.card)$('detail').innerHTML=render.card(kk,'');const c=$('c-'+id);if(!c)return;c.classList.add('sel');if(scroll&&!matchMedia('(min-width:1081px)').matches)c.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function bind(){document.querySelectorAll('.ch').forEach(g=>{g.addEventListener('click',()=>pick(g.dataset.id,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,true)}})});pick(SEL,false);}
 render();
 
