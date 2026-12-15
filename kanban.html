@@ -261,6 +261,7 @@
   /* ---- Thêm cho bản dashboard (key đăng nhập, nút về trang chủ, Ma Lôm Côm cho Admin) ---- */
   #wrap,#hdr{visibility:hidden}
   body.in #wrap,body.in #hdr{visibility:visible}
+  body.ro #cmtnew,body.ro #bsave,body.ro #subadd{display:none}
   .hlogo{height:30px;width:auto;background:#fff;border-radius:6px;padding:3px 6px}
   a.btn{text-decoration:none;display:inline-block}
   #hdr .user-chip{color:#fff}
@@ -287,7 +288,7 @@
     <div class="sp"></div>
     <div class="stat" id="stat"></div>
     <button class="btn ghost" onclick="load()">Tải lại</button>
-    <button class="btn" onclick="openCard(null)">+ Thêm việc</button>
+    <button class="btn" id="addBtn" onclick="openCard(null)">+ Thêm việc</button>
     <button class="btn ghost" id="mlcBtn" onclick="openMlc()" hidden title="Xem trước và điều khiển mail Ma Lôm Côm">Ma Lôm Côm</button>
     <a class="btn ghost" href="index.html">Trang chủ</a>
     <span id="userSlot"></span>
@@ -367,7 +368,7 @@
         <button class="btn grey" id="bdup" onclick="dupCard()" title="Tạo đầu việc mới từ nội dung card này">Nhân bản</button>
         <div class="sp"></div>
         <button class="btn grey" onclick="closeCard()">Huỷ</button>
-        <button class="btn" onclick="saveIt()">Lưu</button>
+        <button class="btn" id="bsave" onclick="saveIt()">Lưu</button>
       </div>
     </div>
   </div>
@@ -429,7 +430,7 @@ function fromApi(d){
       subtask:c.sub, deadline:c.dl, note:c.note, priority:c.prio, flag:c.flag, order:c.order, cmt:c.cmt||0}; }),
     members: d.members.map(function(m){ return {name:m.name}; }),
     swimlanes: d.lanes, statuses: d.statuses, priorities: d.priorities, flags: d.flags,
-    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, archivedCount: d.archivedCount||0, mlc: d.mlc||{}
+    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, canEdit: d.canEdit!==false, archivedCount: d.archivedCount||0, mlc: d.mlc||{}
   };
 }
 function toApi(c){
@@ -457,6 +458,8 @@ function render(d){
   drawLegend();
   draw();
   $('mlcBtn').hidden = !d.isAdmin;
+  $('addBtn').hidden = !d.canEdit;
+  document.body.classList.toggle('ro', !d.canEdit);
 }
 function buildCoPics(sel){
   var chon = sel || coPics();
@@ -616,8 +619,8 @@ function draw(){
       (DATA.swimlanes.indexOf(lane)===0
         ? '<span class="big">'+(DATA.archivedCount||0)+'</span><span class="lbl">đã lưu trữ</span>'+
           '<br><button onclick="openArchive()">Xem</button>'+
-          (DATA.isAdmin?'<button onclick="bulkArchive()">Dọn Done</button>':'')
-        : '<span class="lbl" style="opacity:.5">'+(DATA.isAdmin?'thả vào đây':'—')+'</span>')+
+          (DATA.isOwner?'<button onclick="bulkArchive()">Dọn Done</button>':'')
+        : '<span class="lbl" style="opacity:.5">'+(DATA.isOwner?'thả vào đây':'—')+'</span>')+
       '</td>';
     h+='</tr>';
   });
@@ -651,7 +654,7 @@ function cardHtml(c,brt,td){
                '" title="'+(i?'PIC phối hợp':'PIC chính')+'">'+esc(n)+'</span>';
       }).join('')
     : '<span class="pic none">chưa giao</span>';
-  return '<div class="'+cls+'" draggable="true" data-id="'+c.id+'">'+
+  return '<div class="'+cls+'" draggable="'+(DATA.canEdit?'true':'false')+'" data-id="'+c.id+'">'+
     '<div class="top"><span class="id">'+c.id+'</span>'+prTag(c.priority)+'</div>'+
     '<div class="t">'+esc(c.task)+'</div><div class="meta">'+
     picTag+
@@ -670,13 +673,13 @@ function bind(){
   });
   document.querySelectorAll('td.arch').forEach(function(td){
     td.addEventListener('dragover',function(e){
-      if(!DATA.isAdmin) return;
+      if(!DATA.isOwner) return;
       e.preventDefault(); td.classList.add('over');});
     td.addEventListener('dragleave',function(){td.classList.remove('over');});
     td.addEventListener('drop',function(e){
       e.preventDefault(); td.classList.remove('over');
       if(!dragId) return;
-      if(!DATA.isAdmin){ toast('Chỉ quản trị viên mới được lưu trữ.'); return; }
+      if(!DATA.isOwner){ toast('Chỉ Chủ hệ thống mới được lưu trữ.'); return; }
       var c=DATA.cards.filter(function(x){return x.id===dragId;})[0];
       if(!c || !confirm('Lưu trữ "'+c.task+'"?\nCard sẽ ẩn khỏi board, vẫn giữ trong Sheet và LOG.')) return;
       busy(true);
@@ -684,11 +687,11 @@ function bind(){
     });
   });
   document.querySelectorAll('td.cell').forEach(function(td){
-    td.addEventListener('dragover',function(e){e.preventDefault();td.classList.add('over');});
+    td.addEventListener('dragover',function(e){if(!DATA.canEdit) return;e.preventDefault();td.classList.add('over');});
     td.addEventListener('dragleave',function(){td.classList.remove('over');});
     td.addEventListener('drop',function(e){
       e.preventDefault(); td.classList.remove('over');
-      if(!dragId) return;
+      if(!dragId || !DATA.canEdit) return;
       var c=DATA.cards.filter(function(x){return x.id===dragId;})[0];
       if(!c) return;
       var lane=td.dataset.lane, st=td.dataset.status;
@@ -719,8 +722,8 @@ function openCard(id){
     $('f_priority').value=c.priority||''; $('f_flag').value=c.flag||'';
     $('f_deadline').value=c.deadline||''; $('f_note').value=c.note||'';
     SUBS=parseSubs(c.subtask); renderSubs();
-    $('bdel').style.display=DATA.isAdmin?'inline-block':'none';
-    $('bdup').style.display='inline-block';
+    $('bdel').style.display=DATA.isOwner?'inline-block':'none';
+    $('bdup').style.display=DATA.canEdit?'inline-block':'none';
     loadCmt(c.id);
   }else{
     $('mtitle').textContent='Đầu việc mới';
@@ -805,10 +808,10 @@ function helpHtml(){
   '<h3>8. Lưu trữ</h3>',
   '<p>Cột <b>Archive</b> ở cuối bảng dùng để cất việc đã xong từ lâu, giúp bảng không quá dày. ',
   'Card lưu trữ vẫn còn nguyên dữ liệu, bấm <b>Xem</b> để tra lại.</p>',
-  admin
-    ? '<p>Anh/chị là quản trị viên: kéo card vào cột Archive để lưu trữ, hoặc bấm <b>Dọn Done</b> ' +
+  DATA.isOwner
+    ? '<p>Anh/chị dùng key Chủ hệ thống: kéo card vào cột Archive để lưu trữ, hoặc bấm <b>Dọn Done</b> ' +
       'để lưu trữ hàng loạt việc đã xong quá số ngày chỉ định.</p>'
-    : '<p>Chỉ quản lý mới thực hiện được thao tác lưu trữ.</p>',
+    : '<p>Chỉ key Chủ hệ thống mới lưu trữ, khôi phục và xóa thẻ.</p>',
   '<h3>9. Vài lưu ý</h3>',
   '<ul>',
   '<li>Mọi thay đổi lưu ngay, không có nút hoàn tác — cân nhắc trước khi xoá.</li>',
@@ -1026,7 +1029,7 @@ function openArchive(){
 }
 function closeArchive(){$('amask').style.display='none';}
 function drawArchive(r){
-  r = {isAdmin: DATA.isAdmin, items: (r.items||[]).map(function(c){
+  r = {isAdmin: DATA.isOwner, items: (r.items||[]).map(function(c){
     return {id:c.id, task:c.task, swimlane:c.lane, status:c.status, pic:c.pic, archivedAt:fdt(c.archivedAt)}; })};
   if(!r.items.length){ $('abody').innerHTML='<p style="color:var(--muted)">Chưa có hạng mục nào được lưu trữ.</p>'; return; }
   var h='<table class="atable"><thead><tr><th>ID</th><th>Task</th><th>Swimlane</th>'+
@@ -1121,6 +1124,7 @@ function previewMails(){
 /* ---------- Khởi động: đăng nhập bằng key dashboard ---------- */
 SHS.requireLogin({ title:'Marcom Board', lead:'Nhập key truy cập do TT.Marcom cấp để vào Marcom Board.' }).then(function(user){
   $('userSlot').appendChild(SHS.userChip(user));
+  if(!SHS.guard(user,'kanban')) return;
   document.body.classList.add('in');
   load();
 });

@@ -137,6 +137,12 @@ table.tbl tr:hover td{background:#FAFBFD}
 .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:600}
 .pill.admin{background:#FFF3D6;color:#8A5A00}
 .pill.viewer{background:#EDF0F6;color:#5A6B8C}
+.pill.guest{background:#E9F4FB;color:#1F6E9C}
+.perm-form{display:flex;flex-direction:column;gap:8px;min-width:300px}
+.perm-form select{width:100%}
+.perm-lbl{font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-top:6px}
+.perm-row{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:3px 0;cursor:pointer}
+.perm-row input{width:auto}
 .pill.owner{background:var(--navy);color:#fff}
 .pill.on{background:#E4F5EC;color:#137647}
 .pill.off{background:#FBEAEA;color:var(--red)}
@@ -329,7 +335,7 @@ table.pd .muted{font-size:11px;color:var(--gray)}
       <h3>Tạo key mới</h3>
       <div class="inline-form">
         <div class="f"><label>Tên gợi nhớ</label><input id="kName" placeholder="VD: Ban TGĐ, tên Marcomer"></div>
-        <div class="f"><label>Loại</label><select id="kRole"><option value="viewer">Viewer — chỉ xem</option><option value="admin">Admin — nhập liệu</option></select></div>
+        <div class="f"><label>Loại</label><select id="kRole"><option value="viewer">Viewer (nhân sự)</option><option value="admin">Admin (nhân sự, quản trị)</option><option value="guest">Khách (chỉ xem)</option></select></div>
         <div class="f"><label>Key</label><select id="kMode"><option value="auto">Tự sinh (khuyến nghị)</option><option value="custom">Tự đặt</option></select></div>
         <div class="f" id="kCustomWrap" style="display:none"><label>Key tự đặt (≥10 ký tự)</label><input id="kCustom"></div>
         <div class="f"><label>Ghi chú</label><input id="kNote" placeholder="Không bắt buộc"></div>
@@ -338,8 +344,9 @@ table.pd .muted{font-size:11px;color:var(--gray)}
     </div>
     <div class="card">
       <h3>Danh sách key</h3>
+      <p class="hint"><b>Phân quyền:</b> key nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW và Bảng việc; Trạm lắng nghe và Product marketing phải tick. Key Khách chỉ xem phần được tick. Lưu trữ, khôi phục, xóa thẻ trên Bảng việc chỉ key Chủ hệ thống.</p>
       <p class="hint">Key chỉ hiển thị <b>một lần</b> khi tạo hoặc đặt lại. Quên key thì bấm <b>Đặt lại</b> để cấp key mới; key cũ hết hiệu lực ngay. <b>Khóa</b> một key sẽ đăng xuất người đang dùng key đó.</p>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên</th><th>Loại</th><th>Trạng thái</th><th>Tạo lúc</th><th>Dùng lần cuối</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table></div>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên</th><th>Loại</th><th>Quyền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Dùng lần cuối</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table></div>
     </div>
   </section>
 

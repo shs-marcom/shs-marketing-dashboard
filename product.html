@@ -1276,7 +1276,8 @@ function drawTable(data){
 (async function(){
   const user = await SHS.requireLogin({ title:'Marketing Dashboard', lead:'Nhập key truy cập do TT.Marcom cấp để xem Dashboard.' });
   $('userSlot').appendChild(SHS.userChip(user));
-  if(user.role === 'admin') $('btnCms').style.display = 'inline-block';
+  if(!SHS.guard(user,'product')) return;
+  if(SHS.can(user,'product.edit')) $('btnCms').style.display = 'inline-block';
   await loadData();
 })();
 </script>

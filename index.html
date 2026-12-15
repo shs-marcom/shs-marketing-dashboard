@@ -261,7 +261,7 @@ const STATE_OF = t => { t=String(t||'').toLowerCase(); return /chạy/.test(t)?'
 const lines = v => String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const parts = l => l.split('|').map(x=>x.trim());
 const initials = n => n.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
-let ROWS = null;
+let ROWS = null, HUBUSER = null;
 const MLC_NAME = 'Ma Lôm Côm'; /* Ma đi khắp tàu, không đứng yên trong khoang (xem phần Ma Lôm Côm) */
 function buildK(rows){
  const by = Object.fromEntries((rows||[]).map(r=>[r.id,r]));
@@ -456,7 +456,7 @@ const card=(k,pid)=>`<article class="card" ${pid?`id="${pid}"`:''}>${st(k)}<h3>$
  ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="agrow"><span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span>${moodsOf(a[0])} ${esc(a[1])}</span>`).join(''):'Chưa có')}
  ${row('Người',k.people.length?k.people.map(p=>`<span class="who" data-p="${esc(p[0])}" role="button" tabindex="0" title="Xem thẻ ${esc(p[0])}">${esc(p[0])}</span>${esc(p[1])}`).join('<br>'):'Chưa cập nhật')}
  ${k.sys.length?row('Hệ thống',k.sys.map(esc).join('<br>')):''}
- ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`;
+ ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).filter(l=>!HUBUSER||SHS.canPage(HUBUSER,l[0])).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`;
 render.card=card;
 $('cards').innerHTML=K.map(k=>card(k,'c-'+k.id)).join('');
 
@@ -605,11 +605,13 @@ MOBILE.addEventListener?MOBILE.addEventListener('change',relayoutShip):MOBILE.ad
 (async function(){
  const user = await SHS.requireLogin({ title:'Tàu Marcom SHS', lead:'Nhập key truy cập do TT.Marcom cấp để vào trang chủ Marcom.' });
  $('userSlot').appendChild(SHS.userChip(user));
- if(user.role === 'admin') $('btnCms').style.display='inline-block';
+ if(!SHS.guard(user,'hub')) return;
+ HUBUSER=user;
+ if(SHS.can(user,'product.edit')) $('btnCms').style.display='inline-block';
  const T = window.HUB_DATA || {rows:[]};
  ROWS = T.rows||[]; K = buildK(ROWS); render();
  /* Số thật trên Bảng việc cho câu nói của Ma Lôm Côm; lỗi thì Ma nói câu chung. */
- SHS.api('kanban.board',{}).then(d=>{KBP={};(d.people||[]).forEach(x=>{KBP[x.title]=x;});}).catch(()=>{});
+ if(SHS.can(user,'kanban')) SHS.api('kanban.board',{}).then(d=>{KBP={};(d.people||[]).forEach(x=>{KBP[x.title]=x;});}).catch(()=>{});
  $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.';
 })();
 }

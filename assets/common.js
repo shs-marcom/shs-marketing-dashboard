@@ -131,8 +131,56 @@
 
   async function requireLogin(opts) {
     var s = getSession();
-    if (s) return s.user;
+    if (s) { refreshMe(s); return s.user; }
     return showLogin(opts);
+  }
+
+  /* ---------------- Phân quyền theo phần ----------------
+   * Máy chủ quyết định quyền; trang chỉ ẩn lối vào và báo khi key chưa được cấp. */
+  var PAGE_PERM = { 'index.html': 'hub', 'marcom.html': 'marcom', 'product.html': 'product', 'listening.html': 'listening',
+    'kanban.html': 'kanban', 'cms.html': 'product.edit' };
+  var PAGE_NAME = { 'index.html': 'Trang chủ (Tàu Marcom)', 'marcom.html': 'MARCOM OVERVIEW', 'product.html': 'Product marketing',
+    'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'cms.html': 'Quản trị dữ liệu' };
+  function can(user, perm) {
+    if (!user) return false;
+    if (user.owner) return true;
+    if (!user.perms) return true; // phiên đăng nhập cũ: để máy chủ kiểm tra
+    return user.perms.indexOf(perm) >= 0;
+  }
+  function pageOf(href) { var m = String(href || '').match(/([a-z]+\.html)/); return m ? m[1] : ''; }
+  function canPage(user, href) { var p = PAGE_PERM[pageOf(href)]; return !p || can(user, p); }
+  /** Ẩn mọi liên kết tới trang mà key không vào được. */
+  function applyNav(user, root) {
+    (root || document).querySelectorAll('a[href$=".html"]').forEach(function (a) {
+      if (!canPage(user, a.getAttribute('href'))) a.style.display = 'none';
+    });
+  }
+  /** Chặn trang khi key chưa có quyền; trả về false nếu đã chặn. */
+  function guard(user, perm) {
+    if (can(user, perm)) return true;
+    var ok = Object.keys(PAGE_PERM).filter(function (f) { return f !== 'cms.html' && can(user, PAGE_PERM[f]); });
+    var wrap = document.createElement('div');
+    wrap.className = 'auth-wrap';
+    wrap.innerHTML = '<div class="auth-card"><img src="assets/logo.png" alt="SHS"><h1>Chưa được cấp quyền</h1>' +
+      '<p class="lead">Key <b>' + esc(user.name) + '</b> chưa được cấp quyền vào phần này. Liên hệ TT.Marcom nếu anh/chị cần xem.</p>' +
+      (ok.length ? '<p class="lead">Anh/chị vào được:</p><p class="lead">' + ok.map(function (f) {
+        return '<a href="' + f + '">' + esc(PAGE_NAME[f]) + '</a>';
+      }).join(' · ') + '</p>' : '') +
+      '<button class="primary" type="button" data-act="logout">Đăng xuất</button></div>';
+    wrap.querySelector('[data-act=logout]').onclick = logout;
+    document.body.appendChild(wrap);
+    return false;
+  }
+  /** Đọc lại quyền của key ở nền; quyền đổi thì tải lại trang một lần. */
+  function refreshMe(s) {
+    rawCall({ action: 'me', token: s.token }).then(function (r) {
+      var cur = getSession(); if (!cur || !r.user) return;
+      var before = JSON.stringify([cur.user.role, cur.user.owner, cur.user.perms || null]);
+      var after = JSON.stringify([r.user.role, r.user.owner, r.user.perms || null]);
+      if (before === after) return;
+      cur.user = r.user; store(SESSION_KEY, JSON.stringify(cur));
+      location.reload();
+    }).catch(function (e) { if (e.code === 'session') { clearSession(); location.reload(); } });
   }
 
   async function logout() {
@@ -143,7 +191,8 @@
   }
 
   function userChip(user, extraHtml) {
-    var role = user.owner ? 'Chủ hệ thống' : (user.role === 'admin' ? 'Admin' : 'Viewer');
+    applyNav(user);
+    var role = user.owner ? 'Chủ hệ thống' : (user.role === 'admin' ? 'Admin' : (user.role === 'guest' ? 'Khách' : 'Viewer'));
     var el = document.createElement('div');
     el.className = 'user-chip';
     el.innerHTML = '<b>' + esc(user.name) + '</b><span class="role' + (user.role === 'admin' ? '' : ' viewer') + '">' + role + '</span>' +
@@ -307,6 +356,7 @@
 
   window.SHS = {
     api: call, rawCall: rawCall, apiUrl: apiUrl, requireLogin: requireLogin, logout: logout, getSession: getSession,
+    can: can, canPage: canPage, guard: guard, applyNav: applyNav,
     userChip: userChip, modal: modal, confirm: confirmBox, toast: toast, loading: loading, esc: esc,
     toDateStr: toDateStr, parseDate: parseDate, fmtDateVN: fmtDateVN, fmtDateTimeVN: fmtDateTimeVN, toNum: toNum, isoWeek: isoWeek,
     parseConvCsv: parseConvCsv

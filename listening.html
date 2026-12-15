@@ -631,6 +631,7 @@ function exportExcel(){
 (async function(){
   USER = await SHS.requireLogin({ title:'Trạm lắng nghe', lead:'Nhập key truy cập do TT.Marcom cấp để xem SHS Listening.' });
   $('userSlot').appendChild(SHS.userChip(USER));
+  if(!SHS.guard(USER,'listening')) return;
   $('reload').title = USER.role === 'admin' ? 'Đọc lại ngay từ Sheet SHS Listening' : 'Tải lại (số liệu lưu tạm 5 phút)';
   $('shell').classList.add('on');
   loadPrefs();

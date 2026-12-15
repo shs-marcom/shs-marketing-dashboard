@@ -445,7 +445,7 @@ function autoItem_(src, url, title) {
 /** Tên các key Admin đang dùng (chỉ đọc cột Tên, Loại, Trạng thái). */
 function autoAdmins_() {
   return readTable_(sheet_(SHEETS.keys, KEY_COLS), KEY_COLS)
-    .filter(function (k) { return k.role === 'admin' && isActive_(k) && String(k.name || '').trim(); })
+    .filter(function (k) { return can_(k, 'product.edit') && isActive_(k) && String(k.name || '').trim(); }) // key có quyền sửa Product marketing
     .map(function (k) { return String(k.name).trim(); });
 }
 
