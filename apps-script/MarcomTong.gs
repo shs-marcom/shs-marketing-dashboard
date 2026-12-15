@@ -30,7 +30,7 @@ var MT = {
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v2',
+  CACHE_KEY: 'marcom_overview_v3',
   CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại',
@@ -261,6 +261,9 @@ function mtPr_() {
     var d = toDateStr_(get('Thời gian đăng', i)) || toDateStr_(get('Phát hiện lúc', i));
     if (!d || d < minDay) continue;
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
+    // Anh Hiệp 15/12: Overview không có tin tiêu cực với mọi người, kể cả tổng số tin và danh sách.
+    // Chi tiết tin tiêu cực chỉ xem ở Trạm lắng nghe.
+    if (sent === 'Tiêu cực') continue;
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
     var title0 = str('Tiêu đề', i);
     if (tag === MT.PRIVATE_TAG || MT.FAMILY_RE.test(title0) || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
@@ -272,8 +275,7 @@ function mtPr_() {
     var a = agg[k] || (agg[k] = [d, gIdx[g], 0, 0, 0, 0, 0, 0, 0]);
     a[2]++;                                   // tổng
     if (sent === 'Tích cực') a[3]++;
-    else if (sent === 'Tiêu cực') a[5]++;
-    else a[4]++;                              // trung lập / chưa rõ
+    else a[4]++;                              // trung lập / chưa rõ (cột neg luôn 0)
     if (key) a[6]++;                          // nguồn trọng điểm
     if (focus) a[7]++;                        // tập trung vào SHS
     if (tag === 'Đối thủ') a[8]++;            // nhắc đối thủ

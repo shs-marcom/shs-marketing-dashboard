@@ -647,8 +647,8 @@ function series(rows, i, r, B, filter){
  * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
 // Người không vào được Trạm lắng nghe nhận bản số liệu đã bỏ tin tiêu cực, nên lưu riêng một chỗ.
 const canListen = () => !!(USER && SHS.can(USER, 'listening'));
-const LOCAL_KEY = () => 'shs_marcom_overview_v3';
-try{ ['shs_marcom_overview_v1','shs_marcom_overview_v2','shs_marcom_overview_v2_r'].forEach(k => localStorage.removeItem(k)); }catch(e){}
+const LOCAL_KEY = () => 'shs_marcom_overview_v4';
+try{ ['shs_marcom_overview_v1','shs_marcom_overview_v2','shs_marcom_overview_v2_r','shs_marcom_overview_v3'].forEach(k => localStorage.removeItem(k)); }catch(e){}
 function localGet(){
   try{
     const o = JSON.parse(localStorage.getItem(LOCAL_KEY()) || 'null');
@@ -1415,9 +1415,7 @@ function renderPr(c, p){
   const pr = D.pr, B = buckets(R); $('prGrain').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
   const I = n => col(pr, n);
   const mk = (lbl, i, color) => ({ label: lbl, data: series(pr.days, I(i), R, B) || B.keys.map(() => 0), backgroundColor: color, borderRadius: 3, stack: 's' });
-  // Người không vào Trạm: phần không phải Tích cực / Trung lập hiện là "Chưa xác định", màu xám.
-  const restDs = () => { const t = mk('', 'n').data, ps = mk('', 'pos').data, nu = mk('', 'neu').data; return { label: 'Chưa xác định', data: t.map((v, i) => Math.max(0, (v||0) - (ps[i]||0) - (nu[i]||0))), backgroundColor: C.gray, borderRadius: 3, stack: 's' }; };
-  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets: nn ? [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), restDs()] : [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
+  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets: nn ? [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow)] : [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
   const items = (pr.items || []).filter(x => inR(x.d, R));
   const src = {}; items.forEach(x => { if(x.src) src[x.src] = (src[x.src]||0) + 1; });
@@ -1431,7 +1429,7 @@ function renderPr(c, p){
   $('prGrp').innerHTML = gl.length ? '<tr><th>Nhóm tin</th><th>Số tin</th><th>Tích cực</th>' + (nn ? '' : '<th>Tiêu cực</th>') + '</tr>' +
     gl.map(x => '<tr><td>' + esc(x.g) + '</td><td><b>' + fmt(x.n) + '</b></td><td>' + pctS(pct(x.pos, x.n)) + '</td>' + (nn ? '' : '<td style="color:' + (pct(x.neg, x.n) >= 20 ? C.red : 'inherit') + '">' + pctS(pct(x.neg, x.n)) + '</td>') + '</tr>').join('')
     : '<tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr>';
-  if(a.n) drawChart('chPrSent', nn ? donut(['Tích cực','Trung lập','Chưa xác định'], [a.pos, a.neu, Math.max(0, a.n - a.pos - (a.neu||0))], [C.green, C.yellow, C.gray])
+  if(a.n) drawChart('chPrSent', nn ? donut(['Tích cực','Trung lập'], [a.pos, a.neu], [C.green, C.yellow])
     : donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
   prShown = 8;
   renderPrItems();
