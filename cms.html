@@ -334,6 +334,7 @@ table.pd .muted{font-size:11px;color:var(--gray)}
     <div class="card">
       <h3>Tạo key mới</h3>
       <div class="inline-form">
+        <div class="f"><label>Người trên Bảng việc</label><select id="kMember"><option value="">Không gắn (Khách, Ban TGĐ…)</option></select></div>
         <div class="f"><label>Tên gợi nhớ</label><input id="kName" placeholder="VD: Ban TGĐ, tên Marcomer"></div>
         <div class="f"><label>Loại</label><select id="kRole"><option value="viewer">Viewer (nhân sự)</option><option value="admin">Admin (nhân sự, quản trị)</option><option value="guest">Khách (chỉ xem)</option></select></div>
         <div class="f"><label>Key</label><select id="kMode"><option value="auto">Tự sinh (khuyến nghị)</option><option value="custom">Tự đặt</option></select></div>
@@ -346,7 +347,19 @@ table.pd .muted{font-size:11px;color:var(--gray)}
       <h3>Danh sách key</h3>
       <p class="hint"><b>Phân quyền:</b> key nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW và Bảng việc; Trạm lắng nghe và Product marketing phải tick. Key Khách chỉ xem phần được tick. Lưu trữ, khôi phục, xóa thẻ trên Bảng việc chỉ key Chủ hệ thống.</p>
       <p class="hint">Key chỉ hiển thị <b>một lần</b> khi tạo hoặc đặt lại. Quên key thì bấm <b>Đặt lại</b> để cấp key mới; key cũ hết hiệu lực ngay. <b>Khóa</b> một key sẽ đăng xuất người đang dùng key đó.</p>
-      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên</th><th>Loại</th><th>Quyền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Dùng lần cuối</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table></div>
+      <p class="hint"><b>Người trên Bảng việc:</b> mỗi key nhân sự gắn với một người trong danh sách thành viên bên dưới. Ma Lôm Côm gửi mail và trợ lý trên Bảng việc nhận người theo đây. Chữ "tự khớp" là đang đoán theo tên key; bấm <b>Lưu các gợi ý</b> để chốt.</p>
+      <p><button class="ui-btn" id="kAutoMap">Lưu các gợi ý tự khớp</button></p>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên</th><th>Người trên Bảng việc</th><th>Loại</th><th>Quyền</th><th>Trạng thái</th><th>Tạo lúc</th><th>Dùng lần cuối</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="keyRows"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Thành viên Bảng việc và email nhận mail</h3>
+      <p class="hint">Danh sách này là tab MEMBERS của Sheet MARCOM BOARD: tên hiện trên thẻ, email nhận mail Ma Lôm Côm (nhắc việc, giao việc, thảo luận). Chỉ key Chủ hệ thống thấy email.</p>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tên trên Bảng việc</th><th>Email nhận mail</th><th>Key đang gắn</th><th>Thao tác</th></tr></thead><tbody id="memRows"></tbody></table></div>
+      <div class="inline-form" style="margin-top:10px">
+        <div class="f"><label>Thêm người: tên</label><input id="mName" placeholder="VD: Linh"></div>
+        <div class="f"><label>Email SHS</label><input id="mEmail" placeholder="ten@shs.com.vn"></div>
+        <button class="ui-btn" id="mAdd">Thêm vào Bảng việc</button>
+      </div>
     </div>
   </section>
 

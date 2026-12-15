@@ -903,16 +903,84 @@
   /* ===================================================================
    * KEY TRUY CẬP (chỉ Chủ hệ thống)
    * =================================================================== */
-  var keysCache = [];
+  var keysCache = [], membersCache = [];
 
   function initKeys() {
     $('kMode').onchange = function () { $('kCustomWrap').style.display = $('kMode').value === 'custom' ? '' : 'none'; };
+    $('kMember').onchange = function () { if (!$('kName').value.trim()) $('kName').value = $('kMember').value; };
+    $('kAutoMap').onclick = autoMap;
+    $('mAdd').onclick = addMember;
     $('kCreate').onclick = createKey;
     $('logReload').onclick = loadLog;
   }
 
   async function loadKeys() {
-    try { var r = await S.api('keys.list'); keysCache = r.keys; renderKeys(); } catch (e) { S.toast(e.message, 'err'); }
+    try { var r = await S.api('keys.list'); takeKeys(r); } catch (e) { S.toast(e.message, 'err'); }
+  }
+  function takeKeys(r) {
+    keysCache = r.keys;
+    if (r.members) membersCache = r.members;
+    renderKeys(); renderMembers();
+  }
+  function memberOptions(sel) {
+    return '<option value="">Không gắn</option>' + membersCache.map(function (m) {
+      return '<option' + (m.name === sel ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+    }).join('');
+  }
+  function memberCell(k) {
+    if (!k.member) return k.owner || k.role === 'guest' ? '<span class="hint">—</span>' : '<span class="pill off">Chưa gắn</span>';
+    var m = membersCache.filter(function (x) { return x.name === k.member; })[0];
+    var mail = m && m.email ? '<br><span class="hint">' + esc(m.email) + '</span>' : (k.memberMissing ? '<br><span class="pill off">Không còn trong Bảng việc</span>' : '<br><span class="pill off">Chưa có email</span>');
+    return '<b>' + esc(k.member) + '</b>' + (k.memberAuto ? ' <span class="hint">(tự khớp)</span>' : '') + mail;
+  }
+  function renderMembers() {
+    var sel = $('kMember'), cur = sel.value;
+    sel.innerHTML = '<option value="">Không gắn (Khách, Ban TGĐ…)</option>' + membersCache.map(function (m) {
+      return '<option' + (m.name === cur ? ' selected' : '') + '>' + esc(m.name) + '</option>';
+    }).join('');
+    $('memRows').innerHTML = membersCache.map(function (m) {
+      var ks = keysCache.filter(function (k) { return k.member === m.name; }).map(function (k) {
+        return esc(k.name) + (k.memberAuto ? ' <span class="hint">(tự khớp)</span>' : '');
+      });
+      return '<tr data-n="' + esc(m.name) + '"><td><b>' + esc(m.name) + '</b></td><td>' + (m.email ? esc(m.email) : '<span class="pill off">Chưa có email</span>') +
+        '</td><td>' + (ks.join(', ') || '<span class="pill off">Chưa có key</span>') + '</td><td><div class="acts-cell"><button data-a="mail">Sửa email</button>' +
+        (ks.length ? '' : '<button data-a="key">Tạo key</button>') + '</div></td></tr>';
+    }).join('') || '<tr><td colspan="4" class="hint">Không đọc được danh sách Bảng việc.</td></tr>';
+    $('memRows').querySelectorAll('button[data-a]').forEach(function (b) {
+      b.onclick = function () { memberAction(b.closest('tr').dataset.n, b.dataset.a); };
+    });
+  }
+  async function memberAction(name, a) {
+    var m = membersCache.filter(function (x) { return x.name === name; })[0];
+    if (!m) return;
+    if (a === 'key') {
+      $('kMember').value = name; $('kName').value = name;
+      $('kName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      S.toast('Chọn loại key rồi bấm Tạo key.', 'ok');
+      return;
+    }
+    var email = await S.modal({ title: 'Email nhận mail: ' + name, html: '<input id="me" value="' + esc(m.email || '') + '" placeholder="ten@shs.com.vn">',
+      buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu', cls: 'primary', collect: function (bg) { return { v: bg.querySelector('#me').value.trim() }; } }] });
+    if (!email) return;
+    try { takeKeys(await S.api('members.save', { name: name, email: email.v })); S.toast('Đã lưu email cho ' + name + '.', 'ok'); }
+    catch (e) { S.toast(e.message, 'err'); }
+  }
+  async function addMember() {
+    var name = $('mName').value.trim(), email = $('mEmail').value.trim();
+    if (!name) { S.toast('Vui lòng nhập tên.', 'err'); return; }
+    if (membersCache.some(function (m) { return m.name === name; })) { S.toast(name + ' đã có trong Bảng việc. Bấm Sửa email ở dòng đó.', 'err'); return; }
+    try {
+      takeKeys(await S.api('members.save', { name: name, email: email, isNew: true }));
+      $('mName').value = ''; $('mEmail').value = '';
+      S.toast('Đã thêm ' + name + ' vào Bảng việc.', 'ok');
+    } catch (e) { S.toast(e.message, 'err'); }
+  }
+  async function autoMap() {
+    try {
+      var r = await S.api('keys.automap');
+      takeKeys(r);
+      S.toast(r.mapped && r.mapped.length ? 'Đã gắn ' + r.mapped.length + ' key: ' + r.mapped.join('; ') : 'Không còn key nào cần gắn theo gợi ý.', 'ok');
+    } catch (e) { S.toast(e.message, 'err'); }
   }
 
   /* Phân quyền theo phần: nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW, Bảng việc;
@@ -940,6 +1008,8 @@
       return '<label class="perm-row"><input type="checkbox" data-p="' + p + '"' + (has(p) ? ' checked' : '') + '> ' + esc(label) + '</label>';
     };
     return '<div class="perm-form">' +
+      '<label class="perm-lbl">Người trên Bảng việc</label><select id="pMember">' + memberOptions(k.memberAuto ? '' : k.member) + '</select>' +
+      (k.memberAuto ? '<p class="hint">Đang tự khớp theo tên với <b>' + esc(k.member) + '</b>. Chọn để chốt.</p>' : '') +
       '<label class="perm-lbl">Loại key</label><select id="pRole">' +
       '<option value="viewer"' + (k.role === 'viewer' ? ' selected' : '') + '>Viewer (nhân sự)</option>' +
       '<option value="admin"' + (k.role === 'admin' ? ' selected' : '') + '>Admin (nhân sự, quản trị)</option>' +
@@ -955,7 +1025,7 @@
       cb('listening', 'Trạm lắng nghe') + cb('product', 'Product marketing') + '</div></div>';
   }
   function permsCollect(bg) {
-    var role = bg.querySelector('#pRole').value, perms = [];
+    var role = bg.querySelector('#pRole').value, perms = [], member = bg.querySelector('#pMember').value;
     if (role === 'guest') {
       bg.querySelectorAll('#pGuest input[data-p]').forEach(function (i) { if (i.checked) perms.push(i.dataset.p); });
     } else {
@@ -964,11 +1034,11 @@
       if (pr === 'view') perms.push('product');
       if (pr === 'edit') perms.push('product', 'product.edit');
     }
-    return { role: role, perms: perms };
+    return { role: role, perms: perms, member: member };
   }
   async function permsModal(k) {
     var v = await S.modal({
-      title: 'Phân quyền: ' + k.name, html: permsForm(k),
+      title: 'Phân quyền và người dùng: ' + k.name, html: permsForm(k),
       onOpen: function (bg) {
         var sync = function () {
           var g = bg.querySelector('#pRole').value === 'guest';
@@ -981,8 +1051,10 @@
     });
     if (!v) return;
     try {
-      var r = await S.api('keys.update', { id: k.id, role: v.role, perms: v.perms });
-      keysCache = r.keys; renderKeys(); S.toast('Đã lưu phân quyền cho ' + k.name + '. Người dùng thấy thay đổi khi mở lại trang.', 'ok');
+      var upd = { id: k.id, role: v.role, perms: v.perms };
+      if (!(k.memberAuto && !v.member)) upd.member = v.member;
+      var r = await S.api('keys.update', upd);
+      takeKeys(r); S.toast('Đã lưu phân quyền cho ' + k.name + '. Người dùng thấy thay đổi khi mở lại trang.', 'ok');
     } catch (e) { S.toast(e.message, 'err'); }
   }
 
@@ -991,12 +1063,13 @@
       var role = rolePill(k);
       var st = k.active ? '<span class="pill on">Đang dùng</span>' : '<span class="pill off">Đã khóa</span>';
       var acts = '<button data-a="rename">Đổi tên</button><button data-a="reset">Đặt lại key</button>';
+      if (k.owner) acts += '<button data-a="mem">Gắn người</button>';
       if (!k.owner) {
         acts += '<button data-a="perm">Phân quyền</button>';
         acts += k.active ? '<button data-a="lock" class="danger">Khóa</button>' : '<button data-a="unlock">Mở khóa</button>';
         acts += '<button data-a="del" class="danger">Xóa</button>';
       }
-      return '<tr data-id="' + esc(k.id) + '"><td><b>' + esc(k.name) + '</b></td><td>' + role + '</td><td>' + permSummary(k) + '</td><td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.createdAt)) +
+      return '<tr data-id="' + esc(k.id) + '"><td><b>' + esc(k.name) + '</b></td><td>' + memberCell(k) + '</td><td>' + role + '</td><td>' + permSummary(k) + '</td><td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.createdAt)) +
         '</td><td>' + esc(S.fmtDateTimeVN(k.lastUsed) || '—') + '</td><td>' + esc(k.note || '') + '</td><td><div class="acts-cell">' + acts + '</div></td></tr>';
     }).join('');
     $('keyRows').querySelectorAll('button[data-a]').forEach(function (b) {
@@ -1019,12 +1092,12 @@
   async function createKey() {
     var name = $('kName').value.trim();
     if (!name) { S.toast('Vui lòng đặt tên cho key.', 'err'); return; }
-    var payload = { name: name, role: $('kRole').value, note: $('kNote').value.trim() };
+    var payload = { name: name, role: $('kRole').value, note: $('kNote').value.trim(), member: $('kMember').value };
     if ($('kMode').value === 'custom') payload.key = $('kCustom').value.trim();
     try {
       var r = await S.api('keys.create', payload);
-      keysCache = r.keys; renderKeys();
-      $('kName').value = ''; $('kCustom').value = ''; $('kNote').value = '';
+      takeKeys(r);
+      $('kMember').value = ''; $('kName').value = ''; $('kCustom').value = ''; $('kNote').value = '';
       await revealKey(name, r.key);
       var nk = keysCache.filter(function (x) { return x.name === name; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })[0];
       if (nk && !nk.owner) await permsModal(nk);
@@ -1051,9 +1124,14 @@
           } }] });
         if (!mode) return;
         r = await S.api('keys.update', { id: id, resetKey: mode });
-        keysCache = r.keys; renderKeys();
+        takeKeys(r);
         await revealKey(k.name, r.key);
         return;
+      } else if (a === 'mem') {
+        var mv = await S.modal({ title: 'Gắn key "' + k.name + '" với', html: '<select id="mm">' + memberOptions(k.memberAuto ? '' : k.member) + '</select>',
+          buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu', cls: 'primary', collect: function (bg) { return { v: bg.querySelector('#mm').value }; } }] });
+        if (!mv) return;
+        r = await S.api('keys.update', { id: id, member: mv.v });
       } else if (a === 'perm') {
         await permsModal(k);
         return;
@@ -1064,7 +1142,7 @@
         if (!(await S.confirm('Xóa key', 'Xóa hẳn key "<b>' + esc(k.name) + '</b>"? Thao tác không hoàn tác được.', 'Xóa', true))) return;
         r = await S.api('keys.delete', { id: id });
       }
-      if (r) { keysCache = r.keys; renderKeys(); S.toast('Đã cập nhật.', 'ok'); }
+      if (r) { takeKeys(r); S.toast('Đã cập nhật.', 'ok'); }
     } catch (e) { S.toast(e.message, 'err'); }
   }
 

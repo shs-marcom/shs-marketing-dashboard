@@ -15,7 +15,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.8.1';
+var API_VERSION = '1.9.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -60,7 +60,7 @@ var CONV_COLS = [
 var KEY_COLS = [
   ['id', 'ID'], ['name', 'Tên'], ['role', 'Loại'], ['owner', 'Chủ hệ thống'], ['salt', 'Salt'], ['hash', 'Hash'],
   ['active', 'Trạng thái'], ['createdAt', 'Tạo lúc'], ['createdBy', 'Tạo bởi'], ['lastUsed', 'Dùng lần cuối'], ['note', 'Ghi chú'],
-  ['perms', 'Quyền']
+  ['perms', 'Quyền'], ['member', 'Thành viên']
 ];
 
 /* Phân quyền theo phần (anh Hiệp chốt 15/12/2026).
@@ -134,10 +134,12 @@ function route_(b) {
     case 'pending.sync': requirePerm_(s, 'product.edit'); return pendingSync_(s);
     case 'pending.approve': requirePerm_(s, 'product.edit'); return pendingApprove_(s, b);
     case 'pending.reject': requirePerm_(s, 'product.edit'); return pendingReject_(s, b);
-    case 'keys.list': requireOwner_(s); return { ok: true, keys: listKeys_() };
+    case 'keys.list': requireOwner_(s); return keysResp_();
     case 'keys.create': requireOwner_(s); return createKey_(s, b);
     case 'keys.update': requireOwner_(s); return updateKey_(s, b);
     case 'keys.delete': requireOwner_(s); return deleteKey_(s, b);
+    case 'keys.automap': requireOwner_(s); return autoMapKeys_(s);
+    case 'members.save': requireOwner_(s); return saveMember_(s, b);
     case 'log.list': requireOwner_(s); return { ok: true, log: listLog_(b.limit) };
     default: throw apiError_('Hành động không được hỗ trợ: ' + action, 'bad_action');
   }
@@ -269,14 +271,79 @@ function generateKey_() {
   return 'SHS-' + out.substr(0, 4) + '-' + out.substr(4, 4) + '-' + out.substr(8, 4) + '-' + out.substr(12, 4);
 }
 
+/* Gắn key với người trên Bảng việc (tab MEMBERS của Sheet MARCOM BOARD, nơi giữ email nhận mail).
+ * Cột "Thành viên" trống thì vẫn khớp tự động theo tên key như trước. Chỉ key Chủ hệ thống thấy email. */
+function membersSafe_() { try { return kbMembers_().filter(function (m) { return !m.system; }); } catch (e) { return []; } }
+function memberOfKey_(k, members) {
+  var set = String(k.member || '').trim();
+  if (set) { var hit = members.filter(function (m) { return m.name === set; })[0]; return { name: set, auto: false, missing: !hit }; }
+  var guess = kbMe_(k, members);
+  return guess ? { name: guess, auto: true } : null;
+}
 function listKeys_() {
+  var members = membersSafe_();
   return readTable_(sheet_(SHEETS.keys, KEY_COLS), KEY_COLS).map(function (k) {
+    var mb = k.role === 'guest' && !String(k.member || '').trim() ? null : memberOfKey_(k, members);
     return {
       id: k.id, name: k.name, role: k.role, owner: isOwner_(k), active: isActive_(k),
       perms: permsOf_(k), permsSet: String(k.perms || '').trim() !== '',
-      createdAt: k.createdAt, createdBy: k.createdBy, lastUsed: k.lastUsed, note: k.note
+      createdAt: k.createdAt, createdBy: k.createdBy, lastUsed: k.lastUsed, note: k.note,
+      member: mb ? mb.name : '', memberAuto: !!(mb && mb.auto), memberMissing: !!(mb && mb.missing)
     };
   });
+}
+function listMembers_(keys) {
+  return membersSafe_().map(function (m) {
+    var ks = keys.filter(function (k) { return k.member === m.name; }).map(function (k) { return k.name; });
+    return { name: m.name, email: m.notify, login: m.login, keys: ks };
+  });
+}
+function keysResp_(extra) {
+  var keys = listKeys_(), r = { ok: true, keys: keys, members: listMembers_(keys) };
+  for (var x in (extra || {})) r[x] = extra[x];
+  return r;
+}
+function checkMember_(name) {
+  name = String(name || '').trim();
+  if (!name) return '';
+  if (!membersSafe_().some(function (m) { return m.name === name; })) throw apiError_('Không thấy "' + name + '" trong danh sách Bảng việc.', 'validation');
+  return name;
+}
+/** Lưu luôn các key đang khớp tự động theo tên (chỉ key chưa gắn). */
+function autoMapKeys_(s) {
+  var lock = lock_();
+  try {
+    var members = membersSafe_(), sh = sheet_(SHEETS.keys, KEY_COLS), keys = readTable_(sh, KEY_COLS), done = [];
+    keys.forEach(function (k) {
+      if (String(k.member || '').trim() || k.role === 'guest') return;
+      var g = kbMe_(k, members);
+      if (g) { k.member = g; done.push(k.name + ' → ' + g); forgetKeyRow_(k.id); }
+    });
+    if (done.length) { writeTable_(sh, KEY_COLS, keys); log_(s.name, 'Gắn key với Bảng việc', done.join('; ')); }
+    return keysResp_({ mapped: done });
+  } finally { lock.releaseLock(); }
+}
+/** Thêm người hoặc sửa email nhận mail trong tab MEMBERS (cột C). */
+function saveMember_(s, b) {
+  var name = String(b.name || '').trim(), email = String(b.email || '').trim();
+  if (!name) throw apiError_('Vui lòng nhập tên.', 'validation');
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw apiError_('Email chưa đúng.', 'validation');
+  var lock = lock_();
+  try {
+    var sh = kbSheet_(KB.MEMBERS), last = sh.getLastRow();
+    var names = last > 1 ? sh.getRange(2, 1, last - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }) : [];
+    var i = names.indexOf(name);
+    if (i >= 0) {
+      sh.getRange(i + 2, 3).setValue(email);
+      log_(s.name, 'Sửa email thành viên', name);
+    } else {
+      if (b.isNew !== true) throw apiError_('Không thấy "' + name + '" trong danh sách Bảng việc.', 'not_found');
+      sh.appendRow([name, email, email, '', '']);
+      log_(s.name, 'Thêm thành viên Bảng việc', name);
+    }
+    SpreadsheetApp.flush();
+    return keysResp_();
+  } finally { lock.releaseLock(); }
 }
 
 function validateCustomKey_(key) {
@@ -307,12 +374,12 @@ function createKey_(s, b) {
     var row = {
       id: 'K' + Utilities.getUuid().substr(0, 8), name: name, role: role, owner: 'FALSE', salt: salt,
       hash: hashKey_(salt, plain), active: 'Đang dùng', createdAt: nowIso_(), createdBy: s.name, lastUsed: '',
-      note: String(b.note || ''), perms: permsStore_(role, b.perms)
+      note: String(b.note || ''), perms: permsStore_(role, b.perms), member: checkMember_(b.member)
     };
     keys.push(row);
     writeTable_(sh, KEY_COLS, keys);
     log_(s.name, 'Tạo key', name + ' (' + roleName_(role) + ')');
-    return { ok: true, key: plain, keys: listKeys_() };
+    return keysResp_({ key: plain });
   } finally { lock.releaseLock(); }
 }
 
@@ -349,6 +416,10 @@ function updateKey_(s, b) {
       if (na !== k.active) { changes.push(b.active ? 'mở khóa' : 'khóa'); k.active = na; }
     }
     if (b.note !== undefined) k.note = String(b.note);
+    if (b.member !== undefined) {
+      var nm = checkMember_(b.member);
+      if (nm !== String(k.member || '')) { changes.push(nm ? 'gắn với ' + nm + ' (Bảng việc)' : 'bỏ gắn Bảng việc'); k.member = nm; }
+    }
     var plain = null;
     if (b.resetKey) {
       plain = (typeof b.resetKey === 'string') ? validateCustomKey_(b.resetKey) : generateKey_();
@@ -359,9 +430,7 @@ function updateKey_(s, b) {
     }
     writeTable_(sh, KEY_COLS, keys);
     if (changes.length) log_(s.name, 'Sửa key', k.name + ': ' + changes.join(', '));
-    var res = { ok: true, keys: listKeys_() };
-    if (plain) res.key = plain;
-    return res;
+    return keysResp_(plain ? { key: plain } : null);
   } finally { lock.releaseLock(); }
 }
 
@@ -381,7 +450,7 @@ function deleteKey_(s, b) {
     if (!removed) throw apiError_('Không tìm thấy key.', 'not_found');
     writeTable_(sh, KEY_COLS, keep);
     log_(s.name, 'Xóa key', removed.name);
-    return { ok: true, keys: listKeys_() };
+    return keysResp_();
   } finally { lock.releaseLock(); }
 }
 

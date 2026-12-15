@@ -86,8 +86,11 @@ function kbWhoResolver_(members) {
   };
 }
 
-/** Người đang dùng key → tên thành viên (khớp từng chữ trong tên key). */
+/** Người đang dùng key → tên thành viên (theo cột Thành viên của key, nếu trống thì khớp từng chữ trong tên key). */
 function kbMe_(s, members) {
+  // key đã được Chủ hệ thống gắn với một người trong MEMBERS (cms → Key truy cập) thì dùng đúng người đó
+  var set = String(s.member || '').trim();
+  if (set && members.some(function (m) { return m.name === set; })) return set;
   var whole = kbNorm_(s.name), toks = whole.split(' ');
   var hit = members.filter(function (m) { return !m.system && kbNorm_(m.name) === whole; })[0] ||
     members.filter(function (m) { return !m.system && toks.indexOf(kbNorm_(m.name)) >= 0; })[0];
