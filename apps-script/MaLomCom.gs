@@ -405,14 +405,20 @@ function mlcSetMode_(s, b) {
   return { ok: true, mode: mode };
 }
 
-function mlcHasTrigger_() {
-  try { return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mlcHangNgay'; }); } catch (e) { return false; }
+function mlcHasTrigger_() { // nhớ 10 phút để Bảng việc tải nhanh; bật hoặc tắt lịch thì xóa nhớ
+  var c = CacheService.getScriptCache(), v = c.get('mlc_trig');
+  if (v !== null) return v === '1';
+  var on = false;
+  try { on = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'mlcHangNgay'; }); } catch (e) { return false; }
+  c.put('mlc_trig', on ? '1' : '0', 600);
+  return on;
 }
 
 function mlcInstall_(s, b) {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'mlcHangNgay') ScriptApp.deleteTrigger(t); });
   var on = b.on !== false;
   if (on) ScriptApp.newTrigger('mlcHangNgay').timeBased().everyDays(1).atHour(MLC.HOUR).nearMinute(MLC.MINUTE).inTimezone(TZ).create();
+  CacheService.getScriptCache().remove('mlc_trig');
   log_(s.name, 'Ma Lôm Côm lịch hằng ngày', on ? 'Bật 8h30 thứ Hai đến thứ Sáu' : 'Tắt');
   return { ok: true, trigger: on };
 }

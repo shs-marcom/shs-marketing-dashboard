@@ -275,6 +275,33 @@
   .mlcbox p{margin:0 0 10px;font-size:13px}
   .mlcbox .row{display:flex;flex-wrap:wrap;gap:8px}
   .mlcbox .btn{padding:7px 12px}
+
+  /* Ma Lôm Côm: trợ lý góc dưới phải, chỉ nói với người đang mở board */
+  #mla{position:fixed;right:18px;bottom:16px;z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+  #mla[hidden]{display:none}
+  #mlaBtn{width:74px;height:74px;border:none;background:none;cursor:pointer;padding:0;position:relative}
+  #mlaBtn svg{width:74px;height:74px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
+  #mlaBtn .dot{position:absolute;top:6px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#F5820A;color:#fff;
+    font-size:11px;font-weight:700;line-height:18px;padding:0 4px}
+  #mlaBox{width:330px;max-width:calc(100vw - 36px);max-height:64vh;overflow:auto;background:#fff;border:2px solid #3fcf6a;
+    border-radius:14px 14px 4px 14px;box-shadow:0 10px 30px rgba(10,45,92,.22);font-size:13px}
+  #mlaBox[hidden]{display:none}
+  .mla-h{display:flex;align-items:center;gap:8px;padding:9px 10px 7px 12px;background:#effcf2;border-bottom:1px solid #c9f7d6;
+    position:sticky;top:0}
+  .mla-h b{flex:1;color:#145c2b}
+  .mla-h select{font-size:12px;padding:2px 4px;border:1px solid #c9f7d6;border-radius:4px}
+  .mla-x{border:none;background:none;font-size:18px;line-height:1;cursor:pointer;color:#145c2b;padding:0 2px}
+  .mla-b{padding:10px 12px 12px}
+  .mla-say{background:#f3f6fa;border-radius:12px 12px 12px 3px;padding:8px 10px;margin:0 0 8px}
+  .mla-t{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:#0A2D5C;margin:10px 0 4px}
+  .mla-l{margin:0;padding:0;list-style:none}
+  .mla-l li{padding:5px 0;border-top:1px dashed #e3e8ef}
+  .mla-l li:first-child{border-top:none}
+  .mla-l a{color:#0A2D5C;font-weight:600;cursor:pointer;text-decoration:none}
+  .mla-l a:hover{text-decoration:underline}
+  .mla-why{color:#B03040}
+  .mla-ok{color:#15803D}
+  @media print{#mla{display:none}}
 </style>
 </head>
 <body>
@@ -400,8 +427,18 @@
 <div id="toast"></div>
 
 
+<div id="mla" hidden>
+  <div id="mlaBox" hidden role="dialog" aria-label="Ma Lôm Côm">
+    <div class="mla-h"><b>Ma Lôm Côm</b><select id="mlaWho" hidden onchange="mlaShow(this.value)"></select>
+      <button class="mla-x" onclick="mlaClose()" title="Đóng">×</button></div>
+    <div class="mla-b" id="mlaBody"></div>
+  </div>
+  <button id="mlaBtn" onclick="mlaToggle()" title="Ma Lôm Côm"></button>
+</div>
+
 <script src="assets/config.js"></script>
 <script src="assets/common.js"></script>
+<script src="assets/malomcom.js"></script>
 <script>
 var DATA={cards:[],members:[],swimlanes:[],statuses:[],priorities:[],flags:[]};
 var dragId=null;
@@ -427,19 +464,27 @@ function api(action,payload){
 function fromApi(d){
   return {
     cards: d.cards.map(function(c){ return {id:c.id, swimlane:c.lane, status:c.status, task:c.task, pic:c.pic,
-      subtask:c.sub, deadline:c.dl, note:c.note, priority:c.prio, flag:c.flag, order:c.order, cmt:c.cmt||0}; }),
+      subtask:c.sub, deadline:c.dl, note:c.note, priority:c.prio, flag:c.flag, order:c.order, cmt:c.cmt||0, mlc:c.mlc||null}; }),
     members: d.members.map(function(m){ return {name:m.name}; }),
     swimlanes: d.lanes, statuses: d.statuses, priorities: d.priorities, flags: d.flags,
-    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, canEdit: d.canEdit!==false, archivedCount: d.archivedCount||0, mlc: d.mlc||{}
+    isAdmin: !!d.isAdmin, isOwner: !!d.isOwner, canEdit: d.canEdit!==false, archivedCount: d.archivedCount||0, mlc: d.mlc||{},
+    me: d.me||'', people: d.people||[]
   };
 }
 function toApi(c){
   return {id:c.id||'', lane:c.swimlane, status:c.status, task:c.task, pic:c.pic, sub:c.subtask||'',
           dl:c.deadline||'', note:c.note||'', prio:c.priority||'', flag:c.flag||''};
 }
+/* Mở trang là hiện ngay bản board lần trước (lưu trong trình duyệt), rồi cập nhật bản mới ở nền. */
+var KB_LOCAL='shs_kanban_v1';
+var KB_FIRST=true;
 function load(quiet){
+  if(KB_FIRST){ KB_FIRST=false; try{ var c=JSON.parse(localStorage.getItem(KB_LOCAL)||'null'); if(c&&c.cards){ render(fromApi(c)); quiet=true; } }catch(e){} }
   if(!quiet) busy(true);
-  return api('kanban.board').then(function(d){ render(fromApi(d)); }).catch(function(){});
+  return api('kanban.board').then(function(d){
+    try{ localStorage.setItem(KB_LOCAL, JSON.stringify(d)); }catch(e){}
+    render(fromApi(d));
+  }).catch(function(){});
 }
 function render(d){
   busy(false); DATA=d;
@@ -460,6 +505,7 @@ function render(d){
   $('mlcBtn').hidden = !d.isAdmin;
   $('addBtn').hidden = !d.canEdit;
   document.body.classList.toggle('ro', !d.canEdit);
+  mlcAsst(d);
 }
 function buildCoPics(sel){
   var chon = sel || coPics();
@@ -1129,6 +1175,74 @@ SHS.requireLogin({ title:'Marcom Board', lead:'Nhập key truy cập do TT.Marco
   load();
 });
 
+
+/* ===== Ma Lôm Côm: trợ lý góc dưới phải =====
+   Mỗi người mở board thấy nhận định, lưu ý, đề xuất của riêng mình (lấy từ chính quy tắc gửi mail).
+   Tự mở một lần mỗi ngày, có nút đóng. Admin chọn xem được của người khác. */
+var MLA={who:'',d:null};
+var MLA_RANK={'Hóa đá':100,'Cầm loa':90,'Kịch tính':80,'Soi':60,'Hờn':55,'Sốc':50,'Liếc':45,'Ngủ đông':30,'Sốt ruột':20};
+function mlcAsst(d){
+  var box=$('mla'); if(!box||!window.MLC) return;
+  MLA.d=d;
+  var names=(d.people||[]).map(function(p){return p.name;});
+  var who=MLA.who&&names.indexOf(MLA.who)>=0?MLA.who:(names.indexOf(d.me)>=0?d.me:'');
+  if(!who&&d.isAdmin&&names.length) who=names[0];
+  if(!who){ box.hidden=true; return; }
+  box.hidden=false;
+  var sel=$('mlaWho');
+  sel.hidden=!d.isAdmin;
+  if(d.isAdmin) sel.innerHTML=names.map(function(n){return '<option'+(n===who?' selected':'')+'>'+esc(n)+'</option>';}).join('');
+  mlaShow(who);
+  var key='shs_mla_day', tag=today()+'|'+(d.me||who);
+  try{ if(localStorage.getItem(key)!==tag){ localStorage.setItem(key,tag); $('mlaBox').hidden=false; } }catch(e){}
+}
+function mlaCards(name){
+  return (MLA.d.cards||[]).filter(function(c){ return c.status!=='Done' && picList(c.pic).indexOf(name)>=0; });
+}
+function mlaShow(name){
+  var d=MLA.d; MLA.who=name;
+  var p=(d.people||[]).filter(function(x){return x.name===name;})[0]||{name:name,open:0,late:0,done7:0,upd7:0,updPrev:0,away:null,mood:'Chào buổi sáng'};
+  var mine=mlaCards(name), flagged=mine.filter(function(c){return c.mlc;});
+  flagged.sort(function(a,b){return (MLA_RANK[b.mlc.mood]||0)-(MLA_RANK[a.mlc.mood]||0);});
+  var self=name===d.me, ban=self?'bạn':name;
+  var say=[];
+  if(p.done7>=3) say.push('7 ngày qua '+ban+' đóng '+p.done7+' việc. Tớ phải đội nón tiệc thôi!');
+  else if(p.done7>=1) say.push('7 ngày qua '+ban+' đẩy '+p.done7+' việc sang Done. Tớ thấy rồi nhé, giỏi!');
+  if(p.mood==='Thám tử') say.push(p.away==null?'Tớ chưa thấy '+ban+' ghé board lần nào. Có '+p.open+' việc đang chờ đó.':p.away+' ngày rồi tớ chưa thấy '+ban+' ghé board. Việc vẫn nằm đây chờ '+ban+'.');
+  else if(p.late>0) say.push(cap(ban)+' đang ôm '+p.open+' việc, trong đó '+p.late+' việc quá hạn.');
+  else if(p.open) say.push(cap(ban)+' đang có '+p.open+' việc mở'+(flagged.length?', vài việc tớ đang để mắt.':', chưa có gì cháy.'));
+  else say.push(cap(ban)+' không còn việc mở nào. Board sạch bong!');
+  if(p.upd7>p.updPrev&&p.updPrev>0) say.push('Tuần này cập nhật board '+p.upd7+' lần, nhiều hơn tuần trước ('+p.updPrev+'). Tiến bộ đấy!');
+  else if(p.upd7&&p.upd7<p.updPrev) say.push('Tuần này cập nhật '+p.upd7+' lần, ít hơn tuần trước ('+p.updPrev+').');
+  else if(!p.upd7&&p.open) say.push('Cả tuần chưa thấy dòng cập nhật nào.');
+  var tips=[], cnt=function(f){return flagged.filter(f).length;};
+  var nLate=cnt(function(c){return /quá hạn/.test(c.mlc.why);});
+  var nStone=cnt(function(c){return c.mlc.mood==='Hóa đá';});
+  var nIdle=cnt(function(c){return /chưa cập nhật|chưa ai chạm/.test(c.mlc.why);});
+  var nRev=cnt(function(c){return (c.mlc.base||c.mlc.mood)==='Liếc'||/Review/.test(c.mlc.why);});
+  var nBack=cnt(function(c){return /Backlog/.test(c.mlc.why);});
+  var nSoon=cnt(function(c){return c.mlc.mood==='Sốt ruột';});
+  if(nLate) tips.push('Đặt hạn mới hoặc ghi lý do trễ cho '+nLate+' việc quá hạn.');
+  if(nStone) tips.push(nStone+' việc đã hóa đá: làm tiếp, đổi người, hoặc '+(d.isOwner?'cho vào Lưu trữ.':'báo anh Hiệp cho vào Lưu trữ.'));
+  if(nIdle) tips.push('Ghi một dòng tiến độ cho '+nIdle+' việc lâu chưa cập nhật.');
+  if(nRev) tips.push('Nhắc người duyệt '+nRev+' việc đang chờ Review.');
+  if(nBack) tips.push('Dọn Backlog: cho hạn hoặc bỏ hẳn '+nBack+' việc ngủ đông.');
+  if(nSoon) tips.push('Ưu tiên '+nSoon+' việc sắp tới hạn.');
+  if(!tips.length) tips.push(p.open?'Giữ nhịp này, nhớ kéo thẻ sang Done khi xong.':'Nhận thêm việc mới hoặc nghỉ xả hơi chút.');
+  var mood=flagged.length&&p.done7===0&&p.mood!=='Thám tử'?flagged[0].mlc.mood:p.mood;
+  var h='<p class="mla-say">'+esc(say.join(' '))+'</p>';
+  if(flagged.length){
+    h+='<div class="mla-t">Lưu ý</div><ul class="mla-l">'+flagged.slice(0,6).map(function(c){
+      return '<li><a onclick="openCard(\''+esc(c.id)+'\')">'+esc(c.task)+'</a><br><span class="mla-why">'+esc(c.mlc.why)+'</span></li>';
+    }).join('')+(flagged.length>6?'<li>…và '+(flagged.length-6)+' việc nữa</li>':'')+'</ul>';
+  }
+  h+='<div class="mla-t">Đề xuất</div><ul class="mla-l">'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>';
+  $('mlaBody').innerHTML=h;
+  $('mlaBtn').innerHTML=MLC.draw(mood)+(flagged.length?'<span class="dot">'+flagged.length+'</span>':'');
+}
+function cap(t){return t.charAt(0).toUpperCase()+t.slice(1);}
+function mlaToggle(){ var b=$('mlaBox'); b.hidden=!b.hidden; }
+function mlaClose(){ $('mlaBox').hidden=true; }
 </script>
 </body>
 </html>
