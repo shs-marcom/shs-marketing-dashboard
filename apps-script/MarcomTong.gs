@@ -30,7 +30,7 @@ var MT = {
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v2',
+  CACHE_KEY: 'marcom_overview_v3',
   CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại',
@@ -59,21 +59,22 @@ function marcomOverview_(s, b) {
     mtCachePut_(out);
   }
   out.user = publicUser_(s);
-  return can_(s, 'listening') ? out : mtNoNeg_(out);
+  // Anh Hiệp 15/12: Overview ai xem cũng như nhau, không có tin tiêu cực; chi tiết xem ở Trạm lắng nghe.
+  return mtNoNeg_(out);
 }
 
-/* Người không được vào Trạm lắng nghe thì không thấy thông tin tin tiêu cực trong Overview
- * (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
+/* Overview không hiện thông tin tin tiêu cực với bất kỳ ai; ai có quyền vào Trạm lắng nghe
+ * thì xem chi tiết ở Trạm (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
  * câu nhắc tin tiêu cực trong nhận định. Số trung lập cũng bỏ để không suy ra được số tiêu cực. */
 var MT_NEG_RE = /ti[eê]u c[uự]c|kh[uủ]ng ho[aả]ng|tin x[aấ]u|ph[aả]n [dứđ]i[eệ]n|b[aấ]t l[oợ]i cho shs/i;
 function mtNoNeg_(out) {
   var o = JSON.parse(JSON.stringify(out));
   if (o.pr) {
-    var ci = o.pr.cols || [], iNeu = ci.indexOf('neu'), iNeg = ci.indexOf('neg');
-    (o.pr.days || []).forEach(function (r) { if (iNeu >= 0) r[iNeu] = null; if (iNeg >= 0) r[iNeg] = null; });
-    o.pr.items = (o.pr.items || []).filter(function (x) { return x.s !== 'Tiêu cực'; })
-      .map(function (x) { if (x.s !== 'Tích cực') x.s = ''; return x; });
-    o.pr.noNeg = true;
+    // Anh Hiệp 15/12: người không vào Trạm thấy Trung lập như bản đủ; phần còn lại hiện là "Chưa xác định".
+    var ci = o.pr.cols || [], iNeg = ci.indexOf('neg');
+    (o.pr.days || []).forEach(function (r) { if (iNeg >= 0) r[iNeg] = null; });
+    o.pr.items = (o.pr.items || []).filter(function (x) { return x.s !== 'Tiêu cực'; });
+    o.pr.noNeg = true; o.pr.neuShown = true;
   }
   if (o.insights) o.insights = mtInsNoNeg_(o.insights);
   return o;
@@ -97,7 +98,7 @@ function mtDropNeg_(t) {
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-function mtInsFor_(s) { return can_(s, 'listening') ? mtInsights_() : mtInsNoNeg_(mtInsights_()); }
+function mtInsFor_(s) { return mtInsNoNeg_(mtInsights_()); }
 
 function mtBuild_() {
   var out = { ok: true, at: nowIso_(), warnings: [] };
@@ -260,6 +261,9 @@ function mtPr_() {
     var d = toDateStr_(get('Thời gian đăng', i)) || toDateStr_(get('Phát hiện lúc', i));
     if (!d || d < minDay) continue;
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
+    // Anh Hiệp 15/12: Overview không có tin tiêu cực với mọi người, kể cả tổng số tin và danh sách.
+    // Chi tiết tin tiêu cực chỉ xem ở Trạm lắng nghe.
+    if (sent === 'Tiêu cực') continue;
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
     var title0 = str('Tiêu đề', i);
     if (tag === MT.PRIVATE_TAG || MT.FAMILY_RE.test(title0) || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
@@ -271,8 +275,7 @@ function mtPr_() {
     var a = agg[k] || (agg[k] = [d, gIdx[g], 0, 0, 0, 0, 0, 0, 0]);
     a[2]++;                                   // tổng
     if (sent === 'Tích cực') a[3]++;
-    else if (sent === 'Tiêu cực') a[5]++;
-    else a[4]++;                              // trung lập / chưa rõ
+    else a[4]++;                              // trung lập / chưa rõ (cột neg luôn 0)
     if (key) a[6]++;                          // nguồn trọng điểm
     if (focus) a[7]++;                        // tập trung vào SHS
     if (tag === 'Đối thủ') a[8]++;            // nhắc đối thủ
