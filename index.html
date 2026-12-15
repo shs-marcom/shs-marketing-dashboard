@@ -30,7 +30,7 @@ h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 8px;font-weight:80
 .lnk{display:inline-block;margin-top:10px;color:#ffb45c;font-weight:600;font-size:14px}
 .map{padding:0 16px}
 .map .scroll{border-radius:18px}
-svg.nest{display:block;width:100%;min-width:540px;max-width:760px;height:auto;margin:0 auto}
+svg.nest{display:block;width:100%;max-width:760px;height:auto;margin:0 auto}
 .mapgrid{display:grid;grid-template-columns:minmax(0,760px) minmax(0,1fr);gap:22px;align-items:start}
 .side{position:sticky;top:14px}
 .side .card{margin:0}
@@ -87,7 +87,25 @@ svg.nest{display:block;width:100%;min-width:540px;max-width:760px;height:auto;ma
 @keyframes sweep{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
 @keyframes bar{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
 @keyframes blink{50%{opacity:.35}}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.mover{display:none}}
+/* phi hành gia: 2 bộ đồ đổi luân phiên, đi giữa các khoang, ra ngoài tàu bằng đồ phi hành gia */
+.pp .of{transition:opacity .6s}
+.pp .su,.pp.suit .in{opacity:0}
+.pp.suit .su{opacity:1}
+.pp.out .ppi{animation:flt 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+.pp.l .tag{text-anchor:start}
+.pp.r .tag{text-anchor:end}
+@media (max-width:620px){
+ header{padding:16px 12px 6px}
+ .topnav{gap:6px;margin-bottom:12px}
+ .topnav img{height:26px}
+ .nbtn{font-size:12.5px;padding:6px 10px}
+ .sub{font-size:14.5px}
+ .stat{padding:6px 10px}.stat b{font-size:20px}.stat span{font-size:13px}
+ .map{padding:0 4px}
+ .lbl{font-size:19px}.chip{font-size:13.5px}.tag{font-size:13px}.tiny{font-size:12px}
+ section.list{padding:22px 12px 32px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.mover{display:none}.pp,.pp .of{transition:none!important}}
 .hint{color:var(--mute);font-size:14px;margin:8px 0 0}
 section.list{background:var(--hbg2);margin-top:22px;padding:28px 16px 40px;border-top:1px solid var(--hline)}
 h2{font-size:28px;line-height:1.1;margin:0 0 6px}
@@ -138,26 +156,14 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
     <symbol id="gear" viewBox="-20 -20 40 40"><path fill="#8fa6cf" d="M-3-19h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2z"/><circle r="6" fill="#0b1d40"/></symbol>
   </defs>
 
-  <g id="stars"></g>
-  <circle cx="700" cy="70" r="30" fill="url(#planet)"/>
-  <ellipse cx="700" cy="70" rx="48" ry="9" fill="none" stroke="#F7941D" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 700 70)"/>
-  <circle cx="60" cy="110" r="13" fill="#2b4a86"/>
-  <path d="M40 980 2 1130v120l38-30z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
-  <path d="M720 980 758 1130v120l-38-30z" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>
-  <g id="engines"></g>
-  <path d="M380 22C565 48 702 165 720 310V1200Q720 1262 658 1262H102Q40 1262 40 1200V310C58 165 195 48 380 22Z" fill="url(#hull)" stroke="#8fa6cf" stroke-width="3"/>
-  <ellipse cx="380" cy="70" rx="62" ry="16" fill="#4ea3ff" fill-opacity=".35" stroke="#8fd3ff" stroke-width="2"/>
-  <path d="M58 330V1190M702 330V1190" stroke="#F7941D" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-  <g fill="#8fa6cf" opacity=".5" id="rivets"></g>
-  <rect x="362" y="300" width="36" height="930" rx="18" fill="#0a1430"/>
-  <path d="M380 310V1220" stroke="#3a4f7d" stroke-width="2" stroke-dasharray="6 8"/>
-
+  <g id="bg"></g>
   <g id="tunnels"></g>
   <g id="chambers"></g>
   <g id="movers"></g>
+  <g id="crew" style="pointer-events:none"></g>
 </svg>
 </div>
-<p class="hint">Bấm vào một khoang để xem ai đang làm gì. Viền cam sáng là khoang đang có Ma hoặc hệ thống chạy tự động.</p>
+<p class="hint">Bấm vào một khoang để xem ai đang làm gì. Mỗi người ở một khoang, đi qua lại các khoang mình phụ trách, thỉnh thoảng mặc đồ phi hành gia ra ngoài tàu làm việc.</p>
 </div>
 <aside class="side" aria-live="polite"><p class="hint">Khoang đang chọn</p><div id="detail"></div></aside>
 </div></div>
@@ -174,7 +180,8 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
 <script src="assets/hub-data.js"></script>
 <script>
 {
-/* Bố cục 11 khoang cố định, tàu dọc. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js. */
+/* Bố cục 11 khoang cố định. Nội dung (tên, người, agent, tình trạng) ở assets/hub-data.js.
+ * Máy tính: tàu dọc 2 cột. Điện thoại (≤620px): tàu dọc 1 cột cho chữ và hình đủ to. */
 const LAYOUT = [
  {id:'chihuy', name:'Đài chỉ huy', x:380, y:228, rx:168, ry:74, prop:'window'},
  {id:'langnghe', name:'Trạm lắng nghe', x:205, y:400, rx:165, ry:80, prop:'dish', links:[['listening.html','Mở Trạm lắng nghe']]},
@@ -188,25 +195,42 @@ const LAYOUT = [
  {id:'sukien', name:'Sự kiện', x:205, y:1120, rx:165, ry:80, prop:'spot'},
  {id:'ngansach', name:'Kho ngân sách & Tờ trình', x:555, y:1120, rx:165, ry:80, prop:'vault'}
 ];
-/* Đường hầm giữa các khoang; số 1 ở cuối là đường đang có dữ liệu chạy. WALK: chỉ số đường các chú Ma bay qua lại. */
+/* Thứ tự khoang trên điện thoại (1 cột): đi theo dòng số liệu Trạm lắng nghe → Phòng máy → Dữ liệu. */
+const ORDER_M = ['chihuy','langnghe','phongmay','dulieu','phantich','noidung','studio','xuatban','noibo','sukien','ngansach'];
+/* Đường hầm giữa các khoang; số 1 ở cuối là đường đang có dữ liệu chạy. */
 const LINKS = [['chihuy','langnghe'],['chihuy','phantich'],['langnghe','phongmay',1],['phongmay','dulieu',1],['phantich','dulieu'],
  ['langnghe','phantich'],['phongmay','noidung'],['dulieu','studio'],['noidung','studio'],['noidung','xuatban'],['studio','noibo'],
  ['xuatban','noibo'],['xuatban','sukien'],['noibo','ngansach'],['sukien','ngansach']];
-const WALK = [3,2,9];
+const MOBILE = matchMedia('(max-width:620px)');
+const REDUCED = matchMedia('(prefers-reduced-motion:reduce)');
+function geo(){
+ if(!MOBILE.matches) return {m:0,W:760,H:1360,L:LAYOUT.map(o=>Object.assign({},o)),links:LINKS,walk:[3,2,9],spine:380,
+  hull:'M380 22C565 48 702 165 720 310V1200Q720 1262 658 1262H102Q40 1262 40 1200V310C58 165 195 48 380 22Z',
+  cock:[380,70,62],stripe:[58,702,330,1190],rivet:[48,712,350,1180],spineR:[300,930],eng:[220,380,540],engY:1252,
+  fins:['M40 980 2 1130v120l38-30z','M720 980 758 1130v120l-38-30z'],planet:[700,70],moon:[60,110],
+  out:k=>k.id==='chihuy'?[95,128]:(k.x<380?[18,k.y]:[742,k.y])};
+ const cx=235,L=ORDER_M.map((id,i)=>{const o=Object.assign({},LAYOUT.find(x=>x.id===id));o.x=cx;o.rx=i?183:170;o.y=i?380+(i-1)*170:212;return o;});
+ const links=ORDER_M.slice(1).map((id,i)=>{const a=ORDER_M[i],on=LINKS.find(l=>(l[0]===a&&l[1]===id)||(l[1]===a&&l[0]===id));return [a,id,on&&on[2]?1:0]});
+ return {m:1,W:470,H:2130,L,links,walk:[4,6,8],spine:cx,
+  hull:'M235 22C345 46 425 150 434 290V1985Q434 2030 389 2030H81Q36 2030 36 1985V290C45 150 125 46 235 22Z',
+  cock:[235,68,50],stripe:[50,420,300,1975],rivet:[43,427,320,1960],spineR:[290,1720],eng:[135,235,335],engY:2020,
+  fins:['M36 1700 2 1850v120l34-30z','M434 1700 468 1850v120l-34-30z'],planet:[418,62],moon:[46,112],
+  out:k=>k.id==='chihuy'?[48,118]:(ORDER_M.indexOf(k.id)%2?[17,k.y]:[453,k.y])};
+}
+let G = geo();
 const STATE_OF = t => { t=String(t||'').toLowerCase(); return /chạy/.test(t)?'run':/sẵn có|hệ thống/.test(t)?'sys':/đề xuất/.test(t)?'plan':'empty'; };
 const lines = v => String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const parts = l => l.split('|').map(x=>x.trim());
 const initials = n => n.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
+let ROWS = null;
 function buildK(rows){
  const by = Object.fromEntries((rows||[]).map(r=>[r.id,r]));
- return LAYOUT.map(L=>{const r=by[L.id];
+ return G.L.map(L=>{const r=by[L.id];
   if(!r) return Object.assign({},L,{st:'empty',stt:rows?'Chưa có dữ liệu':'Đang tải…',agent:[],people:[],sys:[],next:'',ants:[]});
   const agent=lines(r.agent).map(l=>{const p=parts(l);return [p[0],p[1]||'',/đề xuất|chưa/i.test(p[2]||'')?'g':'a']});
   const people=lines(r.people).map(l=>{const p=parts(l);const av=(p.find(x=>/^ảnh\s*:/i.test(x))||'').replace(/^ảnh\s*:\s*/i,'');return [p[0],p.slice(1).filter(x=>!/^ảnh\s*:/i.test(x)).join(' | '),av]});
-  let ants=[...agent.filter(a=>a[2]==='a').map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(()=>({t:'g'}))];
-  const room=Math.max(0,3-ants.length);
-  const ppl=people.map(p=>({t:p[2]?'p':'h',n:p[0],av:p[2]}));
-  if(ppl.length>room&&room>0){ants=ants.concat(ppl.slice(0,room-1),[{t:'h',n:'+'+(ppl.length-room+1)+' người'}]);}else ants=ants.concat(ppl.slice(0,room));
+  /* Ma đứng yên trong khoang của mình (tối đa 2: Ma đang chạy, rồi 1 Ma đề xuất). Người đi lại, xem phần Phi hành gia. */
+  const ants=[...agent.filter(a=>a[2]==='a').map(a=>({t:'a',n:a[0],b:initials(a[0])})),...agent.filter(a=>a[2]==='g').slice(0,1).map(()=>({t:'g'}))].slice(0,2);
   return Object.assign({},L,{name:r.name||L.name,st:STATE_OF(r.state),stt:r.label||r.state||'',agent,people,sys:lines(r.sys),next:r.next||'',ants});
  });
 }
@@ -215,17 +239,34 @@ const ST = {run:['run','#F7941D'],sys:['sys','#4ea3ff'],plan:['plan','#7d8fb8'],
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const by = Object.fromEntries(LAYOUT.map(k=>[k.id,k]));
+const byId = id => K.find(k=>k.id===id);
 
-/* sao */
-let s='';for(let i=0;i<150;i++){const x=(i*137.5)%760,y=(i*71.3)%1360,r=(i%5?1:1.8);s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff" opacity="${(.3+(i%7)/10).toFixed(2)}" ${i%9?'':'class="tw"'}/>`}
-$('stars').innerHTML=s;
-$('engines').innerHTML=[220,380,540].map(x=>`<path class="flameV" d="M${x-16} 1300Q${x} 1350 ${x+16} 1300Z" fill="#F7941D"/><path class="flameV" style="animation-delay:-.09s" d="M${x-9} 1300Q${x} 1326 ${x+9} 1300Z" fill="#ffd36b"/><rect x="${x-26}" y="1252" width="52" height="50" rx="10" fill="#33466f" stroke="#8fa6cf" stroke-width="2"/>`).join('');
-let rv='';for(let y=350;y<=1180;y+=46){rv+=`<circle cx="48" cy="${y}" r="2"/><circle cx="712" cy="${y}" r="2"/>`}$('rivets').innerHTML=rv;
-
-/* đường hầm */
-const tpath=(a,b)=>{const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(a.x===b.x?0:22);return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`};
-$('tunnels').innerHTML=LINKS.map(([f,t,on],i)=>{const d=tpath(by[f],by[t]);return `<path d="${d}" stroke="#0a1430" stroke-width="30" fill="none" stroke-linecap="round"/><path id="t${i}" d="${d}" stroke="${on?'#F7941D':'#3a4f7d'}" stroke-opacity="${on?.8:.6}" stroke-width="${on?3:2}" stroke-dasharray="${on?'2 10':'6 8'}" fill="none" stroke-linecap="round"/>`}).join('');
+/* ===== Thân tàu, sao, động cơ (vẽ lại khi đổi giữa máy tính và điện thoại) ===== */
+function drawShip(){
+ const svg=$('ship');svg.setAttribute('viewBox',`0 0 ${G.W} ${G.H}`);
+ let s='';const n=Math.round(150*G.H/1360);for(let i=0;i<n;i++){const x=(i*137.5)%G.W,y=(i*71.3)%G.H,r=(i%5?1:1.8);s+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r}" fill="#fff" opacity="${(.3+(i%7)/10).toFixed(2)}" ${i%9?'':'class="tw"'}/>`}
+ const [px,py]=G.planet,[mx,my]=G.moon,[cx,cy,cr]=G.cock,[s1,s2,sy1,sy2]=G.stripe,[r1,r2,ry1,ry2]=G.rivet,ey=G.engY;
+ let rv='';for(let y=ry1;y<=ry2;y+=46){rv+=`<circle cx="${r1}" cy="${y}" r="2"/><circle cx="${r2}" cy="${y}" r="2"/>`}
+ $('bg').innerHTML=`<g>${s}</g>
+  <circle cx="${px}" cy="${py}" r="30" fill="url(#planet)"/>
+  <ellipse cx="${px}" cy="${py}" rx="48" ry="9" fill="none" stroke="#F7941D" stroke-opacity=".7" stroke-width="3" transform="rotate(-18 ${px} ${py})"/>
+  <circle cx="${mx}" cy="${my}" r="13" fill="#2b4a86"/>
+  ${G.fins.map(d=>`<path d="${d}" fill="#c96a08" stroke="#8fa6cf" stroke-width="2"/>`).join('')}
+  ${G.eng.map(x=>`<path class="flameV" d="M${x-16} ${ey+48}Q${x} ${ey+98} ${x+16} ${ey+48}Z" fill="#F7941D"/><path class="flameV" style="animation-delay:-.09s" d="M${x-9} ${ey+48}Q${x} ${ey+74} ${x+9} ${ey+48}Z" fill="#ffd36b"/><rect x="${x-26}" y="${ey}" width="52" height="50" rx="10" fill="#33466f" stroke="#8fa6cf" stroke-width="2"/>`).join('')}
+  <path d="${G.hull}" fill="url(#hull)" stroke="#8fa6cf" stroke-width="3"/>
+  <ellipse cx="${cx}" cy="${cy}" rx="${cr}" ry="16" fill="#4ea3ff" fill-opacity=".35" stroke="#8fd3ff" stroke-width="2"/>
+  <path d="M${s1} ${sy1}V${sy2}M${s2} ${sy1}V${sy2}" stroke="#F7941D" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+  <g fill="#8fa6cf" opacity=".5">${rv}</g>
+  <rect x="${G.spine-18}" y="${G.spineR[0]}" width="36" height="${G.spineR[1]}" rx="18" fill="#0a1430"/>
+  <path d="M${G.spine} ${G.spineR[0]+10}V${G.spineR[0]+G.spineR[1]-10}" stroke="#3a4f7d" stroke-width="2" stroke-dasharray="6 8"/>`;
+ const tpath=(a,b)=>{const mx=(a.x+b.x)/2,my=(a.y+b.y)/2+(a.x===b.x?0:22);return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`};
+ const L=Object.fromEntries(G.L.map(k=>[k.id,k]));
+ $('tunnels').innerHTML=G.links.map(([f,t,on],i)=>{const d=tpath(L[f],L[t]);return `<path d="${d}" stroke="#0a1430" stroke-width="30" fill="none" stroke-linecap="round"/><path id="t${i}" d="${d}" stroke="${on?'#F7941D':'#3a4f7d'}" stroke-opacity="${on?.8:.6}" stroke-width="${on?3:2}" stroke-dasharray="${on?'2 10':'6 8'}" fill="none" stroke-linecap="round"/>`}).join('');
+ /* các chú Ma bay qua hành lang, mang gói số liệu */
+ const act=G.links.map((l,i)=>l[2]?i:-1).filter(i=>i>=0);
+ $('movers').innerHTML=act.map((i,j)=>[0,1,2].map(p=>`<circle class="mover" r="5" fill="#ffd36b"><animateMotion dur="3s" begin="${p+j*.5}s" repeatCount="indefinite"><mpath href="#t${i}"/></animateMotion></circle>`).join('')).join('')
+ +[[G.walk[0],'0s',11,['#7fd6ff','#c9efff','#3a8cc0']],[G.walk[1],'-4s',13,['#9be7b4','#d8f7e2','#3f9a62']],[G.walk[2],'-2s',15,['#ff9fc4','#ffd8e7','#c4507f']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');
+}
 
 /* đồ vật trong khoang */
 const props={
@@ -242,13 +283,12 @@ const props={
  vault:(x,y)=>`<g transform="translate(${x+70},${y+6})"><rect x="-22" y="-22" width="44" height="40" rx="6" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><circle r="10" fill="none" stroke="#F7941D" stroke-width="3"/><path d="M0-10v20M-10 0h20" stroke="#F7941D" stroke-width="2" class="spinr"/><rect x="26" y="-18" width="22" height="30" rx="2" fill="#e8eefc" transform="rotate(8 37 -3)"/><path d="M30-10h14M30-4h14M30 2h9" stroke="#8fa6cf" stroke-width="2" transform="rotate(8 37 -3)"/></g>`
 };
 
-
 /* ===== Nhân vật: các chú Ma (agent) và phi hành gia (người) ===== */
 const helmet=()=>`<circle cy="-17" r="20" fill="#cfe9ff" fill-opacity=".13" stroke="#eaf6ff" stroke-opacity=".75" stroke-width="2"/><path d="M-12-29a15 15 0 0 1 9-5" stroke="#fff" stroke-opacity=".85" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
 const legs=(c,dk,boot)=>`<g class="lB"><rect x="-14" y="17" width="6" height="12" rx="3" fill="${dk}"/><ellipse cx="-11" cy="30" rx="4.5" ry="2.6" fill="${boot}"/></g><g class="lA"><rect x="8" y="17" width="6" height="12" rx="3" fill="${dk}"/><ellipse cx="11" cy="30" rx="4.5" ry="2.6" fill="${boot}"/></g><g class="lA"><rect x="-8" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="-4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g><g class="lB"><rect x="1.5" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g>`;
-const arm=(side,c,mode)=>{const m=side<0?-1:1;
- if(mode==='wave'&&side>0)return `<g class="armW"><path d="M12 5Q20 2 22-8" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="22" cy="-10" r="3.8" fill="#fff"/></g>`;
- return `<g class="arm${side>0?' r':''}"><path d="M${12*m} 5Q${19*m} 9 ${19*m} 17" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="${19*m}" cy="18" r="3.6" fill="#fff"/></g>`};
+const arm=(side,c,mode,hand)=>{const m=side<0?-1:1,h=hand||'#fff';
+ if(mode==='wave'&&side>0)return `<g class="armW"><path d="M12 5Q20 2 22-8" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="22" cy="-10" r="3.8" fill="${h}"/></g>`;
+ return `<g class="arm${side>0?' r':''}"><path d="M${12*m} 5Q${19*m} 9 ${19*m} 17" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="${19*m}" cy="18" r="3.6" fill="${h}"/></g>`};
 /* thân ma: đầu tròn, gấu váy lượn sóng, không chân */
 const GBODY='M-17 16V-14A17 17 0 0 1 17-14V16q-1.4 7-2.8 7t-2.9-6q-1.4-5-2.8-5t-2.9 5q-1.5 7-2.9 7t-2.8-7q-1.5-5-2.9-5t-2.8 5q-1.5 6-2.9 6t-2.8-7z';
 function MA(o={}){const c=o.c||'#F7941D',lt=o.lt||'#ffc27a',dk=o.dk||'#c96a08',mode=o.mode||'';
@@ -270,56 +310,65 @@ function MA(o={}){const c=o.c||'#F7941D',lt=o.lt||'#ffc27a',dk=o.dk||'#c96a08',m
  </g></g>`}
 /* Ma đề xuất: chưa chạy */
 function GHOST(){return `<g class="flt"><path d="${GBODY}" fill="none" stroke="#9fb0d6" stroke-width="1.8" stroke-dasharray="4 3"/><text y="2" text-anchor="middle" font-size="16" font-weight="800" fill="#9fb0d6" font-family="system-ui,sans-serif">?</text></g>`}
-/* Hình vẽ riêng theo ảnh người thật, gọi bằng mã (cột Người: "| ảnh: A1") */
-const AVA={};
-AVA.A1=function(){const c='#eef2fa',dk='#c9d2e6',t='#0B2D5B';
- return `<g><rect x="-15" y="0" width="30" height="18" rx="8" fill="#9fb0d0"/>${legs(c,dk,t)}
- <ellipse cy="11" rx="14" ry="13" fill="${c}"/><path d="M-8 1Q0 27 8 1Z" fill="#2a3550"/><path d="M-5 1 0 10 5 1Z" fill="#fff"/>
- <path d="M-1.5 3h3l.9 11L0 17l-2.4-3z" fill="#9b1c2c"/><circle cx="-4" cy="15" r=".9" fill="#8fa0c4"/><circle cx="-3.4" cy="19" r=".9" fill="#8fa0c4"/>
+
+/* Hình vẽ riêng theo ảnh người thật, gọi bằng mã (cột Người: "| ảnh: A1").
+ * Mỗi người 2 bộ: đồ thường theo ảnh (trong tàu) và đồ phi hành gia (đổi luân phiên, bắt buộc khi ra ngoài tàu). */
+const SKIN='#f2c9a8';
+const face=(skin)=>`<circle cx="-15" cy="-15" r="3.4" fill="${skin}" filter="brightness(.95)"/><circle cx="15" cy="-15" r="3.4" fill="${skin}"/><circle cy="-16" r="14.5" fill="${skin}"/>`;
+const eyes=(c)=>`<ellipse cx="-5.5" cy="-17" rx="2.4" ry="2.8" fill="${c||'#2a1a12'}"/><ellipse cx="5.5" cy="-17" rx="2.4" ry="2.8" fill="${c||'#2a1a12'}"/><circle cx="-4.7" cy="-17.9" r=".9" fill="#fff"/><circle cx="6.3" cy="-17.9" r=".9" fill="#fff"/>`;
+const cheeks=`<circle cx="-10" cy="-10" r="2.2" fill="#ff9e8a" opacity=".45"/><circle cx="10" cy="-10" r="2.2" fill="#ff9e8a" opacity=".45"/>`;
+const grin=`<path d="M-6.5-9.5q6.5 6.5 13 0z" fill="#fff" stroke="#8a4632" stroke-width="1.3" stroke-linejoin="round"/>`;
+const smile=`<path d="M-4.5-9q4.5 3.6 9 0" stroke="#8a4632" stroke-width="1.5" fill="none" stroke-linecap="round"/>`;
+const brows=(c)=>`<path d="M-10-22.5q3.5-2 7-.4M3.5-23q3.5-1.6 7 .4" stroke="${c||'#1f1510'}" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+const HEADS={
+ /* Mr Hiệp: tóc đen vuốt lên, cười tươi; vest tối, sơ mi trắng, cà vạt đỏ */
+ A1:{wave:1,o:{jk:'#2a3550',tr:'#2a3550',sh:'#141414',inner:`<path d="M-6 0 0 13 6 0Z" fill="#fff"/><path d="M-1.4 2h2.8l.9 9.5L0 14.5l-2.3-3z" fill="#9b1c2c"/>`},
+  head:()=>face(SKIN)+`<path d="M-15-15C-17-30-6-38 4-36.5 13-35.5 18-28 16-17 14-23 10-26.5 4-27.5-2-25.5-8-27.5-12-24-14-22-15-19-15-15Z" fill="#1f1510"/><path d="M-6-33q8-4 16 1" stroke="#4a382c" stroke-width="1.4" fill="none" stroke-linecap="round"/>`+brows()+eyes()+grin+cheeks},
+ /* Mr An: tóc đen mái lệch, kính râm gọng trắng; áo khoác da bò nâu, sơ mi kẻ sọc tối, quần jeans */
+ A2:{o:{jk:'#b5762e',tr:'#2f4266',sh:'#2a2016',inner:`<path d="M-6 0 0 15 6 0Z" fill="#1d1d26"/><path d="M-3 1v10M0 1v13M3 1v10" stroke="#cfd6e6" stroke-width=".5" opacity=".7"/><circle cx="-9" cy="10" r=".9" fill="#6e4515"/><circle cx="9" cy="10" r=".9" fill="#6e4515"/>`},
+  head:()=>face(SKIN)+`<path d="M-15-14C-17-31-5-38 6-36 15-34.5 18-27 16-15 14-21 11-24 6-25-1-24.5-9-23-13-19Z" fill="#141010"/><path d="M-14-22Q-6-33 12-28 3-27-2-22-8-19-14-22Z" fill="#141010"/>`
+   +`<rect x="-12" y="-20.5" width="9.6" height="5.4" rx="1.8" fill="#16161c" stroke="#fff" stroke-width="1.7"/><rect x="2.4" y="-20.5" width="9.6" height="5.4" rx="1.8" fill="#16161c" stroke="#fff" stroke-width="1.7"/><path d="M-2.4-18.5h4.8" stroke="#fff" stroke-width="1.4"/>`
+   +`<path d="M-3-8.6q3 1.6 6 0" stroke="#8a4632" stroke-width="1.4" fill="none" stroke-linecap="round"/>`},
+ /* Mr Nam: mũ len xám chấm bi, tai thú bông màu kem rủ hai bên, cười hiền; áo polo SHS xanh than viền cam */
+ A3:{o:{jk:'#1c2a4f',tr:'#2a2f3d',sh:'#1b1b1b',inner:`<path d="M-7 0 0 5.5 7 0" stroke="#F7941D" stroke-width="1.4" fill="none"/><circle cy="8" r=".9" fill="#0f1a33"/><circle cy="11.5" r=".9" fill="#0f1a33"/><path d="M3.5 14.5l1.6-3.2h1.4l-1.6 3.2z" fill="#F7941D"/><text x="9.6" y="14.6" font-size="3.6" font-weight="800" fill="#fff" font-family="system-ui,sans-serif" text-anchor="middle">SHS</text>`},
+  head:()=>face(SKIN)+brows('#3a2a20')+eyes()+`<path d="M-5.5-9.6q5.5 4.6 11 0" stroke="#8a4632" stroke-width="1.5" fill="#fff" stroke-linecap="round"/>`+cheeks
+   +`<path d="M-16-18C-17.5-34-5-40.5 0-40.5S17.5-34 16-18Q0-22.5-16-18Z" fill="#5a6b73"/>`
+   +[-11,-5,1,7,-8,-2,4,10,-11,-5,1,7].map((x,i)=>`<circle cx="${x+(i>7?1.5:0)}" cy="${i<4?-34:i<8?-29:-24}" r="1.7" fill="#80929a"/>`).join('')
+   +`<path d="M-16.4-20Q0-25 16.4-20v4Q0-21-16.4-16Z" fill="#46565d"/>`
+   +`<circle cy="-41" r="4.6" fill="#80929a" stroke="#46565d" stroke-width=".8"/>`
+   +`<g fill="#efe3cc" stroke="#cdbb98" stroke-width=".9"><ellipse cx="-19.5" cy="-11" rx="4.6" ry="8.2" transform="rotate(12 -19.5 -11)"/><ellipse cx="19.5" cy="-11" rx="4.6" ry="8.2" transform="rotate(-12 19.5 -11)"/></g><ellipse cx="-19.3" cy="-10" rx="2" ry="5" fill="#d9c7a4" transform="rotate(12 -19.3 -10)"/><ellipse cx="19.3" cy="-10" rx="2" ry="5" fill="#d9c7a4" transform="rotate(-12 19.3 -10)"/>`},
+ /* Ms Nhi: tóc đen ngang vai, kính gọng tròn mảnh; áo sơ mi kẻ caro vàng nâu, áo phông đen, quần đen ống rộng, giày kem */
+ A4:{o:{jk:'#c9a46a',tr:'#17171c',sh:'#ece4d0',inner:`<path d="M-5.5 0 0 15 5.5 0Z" fill="#151515"/><path d="M-12 4h6M6 4h6M-13 10h6M7 10h6M-9 0v20M9 0v20" stroke="#8a6a3a" stroke-width=".8" opacity=".75"/>`},
+  back:()=>`<path d="M-16.5-15C-18-33-6-37.5 0-37.5S18-33 16.5-15L17.5 1Q12 3 9.5-4H-9.5Q-12 3-17.5 1Z" fill="#141016"/>`,
+  head:()=>face(SKIN)+`<path d="M-15-16C-15-30-6-34.5 1-33.5-3-29-6-24-7.5-19-11-20-13.5-18.5-15-16Z" fill="#141016"/><path d="M15-16C15-30 7-34.5 1-33.5 5-30 8-25 9-20 12-20 14-18.5 15-16Z" fill="#141016"/>`
+   +eyes('#24160f')+`<circle cx="-5.5" cy="-16.8" r="4.4" fill="#fff" fill-opacity=".12" stroke="#c8a978" stroke-width="1.1"/><circle cx="5.5" cy="-16.8" r="4.4" fill="#fff" fill-opacity=".12" stroke="#c8a978" stroke-width="1.1"/><path d="M-1.1-17.3h2.2" stroke="#c8a978" stroke-width="1"/>`
+   +smile+cheeks}
+};
+/* Người chưa có ảnh: mặt để trống chờ ảnh, áo polo SHS */
+const NOFACE=()=>`<circle cy="-16" r="14" fill="#8fa6cf" opacity=".55"/><path d="M-9-20a9 9 0 0 1 18 0c0 6-4 10-9 10s-9-4-9-10z" fill="#c8d5ee" opacity=".7"/><text y="-14" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0B2D5B" font-family="system-ui,sans-serif">chờ ảnh</text>`;
+const NOOF={jk:'#1c2a4f',tr:'#26314d',sh:'#141414',hand:'#d9c3ad',inner:`<path d="M-6 0 0 5 6 0" stroke="#F7941D" stroke-width="1.4" fill="none"/><path d="M-3 4 0 11 3 4" stroke="#F7941D" stroke-width="1" fill="none"/><rect x="-3.5" y="11" width="7" height="5.5" rx="1.2" fill="#fff"/>`};
+const headOf=av=>{const h=HEADS[av];return h?{back:h.back?h.back():'',head:h.head(),o:h.o,wave:h.wave}:{back:'',head:NOFACE(),o:NOOF,wave:0}};
+function OFFICE(av){const h=headOf(av),o=h.o,hand=o.hand||SKIN;
+ return `<g>${h.back}${legs(o.tr,'#1a2238',o.sh)}<ellipse cy="11" rx="13.5" ry="12.5" fill="${o.jk}"/>${o.inner}
+ ${arm(-1,o.jk,'',hand)}${arm(1,o.jk,h.wave?'wave':'',hand)}${h.head}</g>`}
+function SUIT(av){const h=headOf(av),c='#eef2fa',dk='#c9d2e6',t='#0B2D5B';
+ return `<g><rect x="-15" y="0" width="30" height="18" rx="8" fill="#9fb0d0"/>${legs(c,dk,t)}${h.back}
+ <ellipse cy="11" rx="14" ry="13" fill="${c}"/><rect x="-7.5" y="5" width="15" height="9" rx="3" fill="#1A56C4"/><circle cx="-3" cy="9.5" r="1.4" fill="#F7941D" class="blink"/><circle cx="2.4" cy="9.5" r="1.4" fill="#7fd6ff"/>
  <rect x="-14" y="17" width="28" height="3" rx="1.5" fill="#F7941D"/>
- ${arm(-1,c,'')}${arm(1,c,'wave')}
- <ellipse cy="0" rx="10" ry="3" fill="#F7941D"/>
- <circle cx="-15" cy="-15" r="3.4" fill="#e9b893"/><circle cx="15" cy="-15" r="3.4" fill="#e9b893"/>
- <circle cy="-16" r="14.5" fill="#f2c9a8"/>
- <path d="M-15-15C-17-30-6-38 4-36.5 13-35.5 18-28 16-17 14-23 10-26.5 4-27.5-2-25.5-8-27.5-12-24-14-22-15-19-15-15Z" fill="#1f1510"/>
- <path d="M-6-33q8-4 16 1" stroke="#4a382c" stroke-width="1.4" fill="none" stroke-linecap="round"/>
- <path d="M-10-22.5q3.5-2 7-.4M3.5-23q3.5-1.6 7 .4" stroke="#1f1510" stroke-width="2" fill="none" stroke-linecap="round"/>
- <ellipse cx="-5.5" cy="-17" rx="2.4" ry="2.8" fill="#2a1a12"/><ellipse cx="5.5" cy="-17" rx="2.4" ry="2.8" fill="#2a1a12"/>
- <circle cx="-4.7" cy="-17.9" r=".9" fill="#fff"/><circle cx="6.3" cy="-17.9" r=".9" fill="#fff"/>
- <path d="M-6.5-9.5q6.5 6.5 13 0z" fill="#fff" stroke="#8a4632" stroke-width="1.3" stroke-linejoin="round"/>
- <circle cx="-10" cy="-10" r="2.2" fill="#ff9e8a" opacity=".45"/><circle cx="10" cy="-10" r="2.2" fill="#ff9e8a" opacity=".45"/>
- ${helmet()}</g>`}
-/* Người chưa có ảnh: phi hành gia, mặt để trống chờ ảnh */
-function CREW(){const c='#e6ecf8',dk='#bfc9df',t='#0B2D5B';
- return `<g><rect x="-15" y="0" width="30" height="18" rx="8" fill="#9fb0d0"/>${legs(c,dk,t)}
- <ellipse cy="11" rx="14" ry="13" fill="${c}"/><rect x="-7.5" y="5" width="15" height="9" rx="3" fill="#1A56C4"/>
- ${arm(-1,c,'')}${arm(1,c,'')}<ellipse cy="0" rx="10" ry="3" fill="#F7941D"/>
- <circle cy="-16" r="14" fill="#8fa6cf" opacity=".55"/><path d="M-9-20a9 9 0 0 1 18 0c0 6-4 10-9 10s-9-4-9-10z" fill="#c8d5ee" opacity=".7"/>
- <text y="-14" text-anchor="middle" font-size="6.5" font-weight="700" fill="#0B2D5B" font-family="system-ui,sans-serif">chờ ảnh</text>
- ${helmet()}</g>`}
-const FIG=(o,mode)=>o.t==='p'?(AVA[o.av]||CREW)():o.t==='h'?CREW():o.t==='g'?GHOST():MA({b:o.b,mode});
+ ${arm(-1,c,'')}${arm(1,c,h.wave?'wave':'')}<ellipse cy="0" rx="10" ry="3" fill="#F7941D"/>${h.head}${helmet()}</g>`}
 
 function render(){
-/* khoang */
+/* khoang (không vẽ người ở đây; người và Ma nằm ở lớp #crew phía trên) */
 $('chambers').innerHTML=K.map(k=>{
  const [cls,col]=ST[k.st];const run=k.st==='run';
- const PS={window:-30,console:44,dish:-34,rocket:-36,vault:-46,lens:-38,pen:-36,camera:-38,mega:-36,spot:-38};const n=k.ants.length,gap=n>2?70:72,sc=.74,start=k.x-((n-1)*gap)/2+(PS[k.prop]||0);
- const ants=k.ants.map((o,i)=>{const ax=start+i*gap,ay=k.y-2;
-   const mode=o.t==='a'&&k.prop==='console'?'type':'';
-   return `<g transform="translate(${ax},${ay}) scale(${sc})"><g class="${o.t==='p'||o.t==='h'?(i%2?'bob2':'bob'):''}">${FIG(o,mode)}</g></g>`+(o.n?`<text class="tag" x="${ax}" y="${ay+40}" text-anchor="middle">${esc(o.n)}</text>`:'')}).join('');
- const chipW=k.stt.length*7+24;
+ const chipW=k.stt.length*(G.m?7.8:7)+24;
  return `<g class="ch" data-id="${k.id}" tabindex="0" role="button" aria-label="${esc(k.name)}: ${esc(k.stt)}">
   ${run?`<ellipse cx="${k.x}" cy="${k.y}" rx="${k.rx+34}" ry="${k.ry+30}" fill="url(#glow)"/>`:''}
   <rect class="cav" x="${k.x-k.rx+14}" y="${k.y-k.ry+6}" width="${2*k.rx-28}" height="${2*k.ry-12}" rx="30" fill="url(#cav)" stroke="${col}" stroke-width="${run?3.5:2.5}" ${k.st==='plan'||k.st==='empty'?'stroke-dasharray="9 7"':''}/>
   <text class="lbl" x="${k.x}" y="${k.y-k.ry+30}" text-anchor="middle">${esc(k.name)}</text>
-  ${k.prop?props[k.prop](k.x,k.y):''}${ants}
+  ${k.prop?props[k.prop](k.x,k.y):''}
   <g transform="translate(${k.x},${k.y+k.ry-16})"><rect x="${-chipW/2}" y="-11" width="${chipW}" height="20" rx="10" fill="${run?'#F7941D':k.st==='sys'?'#14427f':'#16244a'}" stroke="${col}" ${k.st==='plan'?'stroke-dasharray="3 3"':''}/><text class="chip" y="4" text-anchor="middle" fill="${run?'#2a1300':'#dce6ff'}">${esc(k.stt)}</text></g>
  </g>`}).join('');
-
-/* các chú Ma bay qua hành lang, mang gói số liệu */
-const act=LINKS.map((l,i)=>l[2]?i:-1).filter(i=>i>=0);
-if(!render.mv){render.mv=1;$('movers').innerHTML=act.map((i,j)=>[0,1,2].map(p=>`<circle class="mover" r="5" fill="#ffd36b"><animateMotion dur="3s" begin="${p+j*.5}s" repeatCount="indefinite"><mpath href="#t${i}"/></animateMotion></circle>`).join('')).join('')
- +[[WALK[0],'0s',11,['#7fd6ff','#c9efff','#3a8cc0']],[WALK[1],'-4s',13,['#9be7b4','#d8f7e2','#3f9a62']],[WALK[2],'-2s',15,['#ff9fc4','#ffd8e7','#c4507f']]].map(([i,b,d,C])=>`<g class="mover"><animateMotion dur="${d}s" begin="${b}" repeatCount="indefinite" keyPoints="0;1;0" keyTimes="0;.5;1" calcMode="linear"><mpath href="#t${i}"/></animateMotion><g transform="translate(0,-12) scale(.4)">${MA({mode:'fly',c:C[0],lt:C[1],dk:C[2]})}<rect x="-7" y="-3" width="14" height="11" rx="2" fill="#ffd36b" stroke="#c96a08" transform="translate(0,22)"/></g></g>`).join('');}
 
 /* thẻ */
 const st=k=>`<span class="st ${ST[k.st][0]}">${esc(k.stt)}</span>`;
@@ -334,17 +383,59 @@ $('cards').innerHTML=K.map(k=>card(k,'c-'+k.id)).join('');
 
 /* số tổng */
 const cnt=(f)=>K.reduce((n,k)=>n+f(k),0);
-const S=[[cnt(k=>k.agent.filter(a=>a[2]==='a').length),'agent đang làm việc',1],[cnt(k=>k.people.length),'lượt người được phân công'],[cnt(k=>k.agent.filter(a=>a[2]==='g').length),'agent đề xuất'],[cnt(k=>k.st==='empty'?1:0),'khoang chờ quy hoạch']];
+const ppl=new Set();K.forEach(k=>k.people.forEach(p=>ppl.add(p[0])));
+const S=[[cnt(k=>k.agent.filter(a=>a[2]==='a').length),'agent đang làm việc',1],[ppl.size,'người trên tàu'],[cnt(k=>k.agent.filter(a=>a[2]==='g').length),'agent đề xuất'],[cnt(k=>k.st==='empty'?1:0),'khoang chờ quy hoạch']];
 $('stats').innerHTML=S.map(([n,t,on])=>`<div class="stat ${on?'on':''}"><b>${n}</b><span>${t}</span></div>`).join('');
 
+buildCrew();
 bind();
 }
+
+/* ===== Phi hành gia: mỗi người chỉ ở 1 khoang tại một thời điểm, đi qua lại các khoang mình phụ trách,
+ * thỉnh thoảng mặc đồ phi hành gia ra ngoài tàu làm việc rồi quay về. Ma đứng ở khoang của mình. ===== */
+const SC=.74, CAP=4, PSO={window:-30,console:44,dish:-34,rocket:-36,vault:-46,lens:-38,pen:-36,camera:-52,mega:-36,spot:-38};
+let CREW=[], AG={}, OCC={}, GEN=0, TICK=null;
+function slots(k,n){const gap=n>=4?58:n>2?70:72,off=(PSO[k.prop]||0)*(n>=4?1.2:1),start=k.x-((n-1)*gap)/2+off;return Array.from({length:n},(_,i)=>[start+i*gap,k.y-2]);}
+function setPos(f,x,y,d,ease){f.cx=x;f.cy=y;f.el.style.transition=d?`transform ${d.toFixed(2)}s ${ease||'ease-in-out'}`:'none';f.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;}
+function relayout(id,d){const k=byId(id);if(!k)return;const figs=[...(AG[id]||[]),...(OCC[id]||[]).map(pid=>CREW.find(p=>p.id===pid))];
+ const s=slots(k,figs.length);figs.forEach((f,i)=>{f.tx=s[i][0];f.ty=s[i][1];if(!f.busy)setPos(f,f.tx,f.ty,d==null?.9:d)});}
+function figEl(inner,name){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pp');
+ g.innerHTML=`<g class="ppi"><g transform="scale(${SC})">${inner}</g></g>`+(name?`<text class="tag" y="40" text-anchor="middle">${esc(name)}</text>`:'');$('crew').appendChild(g);return g;}
+function buildCrew(){
+ GEN++;clearInterval(TICK);$('crew').innerHTML='';AG={};OCC={};CREW=[];
+ K.forEach(k=>{OCC[k.id]=[];AG[k.id]=k.ants.map(o=>({el:figEl(o.t==='g'?GHOST():MA({b:o.b,mode:k.prop==='console'?'type':''}),o.n||'')}));});
+ const m=new Map();K.forEach(k=>k.people.forEach(p=>{if(!m.has(p[0]))m.set(p[0],{n:p[0],av:'',rooms:[]});const o=m.get(p[0]);if(p[2]&&!o.av)o.av=p[2];if(o.rooms.indexOf(k.id)<0)o.rooms.push(k.id);}));
+ [...m.values()].forEach((o,i)=>{const p=Object.assign(o,{id:'p'+i,busy:0,t:2+i*2});
+  p.el=figEl(`<g class="${i%2?'bob2':'bob'}"><g class="of in">${OFFICE(p.av)}</g><g class="of su">${SUIT(p.av)}</g></g>`,p.n);
+  p.room=p.rooms[0];OCC[p.room].push(p.id);CREW.push(p);});
+ K.forEach(k=>relayout(k.id,0));
+ if(!REDUCED.matches&&CREW.length)TICK=setInterval(tick,2500);
+}
+/* đi từng chặng: ra hành lang giữa tàu, đi dọc, rồi vào chỗ ở khoang mới */
+function go(p,pts,done){const g=GEN;const step=()=>{if(g!==GEN)return;if(!pts.length){done&&done();return;}
+ const [x,y]=pts.shift(),d=Math.max(.45,Math.hypot(x-p.cx,y-p.cy)/90);setPos(p,x,y,d,'linear');setTimeout(step,d*1000+80);};step();}
+function moveTo(p,to){p.busy=1;p.el.classList.add('walk');const from=byId(p.room),T=byId(to),sx=G.spine;
+ OCC[p.room]=OCC[p.room].filter(x=>x!==p.id);relayout(p.room);p.room=to;OCC[to].push(p.id);relayout(to);
+ go(p,[[sx,from.y+18],[sx,T.y+18],[p.tx,p.ty]],()=>{p.busy=0;p.el.classList.remove('walk');relayout(to)});}
+function spacewalk(p){const g=GEN;p.busy=1;p.el.classList.add('suit');
+ setTimeout(()=>{if(g!==GEN)return;const k=byId(p.room),[ox,oy]=G.out(k);OCC[p.room]=OCC[p.room].filter(x=>x!==p.id);relayout(p.room);
+  p.el.classList.add('out');if(ox<40)p.el.classList.add('l');if(ox>G.W-40)p.el.classList.add('r');
+  go(p,[[ox,oy]],()=>setTimeout(()=>{if(g!==GEN)return;OCC[p.room].push(p.id);relayout(p.room);p.el.classList.remove('out','l','r');
+   go(p,[[p.tx,p.ty]],()=>{p.busy=0;relayout(p.room)})},6500+Math.random()*3000));},800);}
+function tick(){let outs=CREW.filter(p=>p.el.classList.contains('out')).length;
+ CREW.forEach(p=>{if(p.busy||--p.t>0)return;p.t=3+Math.floor(Math.random()*3);const r=Math.random();
+  if(p.rooms.length>1&&r<.55){const i=p.rooms.indexOf(p.room);const nx=[1,2,3].map(j=>p.rooms[(i+j)%p.rooms.length]).find(id=>id!==p.room&&(AG[id].length+OCC[id].length)<CAP);if(nx){moveTo(p,nx);return;}}
+  if(r<.8&&outs<1){outs++;spacewalk(p);return;}
+  p.el.classList.toggle('suit');});}
+
 /* chọn khoang */
 let SEL='dulieu';
 const pick=(id,scroll)=>{SEL=id;document.querySelectorAll('.ch,.card').forEach(e=>e.classList.remove('sel'));
  document.querySelector(`.ch[data-id="${id}"]`)?.classList.add('sel');const kk=K.find(x=>x.id===id);if(kk&&render.card)$('detail').innerHTML=render.card(kk,'');const c=$('c-'+id);if(!c)return;c.classList.add('sel');if(scroll&&!matchMedia('(min-width:1081px)').matches)c.scrollIntoView({behavior:'smooth',block:'nearest'})};
 function bind(){document.querySelectorAll('.ch').forEach(g=>{g.addEventListener('click',()=>pick(g.dataset.id,true));g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(g.dataset.id,true)}})});pick(SEL,false);}
-render();
+drawShip();render();
+const relayoutShip=()=>{G=geo();K=buildK(ROWS);drawShip();render();};
+MOBILE.addEventListener?MOBILE.addEventListener('change',relayoutShip):MOBILE.addListener(relayoutShip);
 
 /* Cần key mới xem (dùng phần đăng nhập sẵn có của dashboard). Nội dung khoang ở assets/hub-data.js. */
 (async function(){
@@ -352,7 +443,7 @@ render();
  $('userSlot').appendChild(SHS.userChip(user));
  if(user.role === 'admin') $('btnCms').style.display='inline-block';
  const T = window.HUB_DATA || {rows:[]};
- K = buildK(T.rows||[]); render();
+ ROWS = T.rows||[]; K = buildK(ROWS); render();
  $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.';
 })();
 }

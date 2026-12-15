@@ -31,19 +31,19 @@ window.HUB_DATA = {
     people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí\nMs Ngọc | duyệt bài sản phẩm',
     sys: '', next: 'Chờ chốt luồng soạn và rà' },
   { id: 'studio', name: 'SH Studio', state: 'Đề xuất', label: 'Đề xuất',
-    agent: '', people: 'Ms Diễm | duyệt livestream', sys: 'Video, graphic, livestream',
+    agent: '', people: 'Ms Diễm | duyệt livestream\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3', sys: 'Video, graphic, livestream',
     next: 'Cập nhật người phụ trách và việc cần tự động' },
   { id: 'xuatban', name: 'Xuất bản', state: 'Đề xuất', label: 'Đề xuất, nên làm tiếp',
     agent: 'Ma Lịch | lịch nội dung, hẹn giờ đăng Fanpage, YouTube sau khi duyệt | đề xuất', people: '',
     sys: 'Nguyên tắc: không bài nào lên kênh khi chưa có người duyệt đúng bài đó', next: 'Anh chọn có làm mảng này trước không' },
   { id: 'noibo', name: 'Truyền thông nội bộ', state: 'Đề xuất', label: 'Đề xuất',
-    agent: 'Ma Loa | soạn sẵn tin chia sẻ bài mới cho Zalo, Teams | đề xuất', people: '', sys: '',
+    agent: 'Ma Loa | soạn sẵn tin chia sẻ bài mới cho Zalo, Teams | đề xuất', people: 'Ms Nhi | VHDN & TTNB | ảnh: A4', sys: '',
     next: 'Chờ anh chốt kênh và cách làm' },
   { id: 'sukien', name: 'Sự kiện', state: 'Còn trống', label: 'Còn trống', agent: '', people: '', sys: '',
     next: 'Anh bổ sung người phụ trách và việc' },
   { id: 'ngansach', name: 'Kho ngân sách & Tờ trình', state: 'Đề xuất', label: 'Đề xuất',
     agent: 'Ma Quỹ | theo dõi % thực hiện, cảnh báo vượt, soát lỗi nhập liệu, theo dõi tờ trình | đề xuất',
-    people: 'Ms Huệ | nhóm A\nMs Diễm | nhóm A4, B, D\nMs Ngọc | nhóm C\nMs Nhi | nhóm E3, F',
+    people: 'Ms Huệ | nhóm A\nMs Diễm | nhóm A4, B, D\nMs Ngọc | nhóm C\nMs Nhi | nhóm E3, F | ảnh: A4',
     sys: '', next: 'Chờ anh chốt cách làm và phân quyền' }
 ]
 };
