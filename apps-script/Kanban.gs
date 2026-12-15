@@ -191,7 +191,7 @@ function kanbanBoard_(s) {
   });
   var meta = readMeta_();
   return {
-    ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: s.role === 'admin', isOwner: isOwner_(s), canEdit: can_(s, 'kanban.edit'),
+    ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: can_(s, 'kanban.admin'), isOwner: can_(s, 'kanban.admin'), isSuper: isSuper_(s), canEdit: can_(s, 'kanban.edit'),
     cards: cards, archivedCount: all.length - cards.length,
     members: members.filter(function (m) { return !m.system; }).map(function (m) { return { name: m.name, title: kbTitle_(m.name), role: m.role }; }),
     lanes: KB.LANES, statuses: KB.STATUSES, priorities: KB.PRIOS, flags: KB.FLAGS,
@@ -355,7 +355,7 @@ function kbCommentCounts_() {
 }
 
 function kanbanComments_(s, b) {
-  var cardId = String(b.cardId || ''), members = kbMembers_(), me = kbActor_(s, members), admin = s.role === 'admin';
+  var cardId = String(b.cardId || ''), members = kbMembers_(), me = kbActor_(s, members), admin = can_(s, 'kanban.admin');
   var sh = kbCmtSheet_(), last = sh.getLastRow(), items = [];
   if (last >= 2) sh.getRange(2, 1, last - 1, 6).getValues().forEach(function (r) {
     if (!r[0] || String(r[1]) !== cardId) return;
@@ -427,9 +427,9 @@ function kanbanCommentDelete_(s, b) {
 }
 
 /* Đường vào từ Code.gs (route_) */
-/** Lưu trữ, khôi phục, xóa thẻ: chỉ key Chủ hệ thống (anh Hiệp chốt 15/12/2026). */
+/** Lưu trữ, khôi phục, xóa thẻ: chỉ người có mức Quản lý ở Bảng việc (anh Hiệp chốt 15/12/2026). */
 function kbOwner_(s) {
-  if (!isOwner_(s)) throw apiError_('Chỉ key Chủ hệ thống mới lưu trữ, khôi phục hoặc xóa thẻ.', 'forbidden');
+  if (!can_(s, 'kanban.admin')) throw apiError_('Chỉ người có quyền Quản lý Bảng việc mới lưu trữ, khôi phục hoặc xóa thẻ.', 'forbidden');
 }
 
 function kanbanRoute_(action, s, b) {
@@ -447,10 +447,10 @@ function kanbanRoute_(action, s, b) {
     case 'kanban.archived': return kanbanArchived_(s);   // ai vào được Bảng việc cũng xem được (như board cũ)
     case 'kanban.archiveDone': kbOwner_(s); return kanbanArchiveDone_(s, b);
     case 'kanban.delete': kbOwner_(s); return kanbanDelete_(s, b);
-    case 'kanban.mlc.preview': requireAdmin_(s); return mlcPreview_(s);
-    case 'kanban.mlc.send': requireOwner_(s); return mlcSendNow_(s);
-    case 'kanban.mlc.mode': requireOwner_(s); return mlcSetMode_(s, b);
-    case 'kanban.mlc.install': requireOwner_(s); return mlcInstall_(s, b);
+    case 'kanban.mlc.preview': requirePerm_(s, 'kanban.admin'); return mlcPreview_(s);
+    case 'kanban.mlc.send': requireSuper_(s); return mlcSendNow_(s);
+    case 'kanban.mlc.mode': requireSuper_(s); return mlcSetMode_(s, b);
+    case 'kanban.mlc.install': requireSuper_(s); return mlcInstall_(s, b);
   }
   throw apiError_('Thao tác không hợp lệ: ' + action, 'input');
 }

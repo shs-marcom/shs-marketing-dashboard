@@ -16,14 +16,15 @@
     var user = await S.requireLogin({ title: 'Quản trị dữ liệu Marketing', lead: 'Nhập key có quyền sửa Product marketing để nhập liệu.' });
     STATE.user = user;
     $('userSlot').appendChild(S.userChip(user));
-    if (!S.can(user, 'product.edit')) {
+    var acc = S.can(user, 'accounts');
+    if (!S.can(user, 'product.edit') && !acc) {
       $('main').style.display = 'block';
       $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">Key của bạn chưa có quyền nhập liệu</h2>' +
         '<p>Trang này dành cho key được quyền sửa Product marketing. Liên hệ TT.Marcom nếu cần quyền nhập liệu.</p>' +
         '<p><a href="index.html">&#8592; Về Trang chủ</a></p></div>';
       return;
     }
-    if (user.owner) document.querySelectorAll('.owner-only').forEach(function (b) { b.style.display = ''; });
+    if (acc) document.querySelectorAll('.owner-only').forEach(function (b) { b.style.display = ''; });
     $('tabs').style.display = 'flex';
     $('main').style.display = 'block';
     bindTabs();
@@ -33,7 +34,7 @@
     initCatalogButtons();
     initConv();
     initPending();
-    if (user.owner) initKeys();
+    if (acc) initKeys();
     window.addEventListener('beforeunload', function (e) {
       if (ck.dirtyCount || Object.keys(cat.dirty).some(function (k) { return cat.dirty[k]; })) { e.preventDefault(); e.returnValue = ''; }
     });
@@ -903,36 +904,118 @@
   /* ===================================================================
    * KEY TRUY CẬP (chỉ Chủ hệ thống)
    * =================================================================== */
-  var keysCache = [], membersCache = [];
+  var keysCache = [], membersCache = [], modulesCache = [];
+  var LV = { 0: 'Không vào', 1: 'Xem', 2: 'Làm', 3: 'Quản lý' }, LV_KEY = { 1: 'xem', 2: 'lam', 3: 'quanly' };
+  var ROLE_NAME = { owner: 'Chủ hệ thống', super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
+  /* Mẫu quyền dựng sẵn: cấp nhanh rồi chỉnh từng ô. Mẫu nào không có phân hệ thì phân hệ đó Không vào. */
+  var TEMPLATES = [
+    { id: 'marcomer', name: 'Marcomer', role: 'member', lv: { hub: 1, marcom: 1, kanban: 2, product: 1 } },
+    { id: 'lead', name: 'Trưởng nhóm', role: 'member', lv: { hub: 1, marcom: 3, kanban: 3, listening: 1, product: 2 } },
+    { id: 'product', name: 'Nhập liệu Product', role: 'member', lv: { hub: 1, marcom: 1, kanban: 2, product: 2 } },
+    { id: 'guest', name: 'Khách xem báo cáo', role: 'guest', lv: { hub: 1, marcom: 1, product: 1 } },
+    { id: 'none', name: 'Chưa cấp gì', role: 'member', lv: {} }
+  ];
+  function tplOf(id) { return TEMPLATES.filter(function (t) { return t.id === id; })[0]; }
+  function myName() { return (STATE.user && STATE.user.name) || ''; }
 
   function initKeys() {
     $('kMode').onchange = function () { $('kCustomWrap').style.display = $('kMode').value === 'custom' ? '' : 'none'; };
     $('kMember').onchange = function () { if (!$('kName').value.trim()) $('kName').value = $('kMember').value; };
+    $('kTpl').innerHTML = TEMPLATES.map(function (t) { return '<option value="' + t.id + '">' + esc(t.name) + '</option>'; }).join('') +
+      '<option value="super">Super Admin (mọi quyền + quản lý người)</option>';
+    $('kCreate').onclick = createKey;
     $('kAutoMap').onclick = autoMap;
     $('mAdd').onclick = addMember;
-    $('kCreate').onclick = createKey;
-    $('logReload').onclick = loadLog;
+    $('keyRows').addEventListener('change', onMatrixChange);
   }
-
   async function loadKeys() {
     try { var r = await S.api('keys.list'); takeKeys(r); } catch (e) { S.toast(e.message, 'err'); }
   }
   function takeKeys(r) {
-    keysCache = r.keys;
+    keysCache = r.keys || [];
     if (r.members) membersCache = r.members;
+    if (r.modules) modulesCache = r.modules;
     renderKeys(); renderMembers();
   }
-  function memberOptions(sel) {
-    return '<option value="">Không gắn</option>' + membersCache.map(function (m) {
-      return '<option' + (m.name === sel ? ' selected' : '') + '>' + esc(m.name) + '</option>';
-    }).join('');
+  function emailOf(name) { var m = membersCache.filter(function (x) { return x.name === name; })[0]; return m ? m.email : ''; }
+  function levelsOfModule(m) { return Object.keys(m.levels).map(function (k) { return { v: { xem: 1, lam: 2, quanly: 3 }[k], hint: m.levels[k] }; }); }
+
+  /* ---------- Bảng người × phân hệ ---------- */
+  function renderKeys() {
+    $('keyHead').innerHTML = '<tr><th>Key</th><th>Người trên Bảng việc</th><th>Vai trò</th>' +
+      modulesCache.map(function (m) {
+        var tip = levelsOfModule(m).map(function (l) { return LV[l.v] + ': ' + l.hint; }).join('\n');
+        return '<th title="' + esc(tip) + '">' + esc(m.name) + '</th>';
+      }).join('') + '<th>Trạng thái</th><th>Dùng lần cuối</th><th>Thao tác</th></tr>';
+    var cnt = { super: 0, member: 0, guest: 0, off: 0 };
+    $('keyRows').innerHTML = keysCache.map(function (k) {
+      if (!k.active) cnt.off++; else if (cnt[k.role] !== undefined) cnt[k.role]++;
+      var self = k.name === myName(), all = k.owner || k.role === 'super';
+      var mem;
+      if (k.owner) mem = '<span class="hint">Key kỹ thuật, cất riêng</span>';
+      else {
+        mem = '<select data-f="member" class="mx"><option value="">—</option>' + membersCache.map(function (m) {
+          return '<option value="' + esc(m.name) + '"' + (m.name === k.member ? ' selected' : '') + '>' + esc(m.name) + (m.name === k.member && k.memberAuto ? ' (tự khớp)' : '') + '</option>';
+        }).join('') + '</select>';
+        if (k.member && k.memberMissing) mem += '<br><span class="pill off">Không còn trong Bảng việc</span>';
+        else if (k.member) mem += '<br><span class="hint">' + (emailOf(k.member) ? esc(emailOf(k.member)) : 'chưa có email') + '</span>';
+        else if (k.role !== 'guest') mem += '<br><span class="pill off">Chưa gắn</span>';
+      }
+      var role = k.owner ? '<span class="pill owner">Chủ hệ thống</span>' :
+        '<select data-f="role" class="mx"' + (self ? ' disabled title="Không tự đổi vai trò của chính mình"' : '') + '>' +
+        ['super', 'member', 'guest'].map(function (r) { return '<option value="' + r + '"' + (k.role === r ? ' selected' : '') + '>' + ROLE_NAME[r] + '</option>'; }).join('') + '</select>';
+      var cells = modulesCache.map(function (m) {
+        var cur = (k.levels || {})[m.id] || 0;
+        if (all) return '<td class="lv lv' + cur + '">' + LV[cur] + '</td>';
+        var opts = [0].concat(levelsOfModule(m).map(function (l) { return l.v; })).filter(function (v) { return k.role !== 'guest' || v <= 1; });
+        return '<td class="lv lv' + cur + '"><select data-f="lv" data-m="' + m.id + '" class="mx">' + opts.map(function (v) {
+          return '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + LV[v] + '</option>';
+        }).join('') + '</select></td>';
+      }).join('');
+      var st = k.active ? '<span class="pill on">Đang dùng</span>' : '<span class="pill off">Đã khóa</span>';
+      var acts = '';
+      if (!k.owner) {
+        acts = '<button data-a="rename">Đổi tên</button><button data-a="reset">Đặt lại key</button>';
+        if (!all) acts += '<button data-a="tpl">Áp mẫu</button>';
+        if (!self) acts += (k.active ? '<button data-a="lock" class="danger">Khóa</button>' : '<button data-a="unlock">Mở khóa</button>') +
+          '<button data-a="del" class="danger">Xóa</button>';
+      }
+      var old = !k.owner && k.role !== 'super' && !k.permsSet ? ' <span class="hint" title="Key tạo trước khi có bảng phân quyền mới; đang giữ đúng quyền cũ. Chỉnh một ô bất kỳ là chốt sang quyền mới.">(quyền cũ)</span>' : '';
+      return '<tr data-id="' + esc(k.id) + '"' + (k.active ? '' : ' class="off"') + '><td><b>' + esc(k.name) + '</b>' + (self ? ' <span class="hint">(anh/chị)</span>' : '') + old +
+        (k.note ? '<br><span class="hint">' + esc(k.note) + '</span>' : '') + '</td><td>' + mem + '</td><td>' + role + '</td>' + cells +
+        '<td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.lastUsed) || '—') + '</td><td><div class="acts-cell">' + acts + '</div></td></tr>';
+    }).join('') || '<tr><td colspan="9" class="hint">Chưa có key nào.</td></tr>';
+    $('keyStat').textContent = cnt.super + ' Super Admin · ' + cnt.member + ' Thành viên · ' + cnt.guest + ' Khách' + (cnt.off ? ' · ' + cnt.off + ' key đang khóa' : '');
+    $('keyRows').querySelectorAll('button[data-a]').forEach(function (b) {
+      b.onclick = function () { keyAction(b.closest('tr').dataset.id, b.dataset.a); };
+    });
   }
-  function memberCell(k) {
-    if (!k.member) return k.owner || k.role === 'guest' ? '<span class="hint">—</span>' : '<span class="pill off">Chưa gắn</span>';
-    var m = membersCache.filter(function (x) { return x.name === k.member; })[0];
-    var mail = m && m.email ? '<br><span class="hint">' + esc(m.email) + '</span>' : (k.memberMissing ? '<br><span class="pill off">Không còn trong Bảng việc</span>' : '<br><span class="pill off">Chưa có email</span>');
-    return '<b>' + esc(k.member) + '</b>' + (k.memberAuto ? ' <span class="hint">(tự khớp)</span>' : '') + mail;
+  function rowLevels(tr) {
+    var o = {};
+    tr.querySelectorAll('select[data-f=lv]').forEach(function (s) { o[s.dataset.m] = LV_KEY[+s.value] || 0; });
+    return o;
   }
+  async function onMatrixChange(e) {
+    var sel = e.target.closest('select[data-f]'); if (!sel) return;
+    var tr = sel.closest('tr[data-id]'), k = keysCache.filter(function (x) { return x.id === tr.dataset.id; })[0];
+    if (!k) return;
+    var upd = { id: k.id }, msg;
+    if (sel.dataset.f === 'lv') { upd.levels = rowLevels(tr); msg = 'Đã lưu quyền cho ' + k.name + '.'; }
+    if (sel.dataset.f === 'member') { upd.member = sel.value; msg = sel.value ? 'Đã gắn ' + k.name + ' với ' + sel.value + '.' : 'Đã bỏ gắn ' + k.name + '.'; }
+    if (sel.dataset.f === 'role') {
+      var nr = sel.value;
+      if (nr === 'super' && !(await S.confirm('Cấp Super Admin', '<b>' + esc(k.name) + '</b> sẽ có mọi quyền ở mọi phân hệ và quản lý được người, quyền của người khác (trừ key Chủ hệ thống). Cấp?', 'Cấp Super Admin', true))) { renderKeys(); return; }
+      if (k.role === 'super' && nr !== 'super') { var t = tplOf(nr === 'guest' ? 'guest' : 'marcomer'); upd.levels = levelsFrom(t.lv); }
+      if (nr === 'guest') upd.levels = levelsFrom(Object.keys(k.levels || {}).reduce(function (o, m) { if (k.levels[m]) o[m] = 1; return o; }, {}));
+      upd.role = nr; msg = k.name + ' → ' + ROLE_NAME[nr] + '.';
+    }
+    tr.querySelectorAll('select').forEach(function (s) { s.disabled = true; });
+    try { takeKeys(await S.api('keys.update', upd)); S.toast(msg + ' Người dùng thấy thay đổi khi mở lại trang.', 'ok'); }
+    catch (err) { S.toast(err.message, 'err'); renderKeys(); }
+  }
+  function levelsFrom(lv) { var o = {}; Object.keys(lv || {}).forEach(function (m) { o[m] = LV_KEY[lv[m]] || 0; }); return o; }
+
+  /* ---------- Thành viên Bảng việc ---------- */
   function renderMembers() {
     var sel = $('kMember'), cur = sel.value;
     sel.innerHTML = '<option value="">Không gắn (Khách, Ban TGĐ…)</option>' + membersCache.map(function (m) {
@@ -956,7 +1039,7 @@
     if (a === 'key') {
       $('kMember').value = name; $('kName').value = name;
       $('kName').scrollIntoView({ behavior: 'smooth', block: 'center' });
-      S.toast('Chọn loại key rồi bấm Tạo key.', 'ok');
+      S.toast('Chọn mẫu quyền rồi bấm Tạo key.', 'ok');
       return;
     }
     var email = await S.modal({ title: 'Email nhận mail: ' + name, html: '<input id="me" value="' + esc(m.email || '') + '" placeholder="ten@shs.com.vn">',
@@ -983,100 +1066,6 @@
     } catch (e) { S.toast(e.message, 'err'); }
   }
 
-  /* Phân quyền theo phần: nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW, Bảng việc;
-   * Trạm lắng nghe và Product marketing phải tick. Khách chỉ xem, chỉ vào phần được tick. */
-  var PERM_SHORT = { hub: 'Trang chủ', marcom: 'MARCOM OVERVIEW', kanban: 'Bảng việc (xem)', listening: 'Trạm lắng nghe',
-    product: 'Product (xem)', 'product.edit': 'Product (sửa)' };
-  var STAFF_OPEN = ['hub', 'marcom', 'kanban', 'kanban.edit'];
-  function rolePill(k) {
-    if (k.owner) return '<span class="pill owner">Chủ hệ thống</span>';
-    if (k.role === 'admin') return '<span class="pill admin">Admin</span>';
-    if (k.role === 'guest') return '<span class="pill guest">Khách</span>';
-    return '<span class="pill viewer">Viewer</span>';
-  }
-  function permSummary(k) {
-    if (k.owner) return 'Tất cả';
-    var p = (k.perms || []).filter(function (x) { return k.role === 'guest' || STAFF_OPEN.indexOf(x) < 0; });
-    if (p.indexOf('product.edit') >= 0) p = p.filter(function (x) { return x !== 'product'; });
-    var txt = p.map(function (x) { return PERM_SHORT[x]; }).filter(Boolean).join(', ') || (k.role === 'guest' ? 'Chưa phần nào' : 'Chỉ phần chung');
-    return esc(txt) + (k.permsSet ? '' : ' <span class="hint" title="Key tạo trước khi có phân quyền, đang giữ quyền cũ">(quyền cũ)</span>');
-  }
-  function permsForm(k) {
-    var has = function (p) { return (k.perms || []).indexOf(p) >= 0; };
-    var prod = has('product.edit') ? 'edit' : has('product') ? 'view' : 'none';
-    var cb = function (p, label) {
-      return '<label class="perm-row"><input type="checkbox" data-p="' + p + '"' + (has(p) ? ' checked' : '') + '> ' + esc(label) + '</label>';
-    };
-    return '<div class="perm-form">' +
-      '<label class="perm-lbl">Người trên Bảng việc</label><select id="pMember">' + memberOptions(k.memberAuto ? '' : k.member) + '</select>' +
-      (k.memberAuto ? '<p class="hint">Đang tự khớp theo tên với <b>' + esc(k.member) + '</b>. Chọn để chốt.</p>' : '') +
-      '<label class="perm-lbl">Loại key</label><select id="pRole">' +
-      '<option value="viewer"' + (k.role === 'viewer' ? ' selected' : '') + '>Viewer (nhân sự)</option>' +
-      '<option value="admin"' + (k.role === 'admin' ? ' selected' : '') + '>Admin (nhân sự, quản trị)</option>' +
-      '<option value="guest"' + (k.role === 'guest' ? ' selected' : '') + '>Khách (chỉ xem phần được tick)</option></select>' +
-      '<div id="pStaff"><p class="hint">Luôn vào được: Trang chủ, MARCOM OVERVIEW, Bảng việc (tạo, sửa, giao). Lưu trữ, khôi phục, xóa thẻ chỉ key Chủ hệ thống.</p>' +
-      cb('listening', 'Trạm lắng nghe') +
-      '<label class="perm-lbl">Product marketing</label><select id="pProd">' +
-      '<option value="none"' + (prod === 'none' ? ' selected' : '') + '>Không vào</option>' +
-      '<option value="view"' + (prod === 'view' ? ' selected' : '') + '>Xem</option>' +
-      '<option value="edit"' + (prod === 'edit' ? ' selected' : '') + '>Xem và sửa (vào Quản trị dữ liệu)</option></select></div>' +
-      '<div id="pGuest"><p class="hint">Khách chỉ xem, không sửa được gì.</p>' +
-      cb('hub', 'Trang chủ (Tàu Marcom)') + cb('marcom', 'MARCOM OVERVIEW') + cb('kanban', 'Bảng việc') +
-      cb('listening', 'Trạm lắng nghe') + cb('product', 'Product marketing') + '</div></div>';
-  }
-  function permsCollect(bg) {
-    var role = bg.querySelector('#pRole').value, perms = [], member = bg.querySelector('#pMember').value;
-    if (role === 'guest') {
-      bg.querySelectorAll('#pGuest input[data-p]').forEach(function (i) { if (i.checked) perms.push(i.dataset.p); });
-    } else {
-      if (bg.querySelector('#pStaff input[data-p=listening]').checked) perms.push('listening');
-      var pr = bg.querySelector('#pProd').value;
-      if (pr === 'view') perms.push('product');
-      if (pr === 'edit') perms.push('product', 'product.edit');
-    }
-    return { role: role, perms: perms, member: member };
-  }
-  async function permsModal(k) {
-    var v = await S.modal({
-      title: 'Phân quyền và người dùng: ' + k.name, html: permsForm(k),
-      onOpen: function (bg) {
-        var sync = function () {
-          var g = bg.querySelector('#pRole').value === 'guest';
-          bg.querySelector('#pGuest').style.display = g ? '' : 'none';
-          bg.querySelector('#pStaff').style.display = g ? 'none' : '';
-        };
-        bg.querySelector('#pRole').onchange = sync; sync();
-      },
-      buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu', cls: 'primary', collect: permsCollect }]
-    });
-    if (!v) return;
-    try {
-      var upd = { id: k.id, role: v.role, perms: v.perms };
-      if (!(k.memberAuto && !v.member)) upd.member = v.member;
-      var r = await S.api('keys.update', upd);
-      takeKeys(r); S.toast('Đã lưu phân quyền cho ' + k.name + '. Người dùng thấy thay đổi khi mở lại trang.', 'ok');
-    } catch (e) { S.toast(e.message, 'err'); }
-  }
-
-  function renderKeys() {
-    $('keyRows').innerHTML = keysCache.map(function (k) {
-      var role = rolePill(k);
-      var st = k.active ? '<span class="pill on">Đang dùng</span>' : '<span class="pill off">Đã khóa</span>';
-      var acts = '<button data-a="rename">Đổi tên</button><button data-a="reset">Đặt lại key</button>';
-      if (k.owner) acts += '<button data-a="mem">Gắn người</button>';
-      if (!k.owner) {
-        acts += '<button data-a="perm">Phân quyền</button>';
-        acts += k.active ? '<button data-a="lock" class="danger">Khóa</button>' : '<button data-a="unlock">Mở khóa</button>';
-        acts += '<button data-a="del" class="danger">Xóa</button>';
-      }
-      return '<tr data-id="' + esc(k.id) + '"><td><b>' + esc(k.name) + '</b></td><td>' + memberCell(k) + '</td><td>' + role + '</td><td>' + permSummary(k) + '</td><td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.createdAt)) +
-        '</td><td>' + esc(S.fmtDateTimeVN(k.lastUsed) || '—') + '</td><td>' + esc(k.note || '') + '</td><td><div class="acts-cell">' + acts + '</div></td></tr>';
-    }).join('');
-    $('keyRows').querySelectorAll('button[data-a]').forEach(function (b) {
-      b.onclick = function () { keyAction(b.closest('tr').dataset.id, b.dataset.a); };
-    });
-  }
-
   function revealKey(name, key) {
     return S.modal({
       title: 'Key của "' + name + '"', sticky: true,
@@ -1092,15 +1081,16 @@
   async function createKey() {
     var name = $('kName').value.trim();
     if (!name) { S.toast('Vui lòng đặt tên cho key.', 'err'); return; }
-    var payload = { name: name, role: $('kRole').value, note: $('kNote').value.trim(), member: $('kMember').value };
+    var tv = $('kTpl').value, t = tplOf(tv);
+    if (tv === 'super' && !(await S.confirm('Tạo key Super Admin', 'Key <b>' + esc(name) + '</b> sẽ có mọi quyền và quản lý được người, quyền của người khác (trừ key Chủ hệ thống). Tạo?', 'Tạo', true))) return;
+    var payload = { name: name, role: tv === 'super' ? 'super' : t.role, levels: tv === 'super' ? {} : levelsFrom(t.lv), note: $('kNote').value.trim(), member: $('kMember').value };
     if ($('kMode').value === 'custom') payload.key = $('kCustom').value.trim();
     try {
       var r = await S.api('keys.create', payload);
       takeKeys(r);
       $('kMember').value = ''; $('kName').value = ''; $('kCustom').value = ''; $('kNote').value = '';
       await revealKey(name, r.key);
-      var nk = keysCache.filter(function (x) { return x.name === name; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })[0];
-      if (nk && !nk.owner) await permsModal(nk);
+      S.toast('Đã tạo key ' + name + '. Chỉnh từng ô trong bảng nếu cần.', 'ok');
     } catch (e) { S.toast(e.message, 'err'); }
   }
 
@@ -1127,14 +1117,15 @@
         takeKeys(r);
         await revealKey(k.name, r.key);
         return;
-      } else if (a === 'mem') {
-        var mv = await S.modal({ title: 'Gắn key "' + k.name + '" với', html: '<select id="mm">' + memberOptions(k.memberAuto ? '' : k.member) + '</select>',
-          buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu', cls: 'primary', collect: function (bg) { return { v: bg.querySelector('#mm').value }; } }] });
-        if (!mv) return;
-        r = await S.api('keys.update', { id: id, member: mv.v });
-      } else if (a === 'perm') {
-        await permsModal(k);
-        return;
+      } else if (a === 'tpl') {
+        var opts = TEMPLATES.filter(function (t) { return k.role !== 'guest' ? t.role === 'member' : t.role === 'guest' || t.id === 'none'; });
+        var tv = await S.modal({ title: 'Áp mẫu quyền cho ' + k.name,
+          html: '<select id="tp">' + opts.map(function (t) {
+            return '<option value="' + t.id + '">' + esc(t.name) + ': ' + esc(modulesCache.filter(function (m) { return t.lv[m.id]; }).map(function (m) { return m.name + ' ' + LV[t.lv[m.id]]; }).join(', ') || 'không phân hệ nào') + '</option>';
+          }).join('') + '</select><p class="hint">Quyền hiện tại của ' + esc(k.name) + ' sẽ được thay bằng mẫu này.</p>',
+          buttons: [{ label: 'Hủy', value: null }, { label: 'Áp mẫu', cls: 'primary', collect: function (bg) { return { v: bg.querySelector('#tp').value }; } }] });
+        if (!tv) return;
+        r = await S.api('keys.update', { id: id, levels: levelsFrom(tplOf(tv.v).lv) });
       } else if (a === 'lock' || a === 'unlock') {
         if (a === 'lock' && !(await S.confirm('Khóa key', 'Khóa key "<b>' + esc(k.name) + '</b>"? Người đang dùng key này sẽ bị đăng xuất ngay.', 'Khóa', true))) return;
         r = await S.api('keys.update', { id: id, active: a === 'unlock' });

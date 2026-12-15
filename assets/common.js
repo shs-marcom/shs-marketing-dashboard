@@ -143,12 +143,16 @@
     'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'cms.html': 'Quản trị dữ liệu' };
   function can(user, perm) {
     if (!user) return false;
-    if (user.owner) return true;
+    if (user.owner || user.super) return true;
     if (!user.perms) return true; // phiên đăng nhập cũ: để máy chủ kiểm tra
     return user.perms.indexOf(perm) >= 0;
   }
   function pageOf(href) { var m = String(href || '').match(/([a-z]+\.html)/); return m ? m[1] : ''; }
-  function canPage(user, href) { var p = PAGE_PERM[pageOf(href)]; return !p || can(user, p); }
+  function canPage(user, href) {
+    var f = pageOf(href), p = PAGE_PERM[f];
+    if (f === 'cms.html' && can(user, 'accounts')) return true;
+    return !p || can(user, p);
+  }
   /** Ẩn mọi liên kết tới trang mà key không vào được. */
   function applyNav(user, root) {
     (root || document).querySelectorAll('a[href$=".html"]').forEach(function (a) {
@@ -193,10 +197,10 @@
 
   function userChip(user, extraHtml) {
     applyNav(user);
-    var role = user.owner ? 'Chủ hệ thống' : (user.role === 'admin' ? 'Admin' : (user.role === 'guest' ? 'Khách' : 'Viewer'));
+    var role = user.owner ? 'Chủ hệ thống' : user.role === 'super' ? 'Super Admin' : user.role === 'guest' ? 'Khách' : 'Thành viên';
     var el = document.createElement('div');
     el.className = 'user-chip';
-    el.innerHTML = '<b>' + esc(user.name) + '</b><span class="role' + (user.role === 'admin' ? '' : ' viewer') + '">' + role + '</span>' +
+    el.innerHTML = '<b>' + esc(user.name) + '</b><span class="role' + (user.owner || user.role === 'super' ? '' : ' viewer') + '">' + role + '</span>' +
       (extraHtml || '') + '<button type="button" data-act="logout">Đăng xuất</button>';
     el.querySelector('[data-act=logout]').onclick = logout;
     return el;

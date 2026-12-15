@@ -52,7 +52,7 @@ var MT = {
 /* ============================ API ============================ */
 
 function marcomOverview_(s, b) {
-  var fresh = !!(b && b.fresh) && s.role === 'admin';
+  var fresh = !!(b && b.fresh) && can_(s, 'marcom.admin');
   var out = fresh ? null : mtCacheGet_();
   if (!out) {
     out = mtBuild_();

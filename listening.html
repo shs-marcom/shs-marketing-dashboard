@@ -547,7 +547,7 @@ $('setAll').addEventListener('click', () => { st.groups = new Set(OPTS.map(o => 
 let qTimer;
 $('q').addEventListener('input', e => { clearTimeout(qTimer); qTimer = setTimeout(() => { st.q = e.target.value; resetShown(); render(); }, 200); });
 $('sort').addEventListener('change', e => { st.sort = e.target.value; savePrefs(); render(); });
-$('reload').addEventListener('click', () => fetchData(!!(USER && USER.role === 'admin')));
+$('reload').addEventListener('click', () => fetchData(!!(USER && SHS.can(USER,'listening.admin'))));
 $('exportBtn').addEventListener('click', exportExcel);
 
 /* ---------- Xuất Excel theo bộ lọc đang chọn ---------- */
@@ -632,7 +632,7 @@ function exportExcel(){
   USER = await SHS.requireLogin({ title:'Trạm lắng nghe', lead:'Nhập key truy cập do TT.Marcom cấp để xem SHS Listening.' });
   $('userSlot').appendChild(SHS.userChip(USER));
   if(!SHS.guard(USER,'listening')) return;
-  $('reload').title = USER.role === 'admin' ? 'Đọc lại ngay từ Sheet SHS Listening' : 'Tải lại (số liệu lưu tạm 5 phút)';
+  $('reload').title = SHS.can(USER,'listening.admin') ? 'Đọc lại ngay từ Sheet SHS Listening' : 'Tải lại (số liệu lưu tạm 5 phút)';
   $('shell').classList.add('on');
   loadPrefs();
   setRange(st.range);
