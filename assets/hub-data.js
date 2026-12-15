@@ -28,7 +28,7 @@ window.HUB_DATA = {
     sys: 'MARCOM OVERVIEW\nHàng Chờ duyệt bài đăng: quản trị viên dashboard duyệt\nSố chuyển đổi từ CSV của TT.Digital, CNTT (nhập tay)', next: 'Ma Số chạy thử từ tháng 12/2026' },
   { id: 'noidung', name: 'Nội dung', state: 'Đề xuất', label: 'Đề xuất',
     agent: 'Ma Bút | soạn bài PR, social, bài sản phẩm; rà thương hiệu và tuân thủ | đề xuất',
-    people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí\nMs Ngọc | duyệt bài sản phẩm | ảnh: A6',
+    people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí | ảnh: A7\nMs Ngọc | duyệt bài sản phẩm | ảnh: A6',
     sys: '', next: 'Chờ chốt luồng soạn và rà' },
   { id: 'studio', name: 'SH Studio', state: 'Đề xuất', label: 'Đề xuất',
     agent: '', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3', sys: 'Video, graphic, livestream',
@@ -43,7 +43,7 @@ window.HUB_DATA = {
     next: 'Anh bổ sung người phụ trách và việc' },
   { id: 'ngansach', name: 'Kho ngân sách & Tờ trình', state: 'Đề xuất', label: 'Đề xuất',
     agent: 'Ma Quỹ | theo dõi % thực hiện, cảnh báo vượt, soát lỗi nhập liệu, theo dõi tờ trình | đề xuất',
-    people: 'Ms Huệ | nhóm A\nMs Diễm | nhóm A4, B, D | ảnh: A5\nMs Ngọc | nhóm C | ảnh: A6\nMs Nhi | nhóm E3, F | ảnh: A4',
+    people: 'Ms Huệ | nhóm A | ảnh: A7\nMs Diễm | nhóm A4, B, D | ảnh: A5\nMs Ngọc | nhóm C | ảnh: A6\nMs Nhi | nhóm E3, F | ảnh: A4',
     sys: '', next: 'Chờ anh chốt cách làm và phân quyền' }
 ]
 };
