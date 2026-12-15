@@ -4,7 +4,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 
 | Trang | Ai dùng | Làm gì |
 |---|---|---|
-| `index.html` — **Trang chủ: Tổ Kiến Marcom SHS** | Viewer, Admin | Bản đồ các mảng việc Marcom: ai (người, agent) đang làm gì. Nội dung ở `assets/to-kien.js` |
+| `index.html` — **Trang chủ: Tàu Marcom SHS** | Viewer, Admin | Bản đồ các mảng việc Marcom: ai (người, agent) đang làm gì. Nội dung ở `assets/hub-data.js` |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
 | `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
@@ -136,7 +136,7 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 ## Cấu trúc thư mục
 
 ```
-index.html            Trang chủ: Tổ Kiến Marcom SHS
+index.html            Trang chủ: Tàu Marcom SHS
 product.html          Product Marketing
 cms.html              Quản trị dữ liệu
 marcom.html           MARCOM OVERVIEW (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
