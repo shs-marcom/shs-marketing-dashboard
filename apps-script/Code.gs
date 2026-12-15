@@ -9,12 +9,13 @@
  *  - Quản lý key (chỉ key Chủ hệ thống).
  *  - Hàng chờ duyệt bài Facebook / YouTube và cập nhật số liệu kênh (file TuDong.gs).
  *  - Phân hệ Marcom tổng: kênh sở hữu, nhóm nội dung, PR, chuyển đổi (file MarcomTong.gs).
+ *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.6.0';
+var API_VERSION = '1.7.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -96,6 +97,7 @@ function route_(b) {
   if (action === 'ping') return { ok: true, version: API_VERSION };
 
   var s = requireSession_(b.token);
+  if (action.indexOf('kanban.') === 0) return kanbanRoute_(action, s, b); // Bảng việc Marcom + Ma Lôm Côm (Kanban.gs, MaLomCom.gs)
   switch (action) {
     case 'me': return { ok: true, user: publicUser_(s) };
     case 'logout': CacheService.getScriptCache().remove('sess_' + b.token); return { ok: true };

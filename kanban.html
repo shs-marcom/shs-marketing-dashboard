@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bảng việc Marcom – TT.Marcom SHS</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+/* Bảng việc Marcom (Kanban) chuyển từ web app cũ sang dashboard. Dữ liệu vẫn ở Sheet MARCOM BOARD.
+   Ma Lôm Côm (chú Ma xanh lá) giữ bảng: chấm tâm trạng từng thẻ, sáng ngày làm việc gửi mail riêng. */
+:root{--muted:#5A6780;--panel:#fff;--mlc:#3FCF6A;--mlcdk:#145C2B;--mlcbg:#E9F9EE;--redtx:#C62A1E;--redbg:#FFEDEA;--ambtx:#A86A00;--ambbg:#FFF6E0}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.wrap{display:none;padding:14px 18px 40px;max-width:1600px;margin:0 auto}
+.wrap.on{display:block}
+.flt{animation:mlcFloat 3.2s ease-in-out infinite}
+@keyframes mlcFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.flt{animation:none}}
+
+/* Dải Ma Lôm Côm */
+.mlc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:linear-gradient(120deg,#E9F9EE,#F6FFF8);
+  border:1px solid #CDEFD8;border-radius:14px;padding:10px 16px;margin-bottom:12px}
+.mlc .ghost{width:92px;height:96px}
+.mlc .ghost svg{width:100%;height:100%;overflow:visible}
+.mlc .say{background:#fff;border:1.5px solid #9FE2B5;border-radius:14px;padding:9px 13px;position:relative;font-size:13.5px;color:#0B3D1D;max-width:620px}
+.mlc .say:before{content:'';position:absolute;left:-8px;top:22px;border:8px solid transparent;border-right-color:#9FE2B5;border-left:0}
+.mlc .say b{color:var(--mlcdk)}
+.mlc .ppl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:2px 9px 2px 3px;font-size:12px;cursor:pointer;color:var(--ink)}
+.chip svg{width:24px;height:25px}
+.chip .l{color:var(--redtx);font-weight:700}
+.chip.on{border-color:var(--mlcdk);background:var(--mlcbg)}
+.mlc .ctl{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:170px}
+.mlc .ctl .mode{font-size:11.5px;color:var(--muted);text-align:center}
+.mlc .ctl .mode b{color:var(--mlcdk)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--navy);border-radius:8px;padding:7px 12px;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover{background:var(--navy-soft)}
+.btn.green{background:var(--mlc);border-color:var(--mlc);color:#0B3D1D}
+.btn.navy{background:var(--navy);border-color:var(--navy);color:#fff}
+.btn.danger{color:var(--redtx);border-color:#F3C4BF}
+
+/* Thanh lọc */
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar input,.bar select{border:1px solid var(--line);border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;background:#fff;color:var(--ink)}
+.bar input{min-width:200px}
+.bar .sp{flex:1}
+.bar label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer}
+.bar .cnt{font-size:12px;color:var(--muted)}
+
+/* Bảng */
+.board{display:grid;grid-template-columns:repeat(5,minmax(240px,1fr));gap:10px;align-items:start;overflow-x:auto;padding-bottom:6px}
+.col{background:#EDF1F7;border-radius:12px;padding:8px;min-height:200px;transition:background .15s}
+.col.over{background:#DCE8FA;outline:2px dashed var(--navy2)}
+.col h3{display:flex;align-items:center;gap:6px;margin:2px 4px 8px;font-size:13px;color:var(--navy);text-transform:uppercase;letter-spacing:.4px}
+.col h3 .n{background:#fff;border-radius:99px;padding:0 8px;font-size:11.5px;color:var(--muted)}
+.col h3 .add{margin-left:auto;border:0;background:none;color:var(--navy2);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+.cards{display:flex;flex-direction:column;gap:8px;min-height:40px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 10px 8px;cursor:pointer;position:relative;box-shadow:0 1px 2px rgba(10,39,98,.05)}
+.card:hover{border-color:#B9C6DE}
+.card.drag{opacity:.45}
+.card.p-Cao{border-left:4px solid var(--orange)}
+.card .top{display:flex;gap:6px;align-items:center;margin-bottom:4px;flex-wrap:wrap}
+.lane{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;border-radius:5px;padding:1px 6px;background:var(--navy-soft);color:var(--navy)}
+.lane.l0{background:#FFE3D3;color:#B23F00}.lane.l1{background:#E3E9FF;color:#2F45A8}.lane.l2{background:#E2F3FF;color:#0F5C8F}
+.lane.l3{background:#FFF1CC;color:#8A5B00}.lane.l4{background:#F3E6FF;color:#6B2FA0}.lane.l5{background:#FFE4EE;color:#A0204F}
+.flag{font-size:10.5px;font-weight:700;border-radius:5px;padding:1px 6px;background:var(--redbg);color:var(--redtx)}
+.flag.f-Chú{background:var(--ambbg);color:var(--ambtx)}
+.card .t{font-weight:600;font-size:13.5px;color:var(--ink);line-height:1.4;padding-right:26px;word-break:break-word}
+.card .m{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:var(--muted)}
+.card .m .late{color:var(--redtx);font-weight:700}
+.card .m .soon{color:var(--ambtx);font-weight:700}
+.card .pics{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px}
+.pic{font-size:11px;background:#F0F3F9;border-radius:99px;padding:1px 7px;color:var(--navy)}
+.card .mg{position:absolute;right:4px;top:4px;width:28px;height:30px}
+.card .mg svg{width:100%;height:100%;overflow:visible}
+.card .why{display:block;font-size:11px;color:var(--mlcdk);margin-top:5px;font-style:italic}
+.card.snooze .why{color:var(--muted)}
+.empty{color:var(--muted);font-size:12.5px;padding:6px 4px}
+
+/* Ngăn kéo sửa thẻ */
+.dr-bg{position:fixed;inset:0;background:rgba(8,20,45,.45);z-index:250;display:flex;justify-content:flex-end}
+.dr{background:#fff;width:min(560px,100%);height:100%;overflow:auto;box-shadow:-10px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.dr header{background:var(--navy);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2}
+.dr header h2{margin:0;font-size:15px;flex:1}
+.dr header button{background:rgba(255,255,255,.15);border:0;color:#fff;border-radius:6px;padding:4px 10px;cursor:pointer;font:inherit}
+.dr .bd{padding:14px 18px 20px;display:flex;flex-direction:column;gap:12px}
+.fld label{display:block;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.fld input,.fld select,.fld textarea{width:100%;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:13.5px;color:var(--ink);background:#fff}
+.fld textarea{resize:vertical;min-height:70px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks label{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:12.5px;cursor:pointer;text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink)}
+.picks label.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.picks input{display:none}
+.subs{display:flex;flex-direction:column;gap:4px}
+.sub{display:flex;gap:6px;align-items:center}
+.sub input[type=text]{flex:1;border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit;font-size:13px}
+.sub input[type=checkbox]{width:16px;height:16px;accent-color:var(--green)}
+.sub button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px}
+.linkbtn{border:0;background:none;color:var(--navy2);cursor:pointer;font:inherit;font-size:12.5px;text-decoration:underline;padding:0;align-self:flex-start}
+.acts{display:flex;gap:8px;flex-wrap:wrap;padding-top:4px}
+.acts .sp{flex:1}
+.mlcnote{display:flex;gap:10px;align-items:center;background:var(--mlcbg);border:1px solid #CDEFD8;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#0B3D1D}
+.mlcnote svg{width:40px;height:42px;flex:none;overflow:visible}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:6px}
+.tabs button{border:0;background:none;padding:7px 10px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.tabs button.on{color:var(--navy);border-bottom-color:var(--orange);font-weight:600}
+.cmts{display:flex;flex-direction:column;gap:8px}
+.cmt{background:#F6F8FC;border-radius:8px;padding:7px 10px;font-size:13px}
+.cmt .h{font-size:11.5px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.cmt .h b{color:var(--navy)}
+.cmt .h button{border:0;background:none;color:var(--navy2);cursor:pointer;font-size:11.5px;padding:0;text-decoration:underline}
+.cmt .x{white-space:pre-wrap;word-break:break-word}
+.cmtnew{display:flex;gap:6px;align-items:flex-end}
+.cmtnew textarea{flex:1;border:1.5px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;font-size:13px;min-height:44px;resize:vertical}
+.hist{font-size:12.5px;display:flex;flex-direction:column;gap:4px}
+.hist div{border-bottom:1px dashed var(--line);padding-bottom:4px}
+.hist span{color:var(--muted)}
+
+/* Xem trước mail */
+.mails{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px;min-height:60vh}
+.mails .lst{display:flex;flex-direction:column;gap:6px;max-height:70vh;overflow:auto}
+.mails .lst button{display:flex;gap:6px;align-items:center;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px;font:inherit;font-size:12px;cursor:pointer;color:var(--ink)}
+.mails .lst button.on{border-color:var(--mlcdk);background:var(--mlcbg)}
+.mails .lst svg{width:30px;height:32px;flex:none}
+.mails iframe{width:100%;height:70vh;border:1px solid var(--line);border-radius:8px;background:#eef8f1}
+.ui-modal.wide{max-width:1000px}
+
+@media (max-width:900px){
+  .mlc{grid-template-columns:auto minmax(0,1fr)}
+  .mlc .ctl{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;min-width:0}
+  .board{grid-template-columns:repeat(5,84vw);scroll-snap-type:x mandatory}
+  .col{scroll-snap-align:start}
+  .mails{grid-template-columns:1fr}
+  .mails .lst{flex-direction:row;overflow:auto;max-height:none}
+  .mails .lst button{flex:none}
+}
+@media (max-width:560px){
+  .wrap{padding:10px 10px 30px}
+  .mlc .ghost{width:64px;height:66px}
+  .bar input{min-width:0;flex:1}
+  .row3{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<header class="shs-top">
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div>
+    <h1>BẢNG VIỆC MARCOM</h1>
+    <div class="sub">Kanban TT.Marcom SHS · Ma Lôm Côm trông bảng</div>
+  </div>
+  <div class="spacer"></div>
+  <button class="shs-btn orange" id="reload" type="button">Tải lại</button>
+  <a class="shs-btn ghost" href="index.html">Trang chủ</a>
+  <div id="userSlot"></div>
+</header>
+
+<main class="wrap" id="wrap">
+  <section class="mlc" aria-label="Ma Lôm Côm">
+    <div class="ghost" id="mlcGhost"></div>
+    <div>
+      <div class="say" id="mlcSay">Ma Lôm Côm đang soi bảng…</div>
+      <div class="ppl" id="mlcPpl"></div>
+    </div>
+    <div class="ctl" id="mlcCtl"></div>
+  </section>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="Tìm đầu việc, ghi chú, mã thẻ…" aria-label="Tìm thẻ">
+    <select id="fPic" aria-label="Lọc theo người"><option value="">Tất cả mọi người</option></select>
+    <select id="fLane" aria-label="Lọc theo mảng"><option value="">Tất cả mảng</option></select>
+    <label><input type="checkbox" id="fMine"> Việc của tôi</label>
+    <label><input type="checkbox" id="fStuck"> Chỉ thẻ Ma Lôm Côm đang soi</label>
+    <span class="cnt" id="cnt"></span>
+    <span class="sp"></span>
+    <button class="btn navy" id="btnNew" type="button">+ Thẻ mới</button>
+    <button class="btn" id="btnArch" type="button" hidden>Đã lưu trữ</button>
+  </div>
+
+  <div class="board" id="board"></div>
+</main>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/malomcom.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = SHS.esc;
+let USER = null, D = null, ME = '';
+const ST_LABEL = {'Backlog':'Backlog','To-do':'Cần làm','Doing':'Đang làm','Review':'Chờ duyệt','Done':'Xong'};
+
+function todayStr(){ const d = new Date(Date.now() + 7*36e5); return d.toISOString().slice(0,10); }
+function daysTo(dl){ if(!dl) return null; const a = Date.parse(todayStr()+'T00:00:00Z'), b = Date.parse(dl+'T00:00:00Z'); return Math.round((b-a)/864e5); }
+function fdt(iso){ if(!iso) return ''; const d = new Date(Date.parse(iso) + 7*36e5), p = n=>String(n).padStart(2,'0'); return p(d.getUTCDate())+'/'+p(d.getUTCMonth()+1)+' '+p(d.getUTCHours())+':'+p(d.getUTCMinutes()); }
+function dm(dl){ if(!dl) return ''; const p = dl.split('-'); return p[2]+'/'+p[1]; }
+function pics(s){ return String(s||'').split(',').map(x=>x.trim()).filter(Boolean); }
+function subCount(s){ let d=0,t=0; String(s||'').split('\n').forEach(l=>{ const m=l.match(/^\s*\[( |x|X)\]/); if(m){t++; if(m[1]!==' ')d++;} }); return {d,t}; }
+function title(n){ const m = (D && D.members || []).find(x=>x.name===n); return m ? m.title : n; }
+function laneCls(l){ const i = (D.lanes||[]).indexOf(l); return i>=0 && i<6 ? 'l'+i : ''; }
+
+/* ---------- Tải ---------- */
+async function load(quiet){
+  if(!quiet) SHS.loading(true, 'Ma Lôm Côm đang soi bảng…');
+  try{
+    D = await SHS.api('kanban.board', {});
+    ME = D.me || '';
+    fillFilters(); renderMlc(); render();
+  }catch(e){ SHS.toast(e.message || 'Không tải được bảng.', 'err'); }
+  finally{ SHS.loading(false); }
+}
+
+function fillFilters(){
+  const fp = $('fPic'), fl = $('fLane'), v1 = fp.value, v2 = fl.value;
+  fp.innerHTML = '<option value="">Tất cả mọi người</option>' + D.members.map(m=>`<option value="${esc(m.name)}">${esc(m.title)}</option>`).join('');
+  fl.innerHTML = '<option value="">Tất cả mảng</option>' + D.lanes.map(l=>`<option>${esc(l)}</option>`).join('');
+  fp.value = v1; fl.value = v2;
+  $('fMine').parentNode.hidden = !ME;
+  $('btnArch').hidden = !D.isAdmin;
+}
+
+/* ---------- Ma Lôm Côm ---------- */
+function renderMlc(){
+  const t = D.totals || {}, ppl = D.people || [];
+  const good = ppl.filter(p=>p.done7>0);
+  const mood = !t.late && !t.stone ? (good.length ? 'Ăn mừng' : 'Chào buổi sáng') : t.stone ? 'Soi' : 'Sốt ruột';
+  $('mlcGhost').innerHTML = MLC.draw(mood);
+  let say = `<b>${t.open||0}</b> thẻ đang mở, <b>${t.late||0}</b> quá hạn` + (t.stone ? `, <b>${t.stone}</b> đã hóa đá` : '') + (t.soon ? `, <b>${t.soon}</b> sắp tới hạn` : '') + '. ';
+  if(good.length) say += 'Tuần này ' + good.map(p=>esc(p.title)+' xong '+p.done7+' việc').join(', ') + ', tớ tung kim tuyến đây. ';
+  else if(t.late) say += 'Thẻ nào có tớ ngồi trên góc là tớ đang để mắt. Ghi một dòng vào thẻ là tớ im 3 ngày.';
+  else say += 'Board sạch bóng, tớ đi pha cà phê.';
+  $('mlcSay').innerHTML = say;
+  const fp = $('fPic').value;
+  $('mlcPpl').innerHTML = ppl.filter(p=>p.open||p.done7).map(p=>
+    `<button type="button" class="chip${fp===p.name?' on':''}" data-p="${esc(p.name)}" title="${esc(p.title)}: ${p.open} thẻ mở, ${p.late} quá hạn, xong ${p.done7} trong 7 ngày${p.lastSeen?', ghé board '+SHS.fmtDateVN(p.lastSeen.slice(0,10)):''}">${MLC.draw(p.mood)}${esc(p.title)} · ${p.open}${p.late?` <span class="l">· ${p.late} trễ</span>`:''}</button>`).join('');
+  $('mlcPpl').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ $('fPic').value = $('fPic').value===b.dataset.p ? '' : b.dataset.p; renderMlc(); render(); });
+
+  const c = $('mlcCtl'), m = D.mlc || {};
+  if(!D.isAdmin){ c.innerHTML = ''; return; }
+  let h = `<button class="btn green" type="button" id="mlcPrev">Xem mail sáng mai</button>`;
+  if(D.isOwner){
+    h += `<button class="btn" type="button" id="mlcSend">Gửi thử cho tôi</button>`;
+    h += `<button class="btn" type="button" id="mlcMode">${m.mode==='live'?'Chuyển về chế độ thử':'Bật gửi thật'}</button>`;
+    h += `<button class="btn" type="button" id="mlcTrig">${m.trigger?'Tắt lịch 8h30':'Bật lịch 8h30'}</button>`;
+  }
+  h += `<div class="mode">${m.mode==='live'?'<b>Gửi thật</b>: mail tới đúng người':'<b>Chế độ thử</b>: mọi mail chỉ tới Mr Hiệp'}${m.trigger?' · lịch 8h30 T2–T6':' · chưa bật lịch'}</div>`;
+  c.innerHTML = h;
+  $('mlcPrev').onclick = previewMails;
+  if(D.isOwner){
+    $('mlcSend').onclick = async ()=>{
+      if(!await SHS.confirm('Gửi thử', 'Gửi toàn bộ mail Ma Lôm Côm của hôm nay tới hộp thư Mr Hiệp (không ai khác nhận)?', 'Gửi thử')) return;
+      SHS.loading(true,'Đang gửi…'); try{ const r = await SHS.api('kanban.mlc.send',{}); SHS.toast('Đã gửi '+r.sent+' mail thử tới Mr Hiệp.'); }catch(e){ SHS.toast(e.message,'err'); } finally{ SHS.loading(false); }
+    };
+    $('mlcMode').onclick = async ()=>{
+      const live = m.mode!=='live';
+      const ok = await SHS.confirm(live?'Bật gửi thật':'Về chế độ thử', live
+        ? 'Từ giờ mail riêng của Ma Lôm Côm (nhắc việc, khen, giao việc, chờ duyệt, xong việc, thảo luận) sẽ gửi tới đúng từng người trong tab MEMBERS. Bản tổng vẫn chỉ gửi Mr Hiệp.'
+        : 'Mọi mail của Ma Lôm Côm sẽ chỉ gửi tới Mr Hiệp, kèm ghi chú người nhận thật.', live?'Bật gửi thật':'Về chế độ thử', live);
+      if(!ok) return;
+      try{ await SHS.api('kanban.mlc.mode',{mode: live?'live':'test'}); await load(true); }catch(e){ SHS.toast(e.message,'err'); }
+    };
+    $('mlcTrig').onclick = async ()=>{
+      try{ await SHS.api('kanban.mlc.install',{on: !m.trigger}); SHS.toast(m.trigger?'Đã tắt lịch.':'Đã bật lịch 8h30, thứ Hai đến thứ Sáu.'); await load(true); }catch(e){ SHS.toast(e.message,'err'); }
+    };
+  }
+}
+
+async function previewMails(){
+  SHS.loading(true, 'Ma Lôm Côm đang soạn mail…');
+  let r; try{ r = await SHS.api('kanban.mlc.preview',{}); }catch(e){ SHS.toast(e.message,'err'); return; } finally{ SHS.loading(false); }
+  if(!r.mails.length){ SHS.modal({title:'Mail sáng mai', text:'Sáng mai Ma Lôm Côm không có gì để nhắc hay khen.'}); return; }
+  const lst = r.mails.map((m,i)=>`<button type="button" data-i="${i}">${MLC.draw(m.mood)}<span><b>${m.kind==='summary'?'Bản tổng · ':''}${esc(m.to)}</b><br>${esc(m.subject)}</span></button>`).join('');
+  SHS.modal({ title:'Mail Ma Lôm Côm sẽ gửi (' + r.mails.length + ')', html:`<div class="mails"><div class="lst">${lst}</div><iframe sandbox="" title="Nội dung mail"></iframe></div>`,
+    onOpen(bg){
+      bg.querySelector('.ui-modal').classList.add('wide');
+      const fr = bg.querySelector('iframe'), bs = bg.querySelectorAll('.lst button');
+      const show = i => { bs.forEach(b=>b.classList.toggle('on', +b.dataset.i===i)); const m = r.mails[i]; fr.srcdoc = '<meta charset="utf-8"><div style="font:13px Arial;padding:10px 14px;color:#22304a"><b>Tiêu đề:</b> '+esc(m.subject)+'</div>' + m.html; };
+      bs.forEach(b=>b.onclick=()=>show(+b.dataset.i)); show(0);
+    }});
+}
+
+/* ---------- Bảng ---------- */
+function visible(){
+  const q = $('q').value.trim().toLowerCase(), fp = $('fPic').value, fl = $('fLane').value, mine = $('fMine').checked, stuck = $('fStuck').checked;
+  return D.cards.filter(c=>{
+    if(fp && pics(c.pic).indexOf(fp)<0) return false;
+    if(mine && pics(c.pic).indexOf(ME)<0) return false;
+    if(fl && c.lane!==fl) return false;
+    if(stuck && !(c.mlc && c.mlc.mood!=='Sốt ruột')) return false;
+    if(q && (c.id+' '+c.task+' '+c.note+' '+c.pic+' '+c.sub).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+}
+
+function cardHtml(c){
+  const dd = daysTo(c.dl), sc = subCount(c.sub), done = c.status==='Done';
+  let dl = '';
+  if(c.dl){
+    if(!done && dd<0) dl = `<span class="late">Trễ ${-dd} ngày (${dm(c.dl)})</span>`;
+    else if(!done && dd<=2) dl = `<span class="soon">${dd===0?'Hạn hôm nay':'Còn '+dd+' ngày'} (${dm(c.dl)})</span>`;
+    else dl = `<span>Hạn ${dm(c.dl)}</span>`;
+  }
+  const mg = c.mlc ? `<span class="mg" title="Ma Lôm Côm: ${esc(c.mlc.mood)} · ${esc(c.mlc.why)}">${MLC.draw(c.mlc.mood)}</span>` : '';
+  return `<div class="card p-${esc(c.prio)}${c.mlc&&c.mlc.snooze?' snooze':''}" draggable="true" data-id="${esc(c.id)}" tabindex="0" role="button" aria-label="${esc(c.task)}">
+    ${mg}<div class="top"><span class="lane ${laneCls(c.lane)}">${esc(c.lane)}</span>${c.flag?`<span class="flag f-${esc(c.flag.split(' ')[0])}">${esc(c.flag)}</span>`:''}${c.prio==='Cao'?'<span class="flag">Ưu tiên cao</span>':''}</div>
+    <div class="t">${esc(c.task)}</div>
+    <div class="m"><span>${esc(c.id)}</span>${dl}${sc.t?`<span>☑ ${sc.d}/${sc.t}</span>`:''}${c.cmt?`<span>💬 ${c.cmt}</span>`:''}</div>
+    ${pics(c.pic).length?`<div class="pics">${pics(c.pic).map(p=>`<span class="pic">${esc(title(p))}</span>`).join('')}</div>`:''}
+    ${c.mlc?`<span class="why">${esc(c.mlc.why)}${c.mlc.snooze?' · vừa cập nhật, tớ để yên':''}</span>`:''}
+  </div>`;
+}
+
+function render(){
+  const list = visible();
+  $('cnt').textContent = list.length + ' / ' + D.cards.length + ' thẻ';
+  const by = {}; D.statuses.forEach(s=>by[s]=[]);
+  list.forEach(c=>{ (by[c.status]||(by[c.status]=[])).push(c); });
+  $('board').innerHTML = D.statuses.map(s=>{
+    const cs = (by[s]||[]).sort((a,b)=>a.order-b.order);
+    return `<section class="col" data-st="${esc(s)}"><h3>${esc(ST_LABEL[s]||s)} <span class="n">${cs.length}</span><button class="add" type="button" data-new="${esc(s)}" title="Thêm thẻ vào cột này" aria-label="Thêm thẻ vào ${esc(s)}">+</button></h3>
+      <div class="cards">${cs.map(cardHtml).join('') || '<div class="empty">Trống</div>'}</div></section>`;
+  }).join('');
+  bindBoard();
+}
+
+let dragId = null;
+function bindBoard(){
+  $('board').querySelectorAll('.card').forEach(el=>{
+    el.onclick = ()=>openCard(el.dataset.id);
+    el.onkeydown = e=>{ if(e.key==='Enter') openCard(el.dataset.id); };
+    el.ondragstart = e=>{ dragId = el.dataset.id; el.classList.add('drag'); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setData('text/plain', dragId); };
+    el.ondragend = ()=>{ el.classList.remove('drag'); dragId = null; };
+  });
+  $('board').querySelectorAll('.col').forEach(col=>{
+    col.ondragover = e=>{ if(!dragId) return; e.preventDefault(); col.classList.add('over'); };
+    col.ondragleave = e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove('over'); };
+    col.ondrop = e=>{ e.preventDefault(); col.classList.remove('over'); const id = dragId || e.dataTransfer.getData('text/plain'); if(id) moveCard(id, col.dataset.st); };
+  });
+  $('board').querySelectorAll('[data-new]').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openCard(null, b.dataset.new); });
+}
+
+async function moveCard(id, st){
+  const c = D.cards.find(x=>x.id===id); if(!c || c.status===st) return;
+  const inCol = D.cards.filter(x=>x.status===st);
+  const order = inCol.length ? Math.min.apply(null, inCol.map(x=>x.order)) - 1 : 1;
+  const old = c.status; c.status = st; c.order = order; render();
+  try{ await SHS.api('kanban.move', {id, status: st, order}); SHS.toast(st==='Done' ? 'Xong! Ma Lôm Côm tung kim tuyến 🎉' : 'Đã chuyển sang ' + (ST_LABEL[st]||st) + '.'); load(true); }
+  catch(e){ c.status = old; render(); SHS.toast(e.message,'err'); }
+}
+
+/* ---------- Ngăn kéo thẻ ---------- */
+function subsToRows(s){ return String(s||'').split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{ const m = l.match(/^\[( |x|X)\]\s*(.*)$/); return m ? {d: m[1]!==' ', t: m[2]} : {d:false, t:l}; }); }
+function rowsToSubs(rows){ return rows.filter(r=>r.t.trim()).map(r=>(r.d?'[x] ':'[ ] ')+r.t.trim()).join('\n'); }
+
+function openCard(id, status){
+  const c = id ? D.cards.find(x=>x.id===id) : {lane: D.lanes[3]||D.lanes[0], status: status||'To-do', task:'', pic: ME||'', sub:'', dl:'', note:'', prio:'TB', flag:''};
+  if(!c) return;
+  const isNew = !id;
+  let subs = subsToRows(c.sub);
+  const bg = document.createElement('div'); bg.className = 'dr-bg';
+  const opt = (arr, v, blank) => (blank?'<option value=""></option>':'') + arr.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+  const picSel = pics(c.pic);
+  bg.innerHTML = `<div class="dr" role="dialog" aria-modal="true" aria-label="${isNew?'Thẻ mới':'Sửa thẻ'}">
+    <header><h2>${isNew?'Thẻ mới':esc(c.id)}</h2><button type="button" data-x>Đóng</button></header>
+    <div class="bd">
+      ${c.mlc?`<div class="mlcnote">${MLC.draw(c.mlc.mood)}<div><b>Ma Lôm Côm: ${esc(c.mlc.mood)}.</b> ${esc(c.mlc.why)}.${c.mlc.snooze?' Thẻ vừa có cập nhật nên tớ để yên.':' Cập nhật thẻ hoặc ghi một dòng thảo luận là tớ để yên 3 ngày.'}</div></div>`:''}
+      <div class="fld"><label for="fTask">Đầu việc</label><textarea id="fTask" rows="2" maxlength="300">${esc(c.task)}</textarea></div>
+      <div class="row3">
+        <div class="fld"><label for="fLane2">Mảng</label><select id="fLane2">${opt(D.lanes, c.lane)}</select></div>
+        <div class="fld"><label for="fSt">Trạng thái</label><select id="fSt">${D.statuses.map(s=>`<option value="${esc(s)}"${s===c.status?' selected':''}>${esc(ST_LABEL[s]||s)}</option>`).join('')}</select></div>
+        <div class="fld"><label for="fDl">Hạn</label><input id="fDl" type="date" value="${esc(c.dl)}"></div>
+      </div>
+      <div class="row2">
+        <div class="fld"><label for="fPr">Ưu tiên</label><select id="fPr">${opt(D.priorities, c.prio, true)}</select></div>
+        <div class="fld"><label for="fFl">Cờ</label><select id="fFl">${opt(D.flags, c.flag, true)}</select></div>
+      </div>
+      <div class="fld"><label>Người phụ trách (người chọn đầu tiên là PIC chính)</label><div class="picks" id="fPics">${D.members.map(m=>`<label class="${picSel.indexOf(m.name)>=0?'on':''}"><input type="checkbox" value="${esc(m.name)}"${picSel.indexOf(m.name)>=0?' checked':''}>${esc(m.title)}</label>`).join('')}</div></div>
+      <div class="fld"><label>Việc con</label><div class="subs" id="fSubs"></div><button type="button" class="linkbtn" id="addSub">+ Thêm việc con</button></div>
+      <div class="fld"><label for="fNote">Ghi chú</label><textarea id="fNote" rows="3" maxlength="3000">${esc(c.note)}</textarea></div>
+      <div class="acts">
+        <button class="btn navy" type="button" id="save">${isNew?'Tạo thẻ':'Lưu'}</button>
+        <span class="sp"></span>
+        ${!isNew && D.isAdmin ? '<button class="btn" type="button" id="arch">Lưu trữ</button><button class="btn danger" type="button" id="del">Xóa</button>' : ''}
+      </div>
+      ${isNew?'':`<div class="tabs"><button type="button" class="on" data-tab="c">Thảo luận</button><button type="button" data-tab="h">Lịch sử</button></div><div id="tabBody"></div>`}
+    </div></div>`;
+  document.body.appendChild(bg);
+  const q = s => bg.querySelector(s);
+  let order = picSel.slice();
+  const close = () => { bg.remove(); document.removeEventListener('keydown', onKey); };
+  function onKey(e){ if(e.key==='Escape') close(); }
+  document.addEventListener('keydown', onKey);
+  q('[data-x]').onclick = close;
+  bg.addEventListener('click', e=>{ if(e.target===bg) close(); });
+  q('#fPics').querySelectorAll('input').forEach(inp=>inp.onchange=()=>{
+    inp.parentNode.classList.toggle('on', inp.checked);
+    order = order.filter(n=>n!==inp.value); if(inp.checked) order.push(inp.value);
+  });
+  function drawSubs(){
+    q('#fSubs').innerHTML = subs.map((r,i)=>`<div class="sub"><input type="checkbox" data-i="${i}"${r.d?' checked':''} aria-label="Xong"><input type="text" data-i="${i}" value="${esc(r.t)}" aria-label="Việc con ${i+1}"><button type="button" data-rm="${i}" aria-label="Bỏ">×</button></div>`).join('');
+    q('#fSubs').querySelectorAll('input[type=checkbox]').forEach(x=>x.onchange=()=>subs[+x.dataset.i].d = x.checked);
+    q('#fSubs').querySelectorAll('input[type=text]').forEach(x=>x.oninput=()=>subs[+x.dataset.i].t = x.value);
+    q('#fSubs').querySelectorAll('[data-rm]').forEach(x=>x.onclick=()=>{ subs.splice(+x.dataset.rm,1); drawSubs(); });
+  }
+  drawSubs();
+  q('#addSub').onclick = ()=>{ subs.push({d:false,t:''}); drawSubs(); const ins = q('#fSubs').querySelectorAll('input[type=text]'); ins[ins.length-1].focus(); };
+  q('#save').onclick = async ()=>{
+    const card = { id: c.id||'', task: q('#fTask').value, lane: q('#fLane2').value, status: q('#fSt').value, dl: q('#fDl').value,
+      prio: q('#fPr').value, flag: q('#fFl').value, pic: order.join(', '), sub: rowsToSubs(subs), note: q('#fNote').value };
+    if(!card.task.trim()){ SHS.toast('Nhập tên đầu việc.','err'); return; }
+    q('#save').disabled = true;
+    try{ const r = await SHS.api('kanban.save', {card}); SHS.toast(isNew ? 'Đã tạo thẻ ' + r.id + '.' : 'Đã lưu.'); close(); load(true); }
+    catch(e){ SHS.toast(e.message,'err'); q('#save').disabled = false; }
+  };
+  if(!isNew && D.isAdmin){
+    q('#arch').onclick = async ()=>{ if(!await SHS.confirm('Lưu trữ thẻ', 'Cất thẻ <b>'+esc(c.id)+'</b> khỏi bảng? Có thể khôi phục trong mục Đã lưu trữ.', 'Lưu trữ')) return;
+      try{ await SHS.api('kanban.archive',{id:c.id}); close(); load(true); }catch(e){ SHS.toast(e.message,'err'); } };
+    q('#del').onclick = async ()=>{ if(!await SHS.confirm('Xóa thẻ', 'Xóa hẳn thẻ <b>'+esc(c.id)+'</b>? Không khôi phục được. Nếu chỉ muốn cất đi, chọn Lưu trữ.', 'Xóa hẳn', true)) return;
+      try{ await SHS.api('kanban.delete',{id:c.id}); close(); load(true); }catch(e){ SHS.toast(e.message,'err'); } };
+  }
+  if(!isNew){
+    q('.tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{ q('.tabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); b.dataset.tab==='c' ? loadCmts() : loadHist(); });
+    loadCmts();
+  }
+  async function loadCmts(){
+    const tb = q('#tabBody'); tb.innerHTML = '<div class="empty">Đang tải…</div>';
+    let r; try{ r = await SHS.api('kanban.comments',{cardId:c.id}); }catch(e){ tb.innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; return; }
+    tb.innerHTML = `<div class="cmts">${r.items.map(x=>`<div class="cmt"><div class="h"><b>${esc(title(x.who))}</b><span>${esc(fdt(x.at))}${x.edited?' · đã sửa':''}</span>${x.canEdit?`<button type="button" data-ed="${esc(x.id)}">Sửa</button>`:''}${x.canDelete?`<button type="button" data-dl="${esc(x.id)}">Xóa</button>`:''}</div><div class="x">${esc(x.text)}</div></div>`).join('') || '<div class="empty">Chưa có thảo luận.</div>'}
+      <div class="cmtnew"><textarea id="cmtTx" placeholder="Viết cập nhật hoặc câu hỏi… (Ctrl+Enter để gửi)" maxlength="2000"></textarea><button class="btn navy" type="button" id="cmtGo">Gửi</button></div></div>`;
+    const go = async ()=>{ const t = q('#cmtTx').value.trim(); if(!t) return; q('#cmtGo').disabled = true;
+      try{ await SHS.api('kanban.comment.add',{cardId:c.id, text:t}); c.cmt = (c.cmt||0)+1; loadCmts(); }catch(e){ SHS.toast(e.message,'err'); q('#cmtGo').disabled = false; } };
+    q('#cmtGo').onclick = go;
+    q('#cmtTx').onkeydown = e=>{ if(e.key==='Enter' && (e.ctrlKey||e.metaKey)) go(); };
+    tb.querySelectorAll('[data-ed]').forEach(b=>b.onclick=async ()=>{
+      const it = r.items.find(x=>x.id===b.dataset.ed);
+      const t = await SHS.modal({title:'Sửa thảo luận', html:`<textarea rows="4" id="edTx">${esc(it.text)}</textarea>`, buttons:[{label:'Hủy',value:null},{label:'Lưu',cls:'primary',collect:bgm=>bgm.querySelector('#edTx').value}]});
+      if(t===null || t===undefined || !t.trim()) return;
+      try{ await SHS.api('kanban.comment.edit',{cmtId:it.id, text:t}); loadCmts(); }catch(e){ SHS.toast(e.message,'err'); } });
+    tb.querySelectorAll('[data-dl]').forEach(b=>b.onclick=async ()=>{
+      if(!await SHS.confirm('Xóa thảo luận','Xóa dòng thảo luận này?','Xóa',true)) return;
+      try{ await SHS.api('kanban.comment.delete',{cmtId:b.dataset.dl}); c.cmt = Math.max(0,(c.cmt||1)-1); loadCmts(); }catch(e){ SHS.toast(e.message,'err'); } });
+  }
+  async function loadHist(){
+    const tb = q('#tabBody'); tb.innerHTML = '<div class="empty">Đang tải…</div>';
+    try{ const r = await SHS.api('kanban.history',{id:c.id});
+      tb.innerHTML = '<div class="hist">' + (r.items.map(x=>`<div><span>${esc(fdt(x.at))} · ${esc(title(x.who))}</span><br>${esc(x.action)}${x.detail?': '+esc(x.detail):''}</div>`).join('') || '<div class="empty">Chưa có lịch sử.</div>') + '</div>';
+    }catch(e){ tb.innerHTML = '<div class="empty">'+esc(e.message)+'</div>'; }
+  }
+  setTimeout(()=>q(isNew?'#fTask':'[data-x]').focus(), 30);
+}
+
+/* ---------- Đã lưu trữ ---------- */
+async function showArchived(){
+  SHS.loading(true); let r; try{ r = await SHS.api('kanban.archived',{}); }catch(e){ SHS.toast(e.message,'err'); return; } finally{ SHS.loading(false); }
+  const rows = r.items.map(x=>`<tr><td>${esc(x.id)}</td><td>${esc(x.task)}</td><td>${esc(x.status)}</td><td>${x.archivedAt?esc(SHS.fmtDateVN(x.archivedAt.slice(0,10))):''}</td><td><button type="button" class="ui-btn" data-un="${esc(x.id)}">Khôi phục</button></td></tr>`).join('');
+  SHS.modal({title:'Thẻ đã lưu trữ ('+r.items.length+')', html:`<p style="margin:0 0 10px"><button type="button" class="ui-btn" id="archDone">Lưu trữ các thẻ Xong quá 30 ngày</button></p><table style="width:100%;font-size:12.5px;border-collapse:collapse">${rows||'<tr><td>Chưa có thẻ nào.</td></tr>'}</table>`,
+    onOpen(bg){
+      bg.querySelector('.ui-modal').classList.add('wide');
+      bg.querySelectorAll('[data-un]').forEach(b=>b.onclick=async ()=>{ try{ await SHS.api('kanban.unarchive',{id:b.dataset.un}); b.closest('tr').remove(); SHS.toast('Đã khôi phục '+b.dataset.un+'.'); load(true); }catch(e){ SHS.toast(e.message,'err'); } });
+      bg.querySelector('#archDone').onclick = async ()=>{ try{ const x = await SHS.api('kanban.archiveDone',{days:30}); SHS.toast('Đã lưu trữ '+x.done+' thẻ.'); load(true); }catch(e){ SHS.toast(e.message,'err'); } };
+    }});
+}
+
+/* ---------- Khởi động ---------- */
+['q','fPic','fLane','fMine','fStuck'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change', ()=>{ renderMlc(); render(); }));
+$('btnNew').onclick = ()=>openCard(null, 'To-do');
+$('btnArch').onclick = showArchived;
+$('reload').onclick = ()=>load();
+(async ()=>{
+  USER = await SHS.requireLogin({ title:'Bảng việc Marcom', lead:'Nhập key truy cập do TT.Marcom cấp để vào Bảng việc Marcom.' });
+  $('userSlot').appendChild(SHS.userChip(USER));
+  $('wrap').classList.add('on');
+  await load();
+})();
+})();
+</script>
+</body>
+</html>
