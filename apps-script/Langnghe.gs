@@ -69,18 +69,21 @@ function lnBuild_(fromMs, toMs) {
   var C = function (k) { return head.indexOf(k); };
   ['Nhóm', 'Tiêu đề'].forEach(function (k) { if (C(k) < 0) throw new Error('Tab "' + MT.SL_TAB + '" thiếu cột "' + k + '"'); });
 
-  // Tin ghi nối tiếp theo "Phát hiện lúc": dò từ cuối lên, chỉ đọc phần cần (lùi thêm 3 ngày cho bài đăng trước khi phát hiện).
-  var start = 2, cFound = C('Phát hiện lúc');
-  if (cFound >= 0) {
-    var found = sh.getRange(2, cFound + 1, last - 1, 1).getValues();
-    var stop = fromMs - 3 * 86400e3;
-    for (var r = found.length - 1; r >= 0; r--) {
-      var fm = lnMs_(found[r][0]);
-      if (fm && fm < stop) { start = r + 3; break; }
-    }
+  // Không giả định thứ tự dòng (Sheet có thể chèn tin mới ở trên hoặc nối ở dưới):
+  // đọc 2 cột thời gian, tìm các dòng nằm trong khoảng xem, rồi chỉ đọc khối dòng bao quanh chúng.
+  var cPost = C('Thời gian đăng'), cFound = C('Phát hiện lúc');
+  if (cPost < 0 && cFound < 0) throw new Error('Tab "' + MT.SL_TAB + '" thiếu cột "Thời gian đăng" / "Phát hiện lúc"');
+  var n = last - 1;
+  var colPost = cPost >= 0 ? sh.getRange(2, cPost + 1, n, 1).getValues() : null;
+  var colFound = cFound >= 0 ? sh.getRange(2, cFound + 1, n, 1).getValues() : null;
+  var lo = -1, hi = -1;
+  for (var r = 0; r < n; r++) {
+    var tm = (colPost && lnMs_(colPost[r][0])) || (colFound && lnMs_(colFound[r][0])) || 0;
+    if (tm && tm >= fromMs && tm <= toMs) { if (lo < 0) lo = r; hi = r; }
   }
-  if (start > last) return out;
-  var rows = sh.getRange(start, 1, last - start + 1, lastCol).getValues();
+  if (lo < 0) return out;
+  var start = lo + 2;
+  var rows = sh.getRange(start, 1, hi - lo + 1, lastCol).getValues();
   var v = function (row, k) { var i = C(k); if (i < 0) return ''; var x = row[i]; return x === null || x === undefined ? '' : x; };
   var t = function (row, k, max) { var x = String(v(row, k)).replace(/\s+/g, ' ').trim(); return max ? x.slice(0, max) : x; };
   var normEv = function (x) { return String(x || '').toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); };
