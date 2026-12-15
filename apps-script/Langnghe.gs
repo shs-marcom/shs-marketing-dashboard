@@ -23,7 +23,7 @@ var LN = {
  * listening.feed: dữ liệu cho trang listening.html.
  * b.range: 1h | 4h | 8h | 24h | 7d | 30d | custom (kèm b.fromMs, b.toMs).
  * Trả về đúng kết quả api_getDashboard của SHS Listening cũ:
- * { events, pending, pendingList, from, to, fromMs, toMs, generatedAt, rangeType }.
+ * { ok, events, pending, pendingList, from, to, fromMs, toMs, generatedAt, rangeType }.
  */
 function listeningFeed_(s, b) {
   b = b || {};
@@ -43,6 +43,7 @@ function listeningFeed_(s, b) {
     out = SLGOC.api_getDashboard(range, fromMs, toMs);
     lnCachePut_(key, out);
   }
+  out.ok = true;            // api_getDashboard cũ không có trường ok, trang dashboard cần ok: true
   out.user = publicUser_(s);
   return out;
 }
