@@ -398,7 +398,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
 
   <!-- ================= PR ================= -->
   <section class="tab" id="tab-pr">
-    <div class="h2"><b>PR &amp; báo chí về SHS</b><span>Social listening, chỉ tin về SHS</span></div>
+    <div class="h2"><b>PR &amp; báo chí về SHS</b><span>Social listening, chỉ tin về SHS<a id="prToListen" href="listening.html" style="display:none;margin-left:10px;font-weight:600">Xem chi tiết ở Trạm lắng nghe →</a></span></div>
     <div class="tiles" id="prTiles"></div>
     <div class="grid2">
       <div class="card"><h3>Tin theo sắc thái <span class="r" id="prGrain"></span></h3><div class="chart"><canvas id="chPr"></canvas></div></div>
@@ -647,12 +647,12 @@ function series(rows, i, r, B, filter){
  * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
 // Người không vào được Trạm lắng nghe nhận bản số liệu đã bỏ tin tiêu cực, nên lưu riêng một chỗ.
 const canListen = () => !!(USER && SHS.can(USER, 'listening'));
-const LOCAL_KEY = () => 'shs_marcom_overview_v2' + (canListen() ? '' : '_r');
-try{ localStorage.removeItem('shs_marcom_overview_v1'); }catch(e){}
+const LOCAL_KEY = () => 'shs_marcom_overview_v3';
+try{ ['shs_marcom_overview_v1','shs_marcom_overview_v2','shs_marcom_overview_v2_r'].forEach(k => localStorage.removeItem(k)); }catch(e){}
 function localGet(){
   try{
     const o = JSON.parse(localStorage.getItem(LOCAL_KEY()) || 'null');
-    if(o && o.pr && !(o.pr.noNeg && o.pr.neuShown) && !canListen()) return null;
+    if(o && o.pr && !(o.pr.noNeg && o.pr.neuShown)) return null;
     return o && o.ok ? o : null;
   }catch(e){ return null; }
 }
@@ -1399,6 +1399,7 @@ function renderGroups(c, p){
  * PR
  * ===================================================================== */
 function renderPr(c, p){
+  { const l = $('prToListen'); if(l) l.style.display = canListen() ? '' : 'none'; }
   const a = c.pr, b = p.pr;
   if(!a){
     $('prTiles').innerHTML = emptyTile('Tin về SHS'); $('prItems').innerHTML = ''; $('prSrc').innerHTML = ''; $('notePr').textContent = ''; $('prGrp').innerHTML = '';

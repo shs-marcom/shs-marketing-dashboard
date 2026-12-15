@@ -59,11 +59,12 @@ function marcomOverview_(s, b) {
     mtCachePut_(out);
   }
   out.user = publicUser_(s);
-  return can_(s, 'listening') ? out : mtNoNeg_(out);
+  // Anh Hiệp 15/12: Overview ai xem cũng như nhau, không có tin tiêu cực; chi tiết xem ở Trạm lắng nghe.
+  return mtNoNeg_(out);
 }
 
-/* Người không được vào Trạm lắng nghe thì không thấy thông tin tin tiêu cực trong Overview
- * (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
+/* Overview không hiện thông tin tin tiêu cực với bất kỳ ai; ai có quyền vào Trạm lắng nghe
+ * thì xem chi tiết ở Trạm (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
  * câu nhắc tin tiêu cực trong nhận định. Số trung lập cũng bỏ để không suy ra được số tiêu cực. */
 var MT_NEG_RE = /ti[eê]u c[uự]c|kh[uủ]ng ho[aả]ng|tin x[aấ]u|ph[aả]n [dứđ]i[eệ]n|b[aấ]t l[oợ]i cho shs/i;
 function mtNoNeg_(out) {
@@ -97,7 +98,7 @@ function mtDropNeg_(t) {
   });
   return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
-function mtInsFor_(s) { return can_(s, 'listening') ? mtInsights_() : mtInsNoNeg_(mtInsights_()); }
+function mtInsFor_(s) { return mtInsNoNeg_(mtInsights_()); }
 
 function mtBuild_() {
   var out = { ok: true, at: nowIso_(), warnings: [] };
