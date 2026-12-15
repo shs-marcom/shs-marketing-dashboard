@@ -285,7 +285,8 @@ const props={
 
 /* ===== Nhân vật: các chú Ma (agent) và phi hành gia (người) ===== */
 const helmet=()=>`<circle cy="-17" r="20" fill="#cfe9ff" fill-opacity=".13" stroke="#eaf6ff" stroke-opacity=".75" stroke-width="2"/><path d="M-12-29a15 15 0 0 1 9-5" stroke="#fff" stroke-opacity=".85" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
-const legs=(c,dk,boot)=>`<g class="lB"><rect x="-14" y="17" width="6" height="12" rx="3" fill="${dk}"/><ellipse cx="-11" cy="30" rx="4.5" ry="2.6" fill="${boot}"/></g><g class="lA"><rect x="8" y="17" width="6" height="12" rx="3" fill="${dk}"/><ellipse cx="11" cy="30" rx="4.5" ry="2.6" fill="${boot}"/></g><g class="lA"><rect x="-8" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="-4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g><g class="lB"><rect x="1.5" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g>`;
+/* người: 2 chân (bản kiến cũ có 4 chân, đã bỏ) */
+const legs=(c,dk,boot)=>`<g class="lA"><rect x="-8" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="-4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g><g class="lB"><rect x="1.5" y="19" width="6.5" height="13" rx="3.2" fill="${c}"/><ellipse cx="4.8" cy="33" rx="5" ry="2.8" fill="${boot}"/></g>`;
 const arm=(side,c,mode,hand)=>{const m=side<0?-1:1,h=hand||'#fff';
  if(mode==='wave'&&side>0)return `<g class="armW"><path d="M12 5Q20 2 22-8" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="22" cy="-10" r="3.8" fill="${h}"/></g>`;
  return `<g class="arm${side>0?' r':''}"><path d="M${12*m} 5Q${19*m} 9 ${19*m} 17" stroke="${c}" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="${19*m}" cy="18" r="3.6" fill="${h}"/></g>`};
