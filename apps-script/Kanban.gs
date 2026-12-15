@@ -7,8 +7,8 @@
  * Đọc và ghi đúng Sheet MARCOM BOARD của board cũ (tab BOARD, MEMBERS, COMMENTS, LOG), cùng cột, cùng mã MC-xxx,
  * nên board cũ vẫn chạy song song cho tới khi anh chuyển hẳn.
  *
- * Người dùng: ai có key dashboard đều xem, tạo, sửa, chuyển thẻ và thảo luận.
- * Lưu trữ, khôi phục, xóa thẻ: cần key Admin (board cũ chỉ quản trị viên làm được). Xem danh sách đã lưu trữ: ai cũng xem được.
+ * Người dùng: key nhân sự (Viewer, Admin) xem, tạo, sửa, giao, chuyển thẻ và thảo luận. Key Khách được tick Bảng việc thì chỉ xem.
+ * Lưu trữ, khôi phục, xóa thẻ: chỉ key Chủ hệ thống (anh Hiệp chốt 15/12/2026). Xem danh sách đã lưu trữ: ai vào được Bảng việc cũng xem được.
  * Tên người thao tác: lấy từ tên key, khớp với cột Tên của tab MEMBERS (bỏ dấu, bỏ Mr/Ms). Không khớp thì ghi tên key.
  * Email của thành viên chỉ đọc ở máy chủ để gửi mail, không bao giờ trả về trang.
  *
@@ -185,7 +185,7 @@ function kanbanBoard_(s) {
   });
   var meta = readMeta_();
   return {
-    ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: s.role === 'admin', isOwner: isOwner_(s),
+    ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: s.role === 'admin', isOwner: isOwner_(s), canEdit: can_(s, 'kanban.edit'),
     cards: cards, archivedCount: kbArchivedCount_(),
     members: members.filter(function (m) { return !m.system; }).map(function (m) { return { name: m.name, title: kbTitle_(m.name), role: m.role }; }),
     lanes: KB.LANES, statuses: KB.STATUSES, priorities: KB.PRIOS, flags: KB.FLAGS,
@@ -421,21 +421,26 @@ function kanbanCommentDelete_(s, b) {
 }
 
 /* Đường vào từ Code.gs (route_) */
+/** Lưu trữ, khôi phục, xóa thẻ: chỉ key Chủ hệ thống (anh Hiệp chốt 15/12/2026). */
+function kbOwner_(s) {
+  if (!isOwner_(s)) throw apiError_('Chỉ key Chủ hệ thống mới lưu trữ, khôi phục hoặc xóa thẻ.', 'forbidden');
+}
+
 function kanbanRoute_(action, s, b) {
   switch (action) {
     case 'kanban.board': return kanbanBoard_(s);
-    case 'kanban.save': return kanbanSave_(s, b);
-    case 'kanban.move': return kanbanMove_(s, b);
+    case 'kanban.save': requirePerm_(s, 'kanban.edit'); return kanbanSave_(s, b);
+    case 'kanban.move': requirePerm_(s, 'kanban.edit'); return kanbanMove_(s, b);
     case 'kanban.history': return kanbanHistory_(s, b);
     case 'kanban.comments': return kanbanComments_(s, b);
-    case 'kanban.comment.add': return kanbanCommentAdd_(s, b);
-    case 'kanban.comment.edit': return kanbanCommentEdit_(s, b);
-    case 'kanban.comment.delete': return kanbanCommentDelete_(s, b);
-    case 'kanban.archive': requireAdmin_(s); return kanbanArchive_(s, b, true);
-    case 'kanban.unarchive': requireAdmin_(s); return kanbanArchive_(s, b, false);
-    case 'kanban.archived': return kanbanArchived_(s);   // ai có key cũng xem được (như board cũ), khôi phục vẫn cần Admin
-    case 'kanban.archiveDone': requireAdmin_(s); return kanbanArchiveDone_(s, b);
-    case 'kanban.delete': requireAdmin_(s); return kanbanDelete_(s, b);
+    case 'kanban.comment.add': requirePerm_(s, 'kanban.edit'); return kanbanCommentAdd_(s, b);
+    case 'kanban.comment.edit': requirePerm_(s, 'kanban.edit'); return kanbanCommentEdit_(s, b);
+    case 'kanban.comment.delete': requirePerm_(s, 'kanban.edit'); return kanbanCommentDelete_(s, b);
+    case 'kanban.archive': kbOwner_(s); return kanbanArchive_(s, b, true);
+    case 'kanban.unarchive': kbOwner_(s); return kanbanArchive_(s, b, false);
+    case 'kanban.archived': return kanbanArchived_(s);   // ai vào được Bảng việc cũng xem được (như board cũ)
+    case 'kanban.archiveDone': kbOwner_(s); return kanbanArchiveDone_(s, b);
+    case 'kanban.delete': kbOwner_(s); return kanbanDelete_(s, b);
     case 'kanban.mlc.preview': requireAdmin_(s); return mlcPreview_(s);
     case 'kanban.mlc.send': requireOwner_(s); return mlcSendNow_(s);
     case 'kanban.mlc.mode': requireOwner_(s); return mlcSetMode_(s, b);

@@ -3,7 +3,7 @@
  * TT.Marcom SHS
  *
  * Vai trò: cổng API cho giao diện trên GitHub Pages.
- *  - Kiểm tra key (Viewer / Admin), cấp phiên làm việc 6 giờ.
+ *  - Kiểm tra key (Viewer / Admin / Khách), cấp phiên làm việc 6 giờ, phân quyền theo phần (xem PERM bên dưới).
  *  - Đọc / ghi Checklist, Danh mục chương trình, Danh sách kênh, PIC.
  *  - Lưu dữ liệu chuyển đổi (CSV đã chuẩn hóa) — dashboard luôn đọc bản mới nhất.
  *  - Quản lý key (chỉ key Chủ hệ thống).
@@ -15,7 +15,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '1.7.0';
+var API_VERSION = '1.8.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -59,8 +59,28 @@ var CONV_COLS = [
 
 var KEY_COLS = [
   ['id', 'ID'], ['name', 'Tên'], ['role', 'Loại'], ['owner', 'Chủ hệ thống'], ['salt', 'Salt'], ['hash', 'Hash'],
-  ['active', 'Trạng thái'], ['createdAt', 'Tạo lúc'], ['createdBy', 'Tạo bởi'], ['lastUsed', 'Dùng lần cuối'], ['note', 'Ghi chú']
+  ['active', 'Trạng thái'], ['createdAt', 'Tạo lúc'], ['createdBy', 'Tạo bởi'], ['lastUsed', 'Dùng lần cuối'], ['note', 'Ghi chú'],
+  ['perms', 'Quyền']
 ];
+
+/* Phân quyền theo phần (anh Hiệp chốt 15/12/2026).
+ * - Key Chủ hệ thống: mọi quyền.
+ * - Key Viewer / Admin (nhân sự): luôn vào Trang chủ, Marcom tổng, Bảng việc (tạo, sửa, giao).
+ *   Trạm lắng nghe và Product marketing (xem / sửa) phải được tick riêng.
+ * - Key Khách: chỉ xem, và chỉ vào được phần được tick.
+ * - Bảng việc: lưu trữ, khôi phục, xóa thẻ chỉ key Chủ hệ thống.
+ * Cột "Quyền" trống = key tạo trước 15/12: giữ quyền cũ (Product: Admin sửa, Viewer xem; Trạm: key tên Huệ). */
+var PERM = {
+  hub: 'Trang chủ (Tàu Marcom)',
+  marcom: 'MARCOM OVERVIEW',
+  kanban: 'Bảng việc (xem)',
+  'kanban.edit': 'Bảng việc (tạo, sửa, giao)',
+  listening: 'Trạm lắng nghe',
+  product: 'Product marketing (xem)',
+  'product.edit': 'Product marketing (sửa)'
+};
+var PERM_STAFF_OPEN = ['hub', 'marcom', 'kanban', 'kanban.edit'];
+var PERM_GUEST_OK = ['hub', 'marcom', 'kanban', 'listening', 'product'];
 var LOG_COLS = [['time', 'Thời gian'], ['who', 'Người thực hiện'], ['action', 'Hành động'], ['detail', 'Chi tiết']];
 var META_COLS = [['k', 'Khóa'], ['v', 'Giá trị']];
 var DELETED_COLS = CK_COLS.concat([['deletedBy', 'Xóa bởi'], ['deletedAt', 'Xóa lúc']]);
@@ -97,23 +117,23 @@ function route_(b) {
   if (action === 'ping') return { ok: true, version: API_VERSION };
 
   var s = requireSession_(b.token);
-  if (action.indexOf('kanban.') === 0) return kanbanRoute_(action, s, b); // Bảng việc Marcom + Ma Lôm Côm (Kanban.gs, MaLomCom.gs)
+  if (action.indexOf('kanban.') === 0) { requirePerm_(s, 'kanban'); return kanbanRoute_(action, s, b); } // Bảng việc Marcom + Ma Lôm Côm (Kanban.gs, MaLomCom.gs)
   switch (action) {
     case 'me': return { ok: true, user: publicUser_(s) };
     case 'logout': CacheService.getScriptCache().remove('sess_' + b.token); return { ok: true };
-    case 'data': return getData_(s);
-    case 'saveChecklist': requireAdmin_(s); return saveChecklist_(s, b);
-    case 'saveCatalog': requireAdmin_(s); return saveCatalog_(s, b);
-    case 'uploadConv': requireAdmin_(s); return uploadConv_(s, b);
-    case 'marcom.overview': return marcomOverview_(s, b);
-    case 'listening.feed': return listeningFeed_(s, b);
-    case 'marcom.insight.save': requireAdmin_(s); return marcomInsightSave_(s, b);
-    case 'marcom.insight.generate': requireAdmin_(s); return marcomInsightGenerate_(s, b);
-    case 'marcom.insight.pending': requireAdmin_(s); return marcomInsightPending_(s, b);
-    case 'pending.list': requireAdmin_(s); return pendingList_(s);
-    case 'pending.sync': requireAdmin_(s); return pendingSync_(s);
-    case 'pending.approve': requireAdmin_(s); return pendingApprove_(s, b);
-    case 'pending.reject': requireAdmin_(s); return pendingReject_(s, b);
+    case 'data': requirePerm_(s, 'product'); return getData_(s);
+    case 'saveChecklist': requirePerm_(s, 'product.edit'); return saveChecklist_(s, b);
+    case 'saveCatalog': requirePerm_(s, 'product.edit'); return saveCatalog_(s, b);
+    case 'uploadConv': requirePerm_(s, 'product.edit'); return uploadConv_(s, b);
+    case 'marcom.overview': requirePerm_(s, 'marcom'); return marcomOverview_(s, b);
+    case 'listening.feed': requirePerm_(s, 'listening'); return listeningFeed_(s, b);
+    case 'marcom.insight.save': requireAdmin_(s); requirePerm_(s, 'marcom'); return marcomInsightSave_(s, b);
+    case 'marcom.insight.generate': requireAdmin_(s); requirePerm_(s, 'marcom'); return marcomInsightGenerate_(s, b);
+    case 'marcom.insight.pending': requireAdmin_(s); requirePerm_(s, 'marcom'); return marcomInsightPending_(s, b);
+    case 'pending.list': requirePerm_(s, 'product.edit'); return pendingList_(s);
+    case 'pending.sync': requirePerm_(s, 'product.edit'); return pendingSync_(s);
+    case 'pending.approve': requirePerm_(s, 'product.edit'); return pendingApprove_(s, b);
+    case 'pending.reject': requirePerm_(s, 'product.edit'); return pendingReject_(s, b);
     case 'keys.list': requireOwner_(s); return { ok: true, keys: listKeys_() };
     case 'keys.create': requireOwner_(s); return createKey_(s, b);
     case 'keys.update': requireOwner_(s); return updateKey_(s, b);
@@ -182,8 +202,51 @@ function requireAdmin_(s) { if (s.role !== 'admin') throw apiError_('Thao tác n
 function requireOwner_(s) { if (!isOwner_(s)) throw apiError_('Chỉ key Chủ hệ thống mới quản lý được key.', 'forbidden'); }
 function isOwner_(k) { return String(k.owner).toUpperCase() === 'TRUE' || k.owner === true; }
 function isActive_(k) { return String(k.active) !== 'Khóa'; }
-function roleLabel_(k) { return isOwner_(k) ? 'Chủ hệ thống' : (k.role === 'admin' ? 'Admin' : 'Viewer'); }
-function publicUser_(k) { return { name: k.name, role: k.role, owner: isOwner_(k) }; }
+function roleLabel_(k) { return isOwner_(k) ? 'Chủ hệ thống' : roleName_(k.role); }
+function roleName_(r) { return r === 'admin' ? 'Admin' : (r === 'guest' ? 'Khách' : 'Viewer'); }
+function normRole_(r) { return r === 'admin' ? 'admin' : (r === 'guest' ? 'guest' : 'viewer'); }
+function publicUser_(k) { return { name: k.name, role: k.role, owner: isOwner_(k), perms: permsOf_(k) }; }
+
+/** Danh sách quyền thực tế của một key. */
+function permsOf_(k) {
+  var all = Object.keys(PERM);
+  if (isOwner_(k)) return all;
+  var guest = k.role === 'guest', set = {};
+  if (!guest) PERM_STAFF_OPEN.forEach(function (p) { set[p] = 1; });
+  var raw = String(k.perms === undefined || k.perms === null ? '' : k.perms).trim();
+  if (raw === '') {
+    if (!guest) { // key cũ: giữ quyền như trước khi có phân quyền
+      set.product = 1;
+      if (k.role === 'admin') set['product.edit'] = 1;
+      if (isHueKey_(k.name)) set.listening = 1;
+    }
+  } else {
+    raw.split(',').forEach(function (p) { p = p.trim(); if (permAllowed_(k.role, p)) set[p] = 1; });
+  }
+  if (set['product.edit']) set.product = 1;
+  if (set['kanban.edit']) set.kanban = 1;
+  return all.filter(function (p) { return set[p]; });
+}
+/** Quyền được phép tick theo loại key (quyền luôn mở của nhân sự không cần lưu). */
+function permAllowed_(role, p) {
+  if (!PERM[p]) return false;
+  if (role === 'guest') return PERM_GUEST_OK.indexOf(p) >= 0;
+  return PERM_STAFF_OPEN.indexOf(p) < 0;
+}
+/** Chuỗi lưu vào cột Quyền; "-" = không tick phần nào (khác với ô trống của key cũ). */
+function permsStore_(role, list) {
+  var out = [];
+  (list || []).forEach(function (p) { p = String(p).trim(); if (permAllowed_(role, p) && out.indexOf(p) < 0) out.push(p); });
+  return out.join(',') || '-';
+}
+function isHueKey_(name) {
+  var n = String(name || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+  return /(^|[^a-z])hue([^a-z]|$)/.test(n);
+}
+function can_(s, p) { return permsOf_(s).indexOf(p) >= 0; }
+function requirePerm_(s, p) {
+  if (!can_(s, p)) throw apiError_('Key của anh/chị chưa được cấp quyền: ' + PERM[p] + '. Liên hệ TT.Marcom để được cấp.', 'forbidden');
+}
 
 function hashKey_(salt, key) {
   var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + key, Utilities.Charset.UTF_8);
@@ -206,6 +269,7 @@ function listKeys_() {
   return readTable_(sheet_(SHEETS.keys, KEY_COLS), KEY_COLS).map(function (k) {
     return {
       id: k.id, name: k.name, role: k.role, owner: isOwner_(k), active: isActive_(k),
+      perms: permsOf_(k), permsSet: String(k.perms || '').trim() !== '',
       createdAt: k.createdAt, createdBy: k.createdBy, lastUsed: k.lastUsed, note: k.note
     };
   });
@@ -227,7 +291,7 @@ function keyInUse_(keys, plain, exceptId) {
 
 function createKey_(s, b) {
   var name = String(b.name || '').trim();
-  var role = b.role === 'admin' ? 'admin' : 'viewer';
+  var role = normRole_(b.role);
   if (!name) throw apiError_('Vui lòng đặt tên cho key.', 'validation');
   var lock = lock_();
   try {
@@ -239,11 +303,11 @@ function createKey_(s, b) {
     var row = {
       id: 'K' + Utilities.getUuid().substr(0, 8), name: name, role: role, owner: 'FALSE', salt: salt,
       hash: hashKey_(salt, plain), active: 'Đang dùng', createdAt: nowIso_(), createdBy: s.name, lastUsed: '',
-      note: String(b.note || '')
+      note: String(b.note || ''), perms: permsStore_(role, b.perms)
     };
     keys.push(row);
     writeTable_(sh, KEY_COLS, keys);
-    log_(s.name, 'Tạo key', name + ' (' + (role === 'admin' ? 'Admin' : 'Viewer') + ')');
+    log_(s.name, 'Tạo key', name + ' (' + roleName_(role) + ')');
     return { ok: true, key: plain, keys: listKeys_() };
   } finally { lock.releaseLock(); }
 }
@@ -262,8 +326,17 @@ function updateKey_(s, b) {
       k.name = String(b.name).trim();
     }
     if (b.role !== undefined && !isOwner_(k)) {
-      var nr = b.role === 'admin' ? 'admin' : 'viewer';
-      if (nr !== k.role) { changes.push('đổi loại → ' + (nr === 'admin' ? 'Admin' : 'Viewer')); k.role = nr; }
+      var nr = normRole_(b.role);
+      if (nr !== k.role) {
+        changes.push('đổi loại → ' + roleName_(nr));
+        // giữ nguyên phần đang được xem khi đổi loại, bỏ phần không hợp với loại mới
+        if (b.perms === undefined) b.perms = permsOf_(k);
+        k.role = nr;
+      }
+    }
+    if (b.perms !== undefined && !isOwner_(k)) {
+      var np = permsStore_(k.role, b.perms);
+      if (np !== String(k.perms || '')) { changes.push('quyền → ' + (np === '-' ? 'không phần nào' : np)); k.perms = np; }
     }
     if (b.active !== undefined) {
       if (isOwner_(k) && !b.active) throw apiError_('Không thể khóa key Chủ hệ thống.', 'validation');

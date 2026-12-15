@@ -13,6 +13,8 @@
  *  Kịch tính: quá hạn 14 đến 29 ngày.  Hóa đá: quá hạn hoặc nằm im từ 30 ngày.  Cầm loa: ưu tiên Cao trễ từ 1 ngày.
  *  Liếc: kẹt ở Review 5 ngày.  Ngủ đông: Backlog nằm im 21 ngày.  Thám tử: 7 ngày không ghé board mà còn thẻ mở.
  *  Hờn: nhắc lần thứ hai mà thẻ chưa ai động.  Ai ghi chú hoặc sửa thẻ thì thẻ đó được yên 3 ngày (trừ Cầm loa).
+ *  Thẻ hóa đá (anh Hiệp chốt 15/12): lần đầu hóa đá thì lên tiêu đề mail như thường. Những ngày sau chỉ nhắc vào sáng thứ Hai;
+ *  ngày khác thẻ không lên tiêu đề, chỉ được liệt kê cuối mail nếu người đó có việc khác cần nhắc, và không tự kéo ra một mail riêng.
  *
  * CHẾ ĐỘ GỬI (tab Meta của dashboard, khóa mlc_mode; đổi trên trang Bảng việc bằng key Chủ hệ thống):
  *  test (mặc định): MỌI mail, kể cả mail sự kiện của board mới, chỉ gửi tới anh Hiệp, tiêu đề có [THỬ → tên người nhận].
@@ -27,6 +29,7 @@ var MLC = {
   BOSS: 'Hiệp',            // nhận bản tổng; ở chế độ thử nhận mọi mail
   GENTLE: ['Huệ'],         // giọng nhẹ
   MAX_ITEMS: 3,            // mỗi mail nhắc tối đa 3 thẻ
+  STONE_DAY: 1,            // thẻ đã hóa đá từ trước chỉ nhắc lại vào thứ này (1 = thứ Hai)
   T: { soon: 2, shock: 3, soi: 13, drama: 29, stone: 30, doing: 7, review: 5, backlog: 21, absent: 7, snooze: 3 },
   HOUR: 8, MINUTE: 30
 };
@@ -40,6 +43,7 @@ var MLC_SLUG = {
 /* ---------------- Tín hiệu ---------------- */
 
 function mlcToday_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd'); }
+function mlcDow_() { return Number(Utilities.formatDate(new Date(), TZ, 'u')); } // 1 = thứ Hai ... 7 = Chủ nhật
 function mlcDays_(a, b) { // số ngày từ a tới b (yyyy-MM-dd)
   var p = String(a).split('-'), q = String(b).split('-');
   return Math.round((Date.UTC(+q[0], q[1] - 1, +q[2]) - Date.UTC(+p[0], p[1] - 1, +p[2])) / 864e5);
@@ -54,7 +58,7 @@ function mlcDm_(d) { // yyyy-MM-dd hoặc Date → dd/MM
  * cards: thẻ chưa lưu trữ; log: LOG đã đổi tên người; nag: trạng thái nhắc lần trước (hoặc null).
  */
 function mlcSignals_(cards, members, log, nag) {
-  var T = MLC.T, today = mlcToday_(), now = Date.now();
+  var T = MLC.T, today = mlcToday_(), now = Date.now(), stoneDay = mlcDow_() === MLC.STONE_DAY;
   var lastTouch = {}, lastSeen = {};
   log.forEach(function (x) {
     var ms = x.t.getTime();
@@ -83,6 +87,8 @@ function mlcSignals_(cards, members, log, nag) {
     var o = { mood: m, slug: MLC_SLUG[m], score: score, why: why, late: late, idle: idle, left: left, touch: touch };
     o.snooze = idle < T.snooze && m !== 'Cầm loa' && m !== 'Sốt ruột';
     var prev = nag && nag[c.id];
+    // thẻ đã hóa đá từ lần nhắc trước mà chưa ai động: chỉ lên tiêu đề vào thứ Hai, ngày khác chỉ liệt kê cuối mail
+    if (m === 'Hóa đá' && prev && prev.stone && prev.touch === touch) { o.oldStone = true; o.quiet = !stoneDay; }
     if (prev && prev.touch === touch && score < 80 && !o.snooze) { o.repeat = (prev.n || 1) + 1; if (o.repeat === 2) { o.base = m; o.mood = 'Hờn'; o.slug = 'hon'; } }
     byCard[c.id] = o;
   });
@@ -224,11 +230,15 @@ function mlcBuild_() {
     var name = mb.name, title = kbTitle_(name), gentle = MLC.GENTLE.indexOf(name) >= 0;
     var p = sig.people.filter(function (x) { return x.name === name; })[0];
     var mine = cards.filter(function (c) { return c.status !== 'Done' && kbPics_(c.pic).indexOf(name) >= 0; });
-    var items = mine.filter(function (c) { var s = sig.byCard[c.id]; return s && !s.snooze; }).sort(function (a, b) {
+    var byScore = function (a, b) {
       var sa = sig.byCard[a.id], sb = sig.byCard[b.id];
       return (sb.score - sa.score) || ((kbPics_(a.pic)[0] === name ? 0 : 1) - (kbPics_(b.pic)[0] === name ? 0 : 1));
-    }).slice(0, MLC.MAX_ITEMS);
-    items.forEach(function (c) { var s = sig.byCard[c.id]; newNag[c.id] = { n: s.repeat || 1, touch: s.touch, d: today }; });
+    };
+    var active = mine.filter(function (c) { var s = sig.byCard[c.id]; return s && !s.snooze && !s.quiet; });
+    var items = active.slice().sort(byScore).slice(0, MLC.MAX_ITEMS);
+    var quiet = mine.filter(function (c) { var s = sig.byCard[c.id]; return s && !s.snooze && s.quiet; });
+    var nagIt = function (c) { var s = sig.byCard[c.id]; newNag[c.id] = { n: s.repeat || 1, touch: s.touch, d: today, stone: s.mood === 'Hóa đá' ? 1 : 0 }; };
+    items.forEach(nagIt); quiet.forEach(nagIt);
 
     // tiến bộ trong cửa sổ (từ lần chạy trước)
     var doneW = [], updW = 0, seenBefore = 0;
@@ -271,8 +281,13 @@ function mlcBuild_() {
     if (items.length) {
       if (praise) body += mlcP_(gentle ? 'Còn mấy thẻ tớ xin phép nhắc nhẹ:' : 'Nhân tiện, mấy thẻ này đang cần ' + mlcEsc_(title) + ':');
       items.forEach(function (c) { body += mlcItem_(c, sig.byCard[c.id], name, gentle); });
-      var more = mine.filter(function (c) { var s = sig.byCard[c.id]; return s && !s.snooze; }).length - items.length;
+      var more = active.length - items.length;
       if (more > 0) body += mlcP_('<span style="color:#5a6780">Còn ' + more + ' thẻ khác cũng đang chờ, xem trên board.</span>');
+    }
+    if (quiet.length) {
+      body += mlcP_('<span style="color:#5a6780">Thẻ đã hóa đá (tớ chỉ réo lại vào sáng thứ Hai): ' + quiet.map(function (c) {
+        return mlcEsc_(c.id) + ' "' + mlcEsc_(mlcShort_(c.task, 50)) + '" (' + mlcEsc_(sig.byCard[c.id].why) + ')';
+      }).join('; ') + '.</span>');
     }
     body += mlcBtn_();
     mails.push({ kind: 'person', toName: name, toTitle: title, toEmail: mb.notify, mood: head, slug: MLC_SLUG[head], subject: subj,

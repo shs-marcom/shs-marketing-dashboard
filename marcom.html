@@ -1713,8 +1713,9 @@ $('btnInsSave').addEventListener('click', async () => {
 (async function(){
   USER = await SHS.requireLogin({ title:'MARCOM OVERVIEW', lead:'Nhập key truy cập do TT.Marcom cấp để xem số liệu.' });
   $('userSlot').appendChild(SHS.userChip(USER));
+  if(!SHS.guard(USER,'marcom')) return;
+  if(SHS.can(USER,'product.edit')) $('btnCms').style.display = 'inline-block';
   if(USER.role === 'admin'){
-    $('btnCms').style.display = 'inline-block';
     $('insTools').style.display = 'flex';
     $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';
   }

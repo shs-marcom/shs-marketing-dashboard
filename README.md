@@ -20,10 +20,12 @@ Trình duyệt (GitHub Pages)  ──►  Apps Script (API + kiểm tra key)  �
 
 - **Repo này chỉ chứa code**, không chứa dữ liệu. Dữ liệu nằm trong Google Sheet của tài khoản TT.Marcom.
 - Mọi thao tác đều phải có **key hợp lệ**. Key được kiểm tra phía máy chủ và lưu dạng mã hóa một chiều (SHA-256 + salt).
-- Hai cấp quyền:
-  - **Viewer:** chỉ xem Dashboard.
-  - **Admin:** xem và nhập liệu.
-  - **Chủ hệ thống:** một key Admin đặc biệt, là key duy nhất được tạo, sửa, khóa các key khác.
+- Loại key và phân quyền (quản lý tập trung ở `cms.html` → tab **Key truy cập** → nút **Phân quyền**, chỉ key Chủ hệ thống mở được):
+  - **Viewer, Admin (nhân sự):** luôn vào Trang chủ, MARCOM OVERVIEW, Bảng việc (tạo, sửa, giao việc). Phải tick mới vào: **Trạm lắng nghe**; **Product marketing** (Không / Xem / Sửa, quyền Sửa mở trang Quản trị dữ liệu). Admin còn xem trước mail Ma Lôm Côm và các công cụ quản trị.
+  - **Khách:** chỉ xem, chỉ vào những phần được tick (Trang chủ, MARCOM OVERVIEW, Bảng việc, Trạm lắng nghe, Product marketing).
+  - **Chủ hệ thống:** có mọi quyền; là key duy nhất tạo, sửa, khóa, phân quyền các key khác và lưu trữ, khôi phục, xóa thẻ trên Bảng việc.
+  - Key tạo trước khi có phân quyền giữ quyền cũ (Viewer xem Product, Admin sửa Product; Trạm lắng nghe chỉ key tên Huệ) cho tới khi được phân quyền lại.
+  - Quyền lưu ở cột **Quyền** của tab Key; kiểm tra phía máy chủ (`requirePerm_` trong `apps-script/Code.gs`).
 
 ---
 
@@ -68,6 +70,7 @@ Sau 1–2 phút, trang chạy tại `https://shs-marcom.github.io/shs-marketing-
 Mở `…/cms.html` → đăng nhập bằng key Chủ hệ thống → tab **Key truy cập**:
 - **Viewer:** đặt tên theo người hoặc đơn vị nhận (VD: *Ban TGĐ*, *Khối Nguồn*).
 - **Admin:** đặt tên theo từng Marcomer (VD: tên từng người). Tên key được ghi vào mọi dòng người đó nhập.
+- **Khách:** cho người ngoài TT.Marcom chỉ cần xem một vài phần. Tạo xong, bảng Phân quyền mở ra để tick phần được xem.
 
 Key chỉ hiện một lần khi tạo. Gửi riêng cho từng người qua kênh nội bộ.
 

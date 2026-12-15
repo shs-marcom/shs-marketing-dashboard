@@ -13,13 +13,13 @@
    * Khởi động
    * =================================================================== */
   async function boot() {
-    var user = await S.requireLogin({ title: 'Quản trị dữ liệu Marketing', lead: 'Nhập key Admin để nhập liệu. Key Viewer chỉ xem được Dashboard.' });
+    var user = await S.requireLogin({ title: 'Quản trị dữ liệu Marketing', lead: 'Nhập key có quyền sửa Product marketing để nhập liệu.' });
     STATE.user = user;
     $('userSlot').appendChild(S.userChip(user));
-    if (user.role !== 'admin') {
+    if (!S.can(user, 'product.edit')) {
       $('main').style.display = 'block';
-      $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">Key của bạn là key Viewer</h2>' +
-        '<p>Key Viewer chỉ xem được Dashboard, không nhập liệu được. Liên hệ TT.Marcom nếu cần quyền nhập liệu.</p>' +
+      $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">Key của bạn chưa có quyền nhập liệu</h2>' +
+        '<p>Trang này dành cho key được quyền sửa Product marketing. Liên hệ TT.Marcom nếu cần quyền nhập liệu.</p>' +
         '<p><a href="index.html">&#8592; Về Trang chủ</a></p></div>';
       return;
     }
@@ -915,17 +915,88 @@
     try { var r = await S.api('keys.list'); keysCache = r.keys; renderKeys(); } catch (e) { S.toast(e.message, 'err'); }
   }
 
+  /* Phân quyền theo phần: nhân sự (Viewer, Admin) luôn vào Trang chủ, MARCOM OVERVIEW, Bảng việc;
+   * Trạm lắng nghe và Product marketing phải tick. Khách chỉ xem, chỉ vào phần được tick. */
+  var PERM_SHORT = { hub: 'Trang chủ', marcom: 'MARCOM OVERVIEW', kanban: 'Bảng việc (xem)', listening: 'Trạm lắng nghe',
+    product: 'Product (xem)', 'product.edit': 'Product (sửa)' };
+  var STAFF_OPEN = ['hub', 'marcom', 'kanban', 'kanban.edit'];
+  function rolePill(k) {
+    if (k.owner) return '<span class="pill owner">Chủ hệ thống</span>';
+    if (k.role === 'admin') return '<span class="pill admin">Admin</span>';
+    if (k.role === 'guest') return '<span class="pill guest">Khách</span>';
+    return '<span class="pill viewer">Viewer</span>';
+  }
+  function permSummary(k) {
+    if (k.owner) return 'Tất cả';
+    var p = (k.perms || []).filter(function (x) { return k.role === 'guest' || STAFF_OPEN.indexOf(x) < 0; });
+    if (p.indexOf('product.edit') >= 0) p = p.filter(function (x) { return x !== 'product'; });
+    var txt = p.map(function (x) { return PERM_SHORT[x]; }).filter(Boolean).join(', ') || (k.role === 'guest' ? 'Chưa phần nào' : 'Chỉ phần chung');
+    return esc(txt) + (k.permsSet ? '' : ' <span class="hint" title="Key tạo trước khi có phân quyền, đang giữ quyền cũ">(quyền cũ)</span>');
+  }
+  function permsForm(k) {
+    var has = function (p) { return (k.perms || []).indexOf(p) >= 0; };
+    var prod = has('product.edit') ? 'edit' : has('product') ? 'view' : 'none';
+    var cb = function (p, label) {
+      return '<label class="perm-row"><input type="checkbox" data-p="' + p + '"' + (has(p) ? ' checked' : '') + '> ' + esc(label) + '</label>';
+    };
+    return '<div class="perm-form">' +
+      '<label class="perm-lbl">Loại key</label><select id="pRole">' +
+      '<option value="viewer"' + (k.role === 'viewer' ? ' selected' : '') + '>Viewer (nhân sự)</option>' +
+      '<option value="admin"' + (k.role === 'admin' ? ' selected' : '') + '>Admin (nhân sự, quản trị)</option>' +
+      '<option value="guest"' + (k.role === 'guest' ? ' selected' : '') + '>Khách (chỉ xem phần được tick)</option></select>' +
+      '<div id="pStaff"><p class="hint">Luôn vào được: Trang chủ, MARCOM OVERVIEW, Bảng việc (tạo, sửa, giao). Lưu trữ, khôi phục, xóa thẻ chỉ key Chủ hệ thống.</p>' +
+      cb('listening', 'Trạm lắng nghe') +
+      '<label class="perm-lbl">Product marketing</label><select id="pProd">' +
+      '<option value="none"' + (prod === 'none' ? ' selected' : '') + '>Không vào</option>' +
+      '<option value="view"' + (prod === 'view' ? ' selected' : '') + '>Xem</option>' +
+      '<option value="edit"' + (prod === 'edit' ? ' selected' : '') + '>Xem và sửa (vào Quản trị dữ liệu)</option></select></div>' +
+      '<div id="pGuest"><p class="hint">Khách chỉ xem, không sửa được gì.</p>' +
+      cb('hub', 'Trang chủ (Tàu Marcom)') + cb('marcom', 'MARCOM OVERVIEW') + cb('kanban', 'Bảng việc') +
+      cb('listening', 'Trạm lắng nghe') + cb('product', 'Product marketing') + '</div></div>';
+  }
+  function permsCollect(bg) {
+    var role = bg.querySelector('#pRole').value, perms = [];
+    if (role === 'guest') {
+      bg.querySelectorAll('#pGuest input[data-p]').forEach(function (i) { if (i.checked) perms.push(i.dataset.p); });
+    } else {
+      if (bg.querySelector('#pStaff input[data-p=listening]').checked) perms.push('listening');
+      var pr = bg.querySelector('#pProd').value;
+      if (pr === 'view') perms.push('product');
+      if (pr === 'edit') perms.push('product', 'product.edit');
+    }
+    return { role: role, perms: perms };
+  }
+  async function permsModal(k) {
+    var v = await S.modal({
+      title: 'Phân quyền: ' + k.name, html: permsForm(k),
+      onOpen: function (bg) {
+        var sync = function () {
+          var g = bg.querySelector('#pRole').value === 'guest';
+          bg.querySelector('#pGuest').style.display = g ? '' : 'none';
+          bg.querySelector('#pStaff').style.display = g ? 'none' : '';
+        };
+        bg.querySelector('#pRole').onchange = sync; sync();
+      },
+      buttons: [{ label: 'Hủy', value: null }, { label: 'Lưu', cls: 'primary', collect: permsCollect }]
+    });
+    if (!v) return;
+    try {
+      var r = await S.api('keys.update', { id: k.id, role: v.role, perms: v.perms });
+      keysCache = r.keys; renderKeys(); S.toast('Đã lưu phân quyền cho ' + k.name + '. Người dùng thấy thay đổi khi mở lại trang.', 'ok');
+    } catch (e) { S.toast(e.message, 'err'); }
+  }
+
   function renderKeys() {
     $('keyRows').innerHTML = keysCache.map(function (k) {
-      var role = k.owner ? '<span class="pill owner">Chủ hệ thống</span>' : (k.role === 'admin' ? '<span class="pill admin">Admin</span>' : '<span class="pill viewer">Viewer</span>');
+      var role = rolePill(k);
       var st = k.active ? '<span class="pill on">Đang dùng</span>' : '<span class="pill off">Đã khóa</span>';
       var acts = '<button data-a="rename">Đổi tên</button><button data-a="reset">Đặt lại key</button>';
       if (!k.owner) {
-        acts += '<button data-a="role">' + (k.role === 'admin' ? '→ Viewer' : '→ Admin') + '</button>';
+        acts += '<button data-a="perm">Phân quyền</button>';
         acts += k.active ? '<button data-a="lock" class="danger">Khóa</button>' : '<button data-a="unlock">Mở khóa</button>';
         acts += '<button data-a="del" class="danger">Xóa</button>';
       }
-      return '<tr data-id="' + esc(k.id) + '"><td><b>' + esc(k.name) + '</b></td><td>' + role + '</td><td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.createdAt)) +
+      return '<tr data-id="' + esc(k.id) + '"><td><b>' + esc(k.name) + '</b></td><td>' + role + '</td><td>' + permSummary(k) + '</td><td>' + st + '</td><td>' + esc(S.fmtDateTimeVN(k.createdAt)) +
         '</td><td>' + esc(S.fmtDateTimeVN(k.lastUsed) || '—') + '</td><td>' + esc(k.note || '') + '</td><td><div class="acts-cell">' + acts + '</div></td></tr>';
     }).join('');
     $('keyRows').querySelectorAll('button[data-a]').forEach(function (b) {
@@ -955,6 +1026,8 @@
       keysCache = r.keys; renderKeys();
       $('kName').value = ''; $('kCustom').value = ''; $('kNote').value = '';
       await revealKey(name, r.key);
+      var nk = keysCache.filter(function (x) { return x.name === name; }).sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; })[0];
+      if (nk && !nk.owner) await permsModal(nk);
     } catch (e) { S.toast(e.message, 'err'); }
   }
 
@@ -981,10 +1054,9 @@
         keysCache = r.keys; renderKeys();
         await revealKey(k.name, r.key);
         return;
-      } else if (a === 'role') {
-        var to = k.role === 'admin' ? 'viewer' : 'admin';
-        if (!(await S.confirm('Đổi loại key', 'Chuyển "<b>' + esc(k.name) + '</b>" sang <b>' + (to === 'admin' ? 'Admin (nhập liệu)' : 'Viewer (chỉ xem)') + '</b>?', 'Đồng ý'))) return;
-        r = await S.api('keys.update', { id: id, role: to });
+      } else if (a === 'perm') {
+        await permsModal(k);
+        return;
       } else if (a === 'lock' || a === 'unlock') {
         if (a === 'lock' && !(await S.confirm('Khóa key', 'Khóa key "<b>' + esc(k.name) + '</b>"? Người đang dùng key này sẽ bị đăng xuất ngay.', 'Khóa', true))) return;
         r = await S.api('keys.update', { id: id, active: a === 'unlock' });
