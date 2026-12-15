@@ -309,7 +309,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
     <div class="h2"><b>Phễu khách hàng SHS</b><span>Từ nhận biết đến giới thiệu, theo chuẩn hành trình khách hàng mới</span></div>
     <div class="funnel" id="funnel"></div>
 
-    <div class="h2"><b>Nhận định &amp; đề xuất</b><span>Kiến Số viết theo mốc tuần, tháng, quý: kết luận, phát hiện chính, điểm nghẽn, đề xuất</span></div>
+    <div class="h2"><b>Nhận định &amp; đề xuất</b><span>Ma Số viết theo mốc tuần, tháng, quý: kết luận, phát hiện chính, điểm nghẽn, đề xuất</span></div>
     <div class="ins">
       <div class="card">
         <div class="ins-bar">
@@ -463,7 +463,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
         <tr><td>Nhóm nội dung</td><td>Nhóm người duyệt chọn; bài chưa duyệt lấy nhóm máy đoán.</td></tr>
         <tr><td>So với kỳ trước</td><td>Kỳ liền trước cùng số ngày. Nguồn chưa có số kỳ trước thì hiện N/A.</td></tr>
         <tr><td>Tín hiệu nhanh</td><td>Máy liệt kê chỉ số đổi từ 10% trở lên so với kỳ trước, theo bộ lọc ngày. Đây là số, chưa phải nhận định.</td></tr>
-        <tr><td>Nhận định &amp; đề xuất</td><td>Theo kỳ cố định (tuần thứ 2 đến chủ nhật, tháng, quý), không theo bộ lọc ngày. Quản trị viên bấm "Tạo nhận định" để Kiến Số đọc số liệu kỳ (so với cùng số ngày đầu kỳ trước) và viết; bấm "Sửa" để chỉnh tay. Khi chưa nối API cho Kiến Số, nút đổi thành "Chép số liệu cho Kiến Số": chép yêu cầu và số liệu để dán vào AI, rồi dán kết quả bằng nút "Viết tay" / "Sửa". Kỳ đang chạy tính số đến hôm qua.</td></tr>
+        <tr><td>Nhận định &amp; đề xuất</td><td>Theo kỳ cố định (tuần thứ 2 đến chủ nhật, tháng, quý), không theo bộ lọc ngày. Quản trị viên bấm "Tạo nhận định" để Ma Số đọc số liệu kỳ (so với cùng số ngày đầu kỳ trước) và viết; bấm "Sửa" để chỉnh tay. Khi chưa nối API cho Ma Số, nút đổi thành "Chép số liệu cho Ma Số": chép yêu cầu và số liệu để dán vào AI, rồi dán kết quả bằng nút "Viết tay" / "Sửa". Kỳ đang chạy tính số đến hôm qua.</td></tr>
       </table>
     </div>
   </div>
@@ -1046,17 +1046,17 @@ function renderInsights(){
   $('insPeriod').innerHTML = list.map(x => '<option value="' + x.from + '">' + esc(x.label + (x.running ? ' (đang chạy)' : '') + (has.has(x.from) ? ' ✓' : '')) + '</option>').join('');
   $('insPeriod').value = per.from;
   const ex = insFor(per), admin = USER && USER.role === 'admin';
-  $('btnInsGen').textContent = aiReady() ? (ex ? 'Tạo lại' : 'Tạo nhận định') : 'Chép số liệu cho Kiến Số';
-  $('btnInsGen').title = aiReady() ? 'Kiến Số đọc số liệu kỳ này và viết nhận định' : 'Chưa nối API cho Kiến Số: chép số liệu và yêu cầu, dán vào AI, rồi bấm Viết tay / Sửa để dán kết quả';
+  $('btnInsGen').textContent = aiReady() ? (ex ? 'Tạo lại' : 'Tạo nhận định') : 'Chép số liệu cho Ma Số';
+  $('btnInsGen').title = aiReady() ? 'Ma Số đọc số liệu kỳ này và viết nhận định' : 'Chưa nối API cho Ma Số: chép số liệu và yêu cầu, dán vào AI, rồi bấm Viết tay / Sửa để dán kết quả';
   $('btnInsEdit').textContent = ex ? 'Sửa' : 'Viết tay';
   if(!ex){
     $('insBody').innerHTML = '<div class="empty-note">Chưa có nhận định cho ' + esc(per.label.toLowerCase()) + (per.running ? ' (kỳ đang chạy, số đến ' + vnDate(per.to) + ')' : '') + '.' +
-      (admin ? (aiReady() ? ' Bấm "Tạo nhận định" để Kiến Số viết từ số liệu kỳ này.' : ' Bấm "Chép số liệu cho Kiến Số", dán vào AI, rồi bấm "Viết tay" để dán kết quả.') : ' Quản trị viên sẽ tạo khi có số liệu.') + '</div>';
+      (admin ? (aiReady() ? ' Bấm "Tạo nhận định" để Ma Số viết từ số liệu kỳ này.' : ' Bấm "Chép số liệu cho Ma Số", dán vào AI, rồi bấm "Viết tay" để dán kết quả.') : ' Quản trị viên sẽ tạo khi có số liệu.') + '</div>';
     return;
   }
   const stale = ex.to < per.to;
   const meta = '<div class="meta">' + esc(per.label) + ' · số liệu ' + vnDate(ex.from) + ' – ' + vnDate(ex.to) +
-    (ex.by ? ' · ' + esc(/^Claude Code\b/.test(String(ex.by)) ? 'Kiến Số tự động' : ex.by) : '') + (ex.at ? ' · ' + esc(SHS.fmtDateTimeVN(ex.at)) : '') + '</div>';
+    (ex.by ? ' · ' + esc(/^Claude Code\b/.test(String(ex.by)) ? 'Ma Số tự động' : ex.by) : '') + (ex.at ? ' · ' + esc(SHS.fmtDateTimeVN(ex.at)) : '') + '</div>';
   const sec = insSections(ex.text);
   const recoLines = String(ex.reco || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   $('insBody').innerHTML = (sec ?
@@ -1684,15 +1684,15 @@ $('btnInsGen').addEventListener('click', async () => {
     SHS.toast(ok ? 'Đã chép yêu cầu và số liệu ' + per.label.toLowerCase() + '. Dán vào AI, rồi bấm "' + $('btnInsEdit').textContent + '" để dán kết quả.' : 'Trình duyệt không cho chép tự động.', ok ? 'ok' : 'err');
     return;
   }
-  const msg = 'Kiến Số sẽ đọc số liệu ' + per.label.toLowerCase() + ' (đến ' + vnDate(per.to) + ') và viết ' + (ex ? 'lại nhận định, ghi đè bản hiện tại' : 'nhận định') + '.\nMất khoảng 1–2 phút. Tiếp tục?';
+  const msg = 'Ma Số sẽ đọc số liệu ' + per.label.toLowerCase() + ' (đến ' + vnDate(per.to) + ') và viết ' + (ex ? 'lại nhận định, ghi đè bản hiện tại' : 'nhận định') + '.\nMất khoảng 1–2 phút. Tiếp tục?';
   if(!window.confirm(msg)) return;
   const btn = $('btnInsGen'); btn.disabled = true;
-  SHS.loading(true, 'Kiến Số đang phân tích số liệu ' + per.label.toLowerCase() + '… (1–2 phút)');
+  SHS.loading(true, 'Ma Số đang phân tích số liệu ' + per.label.toLowerCase() + '… (1–2 phút)');
   try{
     const r = await SHS.api('marcom.insight.generate', { kind: per.kind, from: per.from, to: per.to, data: insightData(per) });
     D.insights = r.insights || D.insights; localPut(D);
     insSel[insKind] = per.from; renderInsights();
-    SHS.toast('Kiến Số đã viết xong nhận định ' + per.label.toLowerCase() + '.', 'ok');
+    SHS.toast('Ma Số đã viết xong nhận định ' + per.label.toLowerCase() + '.', 'ok');
   }catch(e){ SHS.toast(e.message || 'Chưa tạo được nhận định.', 'err'); }
   finally{ btn.disabled = false; SHS.loading(false); }
 });
