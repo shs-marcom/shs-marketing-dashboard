@@ -10,12 +10,13 @@
  *  - Hàng chờ duyệt bài Facebook / YouTube và cập nhật số liệu kênh (file TuDong.gs).
  *  - Phân hệ Marcom tổng: kênh sở hữu, nhóm nội dung, PR, chuyển đổi (file MarcomTong.gs).
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
+ *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.0.0';
+var API_VERSION = '2.1.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -151,6 +152,8 @@ function route_(b) {
     case 'keys.delete': requireSuper_(s); return deleteKey_(s, b);
     case 'keys.automap': requireSuper_(s); return autoMapKeys_(s);
     case 'members.save': requireSuper_(s); return saveMember_(s, b);
+    case 'welcome.list': requireSuper_(s); return welcomeList_(s);
+    case 'welcome.send': requireSuper_(s); return welcomeSend_(s, b);
     case 'log.list': requireSuper_(s); return { ok: true, log: listLog_(b.limit) };
     case 'perms.schema': requireSuper_(s); return { ok: true, modules: MODULES, levels: LEVEL_NAME, roles: ROLES };
     default: throw apiError_('Hành động không được hỗ trợ: ' + action, 'bad_action');

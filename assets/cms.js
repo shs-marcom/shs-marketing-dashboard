@@ -927,6 +927,58 @@
     $('kAutoMap').onclick = autoMap;
     $('mAdd').onclick = addMember;
     $('keyRows').addEventListener('change', onMatrixChange);
+    $('wLoad').onclick = loadWelcome;
+    $('wTest').onclick = function () { sendWelcome('test'); };
+    $('wLive').onclick = function () { sendWelcome('live'); };
+    $('wAll').onchange = function () {
+      Array.prototype.forEach.call(document.querySelectorAll('#wRows input[data-w]:not(:disabled)'), function (c) { c.checked = $('wAll').checked; });
+      wCount();
+    };
+    $('wRows').addEventListener('change', wCount);
+  }
+
+  /* ---------- Mail chào mừng (Ma Lôm Côm gửi key mới) ---------- */
+  var welcomeRows = [];
+  async function loadWelcome() {
+    try {
+      S.loading(true);
+      var r = await S.api('welcome.list');
+      welcomeRows = r.rows || [];
+      $('wRows').innerHTML = welcomeRows.map(function (w) {
+        return '<tr' + (w.ready ? '' : ' style="opacity:.55"') + '><td><input type="checkbox" data-w="' + esc(w.id) + '"' + (w.ready ? ' checked' : ' disabled') + '></td>' +
+          '<td>' + esc(w.key) + '</td><td>' + esc(w.member || '') + (w.auto ? ' <span class="hint">(tự khớp)</span>' : '') + '</td>' +
+          '<td>' + esc(w.email || '') + '</td><td>' + esc(w.access || '') + '</td>' +
+          '<td>' + (w.ready ? '<span style="color:#1e9e5a">Sẵn sàng</span>' : esc(w.why)) + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="hint">Chưa có key nào.</td></tr>';
+      $('wAll').checked = true;
+      wCount();
+    } catch (e) { S.toast(e.message, 'err'); } finally { S.loading(false); }
+  }
+  function wPicked() {
+    return Array.prototype.map.call(document.querySelectorAll('#wRows input[data-w]:checked'), function (c) { return c.getAttribute('data-w'); });
+  }
+  function wCount() {
+    var n = wPicked().length, ready = welcomeRows.filter(function (w) { return w.ready; }).length;
+    $('wStat').textContent = welcomeRows.length ? n + ' / ' + ready + ' người sẵn sàng được chọn' : '';
+    $('wTest').disabled = $('wLive').disabled = !n;
+  }
+  async function sendWelcome(mode) {
+    var ids = wPicked();
+    if (!ids.length) return;
+    var names = welcomeRows.filter(function (w) { return ids.indexOf(String(w.id)) >= 0; }).map(function (w) { return w.member; });
+    if (mode === 'live') {
+      var html = 'Ma Lôm Côm sẽ gửi mail kèm <b>key mới</b> cho <b>' + ids.length + '</b> người: ' + esc(names.join(', ')) +
+        '.<br><br>Key cũ của những người này <b>hết hiệu lực ngay</b>. Mail đi rồi thì không thu hồi được.';
+      if (!(await S.confirm('Gửi thật mail chào mừng', html, 'Gửi ' + ids.length + ' mail', true))) return;
+    }
+    try {
+      S.loading(true);
+      var r = await S.api('welcome.send', { mode: mode, ids: ids });
+      var msg = (mode === 'live' ? 'Đã gửi kèm key mới cho ' : 'Đã gửi thử về hộp thư Mr Hiệp: ') + r.sent.length + ' mail.';
+      if (r.failed && r.failed.length) msg += ' Lỗi: ' + r.failed.join('; ');
+      S.toast(msg, r.failed && r.failed.length ? 'err' : 'ok', 8000);
+      if (mode === 'live') { loadKeys(); loadWelcome(); }
+    } catch (e) { S.toast(e.message, 'err'); } finally { S.loading(false); }
   }
   async function loadKeys() {
     try { var r = await S.api('keys.list'); takeKeys(r); } catch (e) { S.toast(e.message, 'err'); }

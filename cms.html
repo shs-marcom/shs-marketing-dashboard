@@ -369,6 +369,17 @@ table.pd .muted{font-size:11px;color:var(--gray)}
         <button class="ui-btn" id="mAdd">Thêm vào Bảng việc</button>
       </div>
     </div>
+    <div class="card">
+      <h3>Mail chào mừng lên tàu <span class="hint" id="wStat"></span></h3>
+      <p class="hint">Ma Lôm Côm gửi mỗi người một mail: giới thiệu Tàu Marcom, các khoang người đó được vào và <b>key đăng nhập</b>. Hệ thống không đọc lại được key cũ, nên khi <b>gửi thật</b>, mỗi người được chọn nhận <b>key mới</b> và key cũ của họ hết hiệu lực. Key Chủ hệ thống và key anh/chị đang dùng không bị đổi.</p>
+      <p class="hint"><b>Gửi thử</b> gửi mọi mail đã chọn về hộp thư Mr Hiệp, chỗ key là chữ mẫu, không đổi key của ai. Người ghi "(tự khớp)" nên được chốt bằng nút "Lưu các gợi ý tự khớp" ở bảng trên trước khi gửi thật.</p>
+      <p><button class="ui-btn" id="wLoad">Xem danh sách người nhận</button></p>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th><input type="checkbox" id="wAll" title="Chọn tất cả"></th><th>Key</th><th>Người nhận</th><th>Email</th><th>Quyền</th><th>Tình trạng</th></tr></thead><tbody id="wRows"></tbody></table></div>
+      <div class="inline-form" style="margin-top:10px">
+        <button class="ui-btn" id="wTest" disabled>Gửi thử cho Mr Hiệp</button>
+        <button class="ui-btn primary" id="wLive" disabled>Gửi thật cho người đã chọn</button>
+      </div>
+    </div>
   </section>
 
   <!-- ============ NHẬT KÝ ============ -->
