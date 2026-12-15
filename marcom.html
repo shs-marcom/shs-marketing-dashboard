@@ -278,10 +278,6 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
   <div class="file-status" id="dataStatus" style="display:none">Số liệu lúc: <b id="dataAt">–</b></div>
   <button class="info-btn" id="btnInfo" title="Cách tính các chỉ số">i</button>
   <button class="btn btn-orange" id="btnRefresh" title="Tải lại số liệu">&#8635; Làm mới</button>
-  <a class="btn btn-ghost" href="index.html">Trang chủ</a>
-  <a class="btn btn-ghost" href="product.html">Product Marketing</a>
-  <a class="btn btn-ghost" href="listening.html">Trạm lắng nghe</a>
-  <a class="btn btn-ghost" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
   <div id="userSlot"></div>
 </header>
 
@@ -649,14 +645,23 @@ function series(rows, i, r, B, filter){
 /* ---------- Tải ----------
  * Mở trang là hiện ngay bản số liệu lần trước (lưu trong trình duyệt),
  * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
-const LOCAL_KEY = 'shs_marcom_overview_v1';
+// Người không vào được Trạm lắng nghe nhận bản số liệu đã bỏ tin tiêu cực, nên lưu riêng một chỗ.
+const canListen = () => !!(USER && SHS.can(USER, 'listening'));
+const LOCAL_KEY = () => 'shs_marcom_overview_v2' + (canListen() ? '' : '_r');
+try{ localStorage.removeItem('shs_marcom_overview_v1'); }catch(e){}
 function localGet(){
-  try{ const o = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); return o && o.ok ? o : null; }catch(e){ return null; }
+  try{
+    const o = JSON.parse(localStorage.getItem(LOCAL_KEY()) || 'null');
+    if(o && o.pr && !o.pr.noNeg && !canListen()) return null;
+    return o && o.ok ? o : null;
+  }catch(e){ return null; }
 }
 function localPut(o){
-  try{ const c = Object.assign({}, o); delete c.user; localStorage.setItem(LOCAL_KEY, JSON.stringify(c)); }
-  catch(e){ try{ localStorage.removeItem(LOCAL_KEY); }catch(_){} }
+  try{ const c = Object.assign({}, o); delete c.user; localStorage.setItem(LOCAL_KEY(), JSON.stringify(c)); }
+  catch(e){ try{ localStorage.removeItem(LOCAL_KEY()); }catch(_){} }
 }
+/** Bản số liệu không có tin tiêu cực (người không được vào Trạm lắng nghe). */
+const noNeg = () => !!(D && D.pr && D.pr.noNeg);
 function applyData(d){
   D = d;
   $('dataStatus').style.display = '';
@@ -777,7 +782,8 @@ function prAgg(r){
   const I = n => col(pr, n);
   const days = pr.days.filter(x => inR(x[0], r));
   const s = i => days.reduce((t,x) => t + (+x[i]||0), 0);
-  return { n: s(I('n')), pos: s(I('pos')), neu: s(I('neu')), neg: s(I('neg')), key: s(I('keySrc')), focus: s(I('focus')) };
+  const nn = !!pr.noNeg;
+  return { n: s(I('n')), pos: s(I('pos')), neu: nn ? null : s(I('neu')), neg: nn ? null : s(I('neg')), key: s(I('keySrc')), focus: s(I('focus')) };
 }
 function convSum(r){
   const rows = (D.conv || []).filter(c => inR(c.date, r));
@@ -886,7 +892,7 @@ function renderOverview(c, p){
   const wViews = wCur ? wCur.reduce((t,x) => t + (+x[4]||0), 0) : null;
   const prItems = (D.pr && D.pr.items || []).filter(x => inR(x.d, R));
   const prImp = prItems.filter(x => /quan trọng/i.test(x.imp || '')).length;
-  const prPos = c.pr ? pct(c.pr.pos, c.pr.n) : null, prNeg = c.pr ? pct(c.pr.neg, c.pr.n) : null;
+  const prPos = c.pr ? pct(c.pr.pos, c.pr.n) : null, prNeg = c.pr && c.pr.neg != null ? pct(c.pr.neg, c.pr.n) : null;
   const chan = (tab, color, name, v, l, mini, ct, sp) => '<button class="chan" style="--cc:' + color + '" data-go="' + tab + '"><div class="hd"><span class="dot" style="background:' + color + '"></span>' + name + '</div>' +
     '<div class="v">' + v + '</div><div class="l">' + l + '</div><div class="mini">' + mini + '</div>' + ct + '<div class="spark"><canvas id="' + sp + '"></canvas></div></button>';
   const mi = (lbl, v) => '<div><b>' + v + '</b>' + lbl + '</div>';
@@ -902,7 +908,7 @@ function renderOverview(c, p){
       mi('đăng ký', fmtK(c.yt.subs && c.yt.subs.v)) + mi('giờ xem', fmtK(c.yt.minutes == null ? null : c.yt.minutes/60)),
       ct('video mới', c.yt.posts, p.yt.posts, 'xem TB / video', fmt(c.yt.posts ? postViews('yt') / c.yt.posts : null)), 'spYt') +
     chan('pr', C.orange, 'PR &amp; báo chí', fmt(c.pr && c.pr.n), 'tin về SHS ' + deltaTxt(c.pr && c.pr.n, p.pr && p.pr.n),
-      mi('tích cực', pctS(prPos)) + mi('tiêu cực', pctS(prNeg)),
+      mi('tích cực', pctS(prPos)) + (noNeg() ? '' : mi('tiêu cực', pctS(prNeg))),
       ct('nguồn trọng điểm', c.pr && c.pr.key, p.pr && p.pr.key, 'tin quan trọng', fmt(c.pr ? prImp : null)), 'spPr');
   const B = buckets(R);
   const W = n => col(D.web, n), wp = webPropIndex();
@@ -952,13 +958,13 @@ function renderSignals(c, p){
   push('Lượt xem YouTube', c.yt.views, p.yt.views, fmt);
   push('Người dùng website', c.web.users, p.web.users, fmt);
   push('Tin về SHS', c.pr && c.pr.n, p.pr && p.pr.n, fmt);
-  push('Tin tiêu cực về SHS', c.pr && c.pr.neg, p.pr && p.pr.neg, fmt, true);
+  if(!noNeg()) push('Tin tiêu cực về SHS', c.pr && c.pr.neg, p.pr && p.pr.neg, fmt, true);
   push('Tài khoản mở mới', c.cv && c.cv.tot, p.cv && p.cv.tot, fmt);
   push('Tài khoản có nạp tiền', c.cv && c.cv.paid, p.cv && p.cv.paid, fmt);
   items.sort((a,b) => b.w - a.w);
   const out = items.slice(0, 6).map(x => '<li><span class="ic ' + (x.good ? 'up' : 'down') + '">' + (x.rise ? '↑' : '↓') + '</span><span>' + x.txt + '</span></li>');
   const info = [];
-  if(c.pr && c.pr.n && pct(c.pr.neg, c.pr.n) >= 20) info.push('Tin tiêu cực chiếm <b>' + pctS(pct(c.pr.neg, c.pr.n)) + '</b> tin về SHS trong kỳ.');
+  if(!noNeg() && c.pr && c.pr.n && pct(c.pr.neg, c.pr.n) >= 20) info.push('Tin tiêu cực chiếm <b>' + pctS(pct(c.pr.neg, c.pr.n)) + '</b> tin về SHS trong kỳ.');
   if(c.web.bounce != null && c.web.bounce >= 60) info.push('Tỷ lệ thoát website ở mức <b>' + pctS(c.web.bounce) + '</b>.');
   if(c.cv && c.cv.tot) info.push('<b>' + pctS(pct(c.cv.paid, c.cv.tot)) + '</b> số tài khoản mở mới có nạp tiền; Online &amp; MKT chiếm <b>' + pctS(pct(c.cv.mkt, c.cv.tot)) + '</b> tài khoản mở mới.');
   info.forEach(t => out.push('<li><span class="ic info">i</span><span>' + t + '</span></li>'));
@@ -1147,7 +1153,7 @@ function insightData(per){
   line('  Lượt xem', c.yt.views, p.yt.views); line('  Phút xem', c.yt.minutes, p.yt.minutes); line('  Tương tác', c.yt.eng, p.yt.eng);
   line('  Tăng ròng người đăng ký', c.yt.net, p.yt.net); line('  Người đăng ký cuối kỳ', c.yt.subs && c.yt.subs.v, null);
   L.push('PR & báo chí (chỉ tin về SHS)');
-  if(c.pr){ line('  Số tin', c.pr.n, p.pr && p.pr.n); line('  Tích cực', c.pr.pos, p.pr && p.pr.pos); line('  Tiêu cực', c.pr.neg, p.pr && p.pr.neg);
+  if(c.pr){ line('  Số tin', c.pr.n, p.pr && p.pr.n); line('  Tích cực', c.pr.pos, p.pr && p.pr.pos); if(!noNeg()) line('  Tiêu cực', c.pr.neg, p.pr && p.pr.neg);
     line('  Nguồn trọng điểm', c.pr.key, p.pr && p.pr.key); line('  Tin tập trung vào SHS', c.pr.focus, p.pr && p.pr.focus); }
   else L.push('  Chưa có số liệu PR');
   L.push('LinkedIn: chưa có dữ liệu');
@@ -1342,7 +1348,7 @@ function prLis(items, n){
     const srcTxt = x.srcs.length > 1 ? x.srcs.length + ' báo: ' + x.srcs.slice(0, 3).join(', ') + (x.srcs.length > 3 ? '…' : '') : (x.srcs[0] || '');
     const dTxt = x.d0 !== x.d ? vnDate(x.d0) + ' – ' + vnDate(x.d) : vnDate(x.d);
     return rankLi(i, x.t, x.url, [x.g ? x.g.replace(' SHS','') : '', srcTxt, dTxt, x.imp].filter(Boolean).join(' · '),
-      '<span style="color:' + sc(x.s) + '">' + esc(x.s) + '</span>', x.keySrcs.length ? x.keySrcs.length + ' nguồn trọng điểm' : '');
+      (noNeg() && x.s !== 'Tích cực') ? '' : '<span style="color:' + sc(x.s) + '">' + esc(x.s) + '</span>', x.keySrcs.length ? x.keySrcs.length + ' nguồn trọng điểm' : '');
   }).join('');
 }
 
@@ -1398,17 +1404,19 @@ function renderPr(c, p){
     $('prTiles').innerHTML = emptyTile('Tin về SHS'); $('prItems').innerHTML = ''; $('prSrc').innerHTML = ''; $('notePr').textContent = ''; $('prGrp').innerHTML = '';
     $('btnMorePr').style.display = 'none'; destroy('chPr'); destroy('chPrSent'); return;
   }
-  const pp = (x, k) => x ? pct(x[k], x.n) : null;
+  const pp = (x, k) => x ? pct(x[k], x.n) : null, nn = noNeg();
+  $('chPrSent').closest('.card').style.display = nn ? 'none' : '';
   $('prTiles').innerHTML =
     tile('c1', 'Tin về SHS', fmt(a.n), 'báo chí, mạng xã hội', delta(a.n, b && b.n), 'news') +
     tile('c5', 'Tích cực', pctS(pp(a,'pos')), fmt(a.pos) + ' tin', deltaPt(pp(a,'pos'), pp(b,'pos')), 'smile') +
-    tile('c9', 'Tiêu cực', pctS(pp(a,'neg')), fmt(a.neg) + ' tin', deltaPt(pp(a,'neg'), pp(b,'neg'), true), 'frown') +
+    (nn ? '' : tile('c9', 'Tiêu cực', pctS(pp(a,'neg')), fmt(a.neg) + ' tin', deltaPt(pp(a,'neg'), pp(b,'neg'), true), 'frown')) +
     tile('c3', 'Nguồn trọng điểm', fmt(a.key), pctS(pp(a,'key')) + ' số tin', delta(a.key, b && b.key), 'target') +
     tile('c6', 'Tập trung vào SHS', fmt(a.focus), pctS(pp(a,'focus')) + ' số tin', delta(a.focus, b && b.focus), 'eye');
   const pr = D.pr, B = buckets(R); $('prGrain').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
   const I = n => col(pr, n);
   const mk = (lbl, i, color) => ({ label: lbl, data: series(pr.days, I(i), R, B) || B.keys.map(() => 0), backgroundColor: color, borderRadius: 3, stack: 's' });
-  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:[mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
+  const restDs = () => { const t = mk('', 'n').data, ps = mk('', 'pos').data; return { label: 'Tin khác', data: t.map((v, i) => Math.max(0, (v||0) - (ps[i]||0))), backgroundColor: C.sky, borderRadius: 3, stack: 's' }; };
+  drawChart('chPr', { type:'bar', data:{ labels:B.keys.map(B.label), datasets: nn ? [mk('Tích cực','pos',C.green), restDs()] : [mk('Tích cực','pos',C.green), mk('Trung lập','neu',C.yellow), mk('Tiêu cực','neg',C.red)] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
   const items = (pr.items || []).filter(x => inR(x.d, R));
   const src = {}; items.forEach(x => { if(x.src) src[x.src] = (src[x.src]||0) + 1; });
@@ -1419,10 +1427,10 @@ function renderPr(c, p){
   const gm = {};
   pr.days.filter(x => inR(x[0], R)).forEach(x => { const g = (pr.groups || [])[x[I('group')]] || 'Khác'; const a = gm[g] || (gm[g] = { g, n:0, pos:0, neg:0 }); a.n += +x[I('n')]||0; a.pos += +x[I('pos')]||0; a.neg += +x[I('neg')]||0; });
   const gl = Object.values(gm).sort((x,y) => y.n - x.n);
-  $('prGrp').innerHTML = gl.length ? '<tr><th>Nhóm tin</th><th>Số tin</th><th>Tích cực</th><th>Tiêu cực</th></tr>' +
-    gl.map(x => '<tr><td>' + esc(x.g) + '</td><td><b>' + fmt(x.n) + '</b></td><td>' + pctS(pct(x.pos, x.n)) + '</td><td style="color:' + (pct(x.neg, x.n) >= 20 ? C.red : 'inherit') + '">' + pctS(pct(x.neg, x.n)) + '</td></tr>').join('')
+  $('prGrp').innerHTML = gl.length ? '<tr><th>Nhóm tin</th><th>Số tin</th><th>Tích cực</th>' + (nn ? '' : '<th>Tiêu cực</th>') + '</tr>' +
+    gl.map(x => '<tr><td>' + esc(x.g) + '</td><td><b>' + fmt(x.n) + '</b></td><td>' + pctS(pct(x.pos, x.n)) + '</td>' + (nn ? '' : '<td style="color:' + (pct(x.neg, x.n) >= 20 ? C.red : 'inherit') + '">' + pctS(pct(x.neg, x.n)) + '</td>') + '</tr>').join('')
     : '<tr><td class="empty-note">Chưa có tin trong kỳ này.</td></tr>';
-  if(a.n) drawChart('chPrSent', donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
+  if(a.n && !nn) drawChart('chPrSent', donut(['Tích cực','Trung lập','Tiêu cực'], [a.pos, a.neu, a.neg], [C.green, C.yellow, C.red])); else destroy('chPrSent');
   prShown = 8;
   renderPrItems();
   const all = pr.items || [];
@@ -1448,7 +1456,7 @@ function renderKh(c, p){
     $('khTiles').innerHTML = emptyTile('Tài khoản mở mới') + emptyTile('Tài khoản có nạp tiền') + emptyTile('NAV') + emptyTile('Dư nợ');
     destroy('chKh'); destroy('chKhCh'); destroy('chKhMix'); destroy('chKhRate'); destroy('chKhNav'); destroy('chKhOn'); destroy('chKhRateCh');
     $('khChTbl').innerHTML = ''; $('khOnTbl').innerHTML = ''; $('noteKhCh').textContent = '';
-    $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Quản trị dữ liệu.';
+    $('noteKh').textContent = 'Chưa có số chuyển đổi trong kỳ này. Admin up file chuyển đổi ở trang Nhập liệu.';
     return;
   }
   $('khTiles').innerHTML =
@@ -1714,7 +1722,6 @@ $('btnInsSave').addEventListener('click', async () => {
   USER = await SHS.requireLogin({ title:'MARCOM OVERVIEW', lead:'Nhập key truy cập do TT.Marcom cấp để xem số liệu.' });
   $('userSlot').appendChild(SHS.userChip(USER));
   if(!SHS.guard(USER,'marcom')) return;
-  if(SHS.can(USER,'product.edit')) $('btnCms').style.display = 'inline-block';
   if(SHS.can(USER,'marcom.admin')){
     $('insTools').style.display = 'flex';
     $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';

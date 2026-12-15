@@ -16,7 +16,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.2.0';
+var API_VERSION = '2.3.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 

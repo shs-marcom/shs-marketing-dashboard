@@ -140,7 +140,7 @@
   var PAGE_PERM = { 'index.html': 'hub', 'marcom.html': 'marcom', 'product.html': 'product', 'listening.html': 'listening',
     'kanban.html': 'kanban', 'cms.html': 'product.edit' };
   var PAGE_NAME = { 'index.html': 'Trang chủ (Tàu Marcom)', 'marcom.html': 'MARCOM OVERVIEW', 'product.html': 'Product marketing',
-    'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'cms.html': 'Quản trị dữ liệu' };
+    'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'cms.html': 'Nhập liệu' };
   function can(user, perm) {
     if (!user) return false;
     if (user.owner || user.super) return true;
@@ -195,8 +195,43 @@
     location.reload();
   }
 
+  /* ---------------- Thanh điều hướng chung ----------------
+   * Một thanh cho mọi trang: mục nào key không vào được thì ẩn, trang đang mở được tô sáng,
+   * màn hình hẹp gom thành menu. Bên phải: Quản trị (Super Admin), tên người, Đổi key, Đăng xuất. */
+  var NAV_ITEMS = [
+    ['index.html', 'Trang chủ Tàu', 'hub'],
+    ['marcom.html', 'Marcom Overview', 'marcom'],
+    ['kanban.html', 'Bảng việc', 'kanban'],
+    ['listening.html', 'Trạm lắng nghe', 'listening'],
+    ['product.html', 'Product marketing', 'product'],
+    ['cms.html', 'Nhập liệu', 'product.edit']
+  ];
+  function isAdmin(user) {
+    return !!(user && (user.owner || user.super || user.role === 'super' || (user.perms || []).indexOf('accounts') >= 0));
+  }
+  function isAdminPage() { return pageOf(location.pathname) === 'cms.html' && /[?&]trang=quantri\b/.test(location.search); }
+  function navBar(user) {
+    var old = document.getElementById('shsNav'); if (old) return old;
+    var here = pageOf(location.pathname) || 'index.html', adminHere = isAdminPage();
+    var nav = document.createElement('nav');
+    nav.id = 'shsNav'; nav.className = 'shs-nav';
+    var links = NAV_ITEMS.filter(function (it) { return can(user, it[2]); }).map(function (it) {
+      var on = it[0] === here && !adminHere;
+      return '<a href="' + it[0] + '"' + (on ? ' class="on" aria-current="page"' : '') + '>' + esc(it[1]) + '</a>';
+    }).join('');
+    var admin = isAdmin(user) ? '<a class="adm' + (adminHere ? ' on' : '') + '" href="cms.html?trang=quantri"' + (adminHere ? ' aria-current="page"' : '') + '>Quản trị</a>' : '';
+    nav.innerHTML = '<div class="shs-nav-in"><a class="brand" href="index.html">Tàu Marcom SHS</a>' +
+      '<button type="button" class="burger" aria-label="Mở menu" aria-expanded="false"><span></span><span></span><span></span></button>' +
+      '<div class="links">' + links + '<span class="sp"></span>' + admin + '<span class="chip-slot"></span></div></div>';
+    var bt = nav.querySelector('.burger');
+    bt.onclick = function () { var o = nav.classList.toggle('open'); bt.setAttribute('aria-expanded', o ? 'true' : 'false'); };
+    document.body.insertBefore(nav, document.body.firstChild);
+    return nav;
+  }
+
   function userChip(user, extraHtml) {
     applyNav(user);
+    var nav = navBar(user);
     var role = user.owner ? 'Chủ hệ thống' : user.role === 'super' ? 'Super Admin' : user.role === 'guest' ? 'Khách' : 'Thành viên';
     var el = document.createElement('div');
     el.className = 'user-chip';
@@ -204,7 +239,8 @@
       (extraHtml || '') + '<button type="button" data-act="key">Đổi key</button><button type="button" data-act="logout">Đăng xuất</button>';
     el.querySelector('[data-act=logout]').onclick = logout;
     el.querySelector('[data-act=key]').onclick = changeKey;
-    return el;
+    nav.querySelector('.chip-slot').appendChild(el);
+    return document.createElement('span'); // chỗ cũ trên đầu trang để trống, chip nằm trên thanh điều hướng
   }
 
   /* Tự đổi key: nhập key hiện tại, tự đặt key mới hoặc để trống cho hệ thống tạo. */
@@ -392,7 +428,7 @@
 
   window.SHS = {
     api: call, rawCall: rawCall, apiUrl: apiUrl, requireLogin: requireLogin, logout: logout, getSession: getSession,
-    can: can, canPage: canPage, guard: guard, applyNav: applyNav,
+    can: can, canPage: canPage, guard: guard, applyNav: applyNav, navBar: navBar, isAdmin: isAdmin, isAdminPage: isAdminPage,
     userChip: userChip, modal: modal, confirm: confirmBox, toast: toast, loading: loading, esc: esc,
     toDateStr: toDateStr, parseDate: parseDate, fmtDateVN: fmtDateVN, fmtDateTimeVN: fmtDateTimeVN, toNum: toNum, isoWeek: isoWeek,
     parseConvCsv: parseConvCsv

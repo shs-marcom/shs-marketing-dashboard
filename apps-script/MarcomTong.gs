@@ -59,8 +59,45 @@ function marcomOverview_(s, b) {
     mtCachePut_(out);
   }
   out.user = publicUser_(s);
-  return out;
+  return can_(s, 'listening') ? out : mtNoNeg_(out);
 }
+
+/* Người không được vào Trạm lắng nghe thì không thấy thông tin tin tiêu cực trong Overview
+ * (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
+ * câu nhắc tin tiêu cực trong nhận định. Số trung lập cũng bỏ để không suy ra được số tiêu cực. */
+var MT_NEG_RE = /ti[eê]u c[uự]c|kh[uủ]ng ho[aả]ng|tin x[aấ]u|ph[aả]n [dứđ]i[eệ]n|b[aấ]t l[oợ]i cho shs/i;
+function mtNoNeg_(out) {
+  var o = JSON.parse(JSON.stringify(out));
+  if (o.pr) {
+    var ci = o.pr.cols || [], iNeu = ci.indexOf('neu'), iNeg = ci.indexOf('neg');
+    (o.pr.days || []).forEach(function (r) { if (iNeu >= 0) r[iNeu] = null; if (iNeg >= 0) r[iNeg] = null; });
+    o.pr.items = (o.pr.items || []).filter(function (x) { return x.s !== 'Tiêu cực'; })
+      .map(function (x) { if (x.s !== 'Tích cực') x.s = ''; return x; });
+    o.pr.noNeg = true;
+  }
+  if (o.insights) o.insights = mtInsNoNeg_(o.insights);
+  return o;
+}
+function mtInsNoNeg_(list) {
+  return (list || []).map(function (x) {
+    var y = {}; for (var k in x) y[k] = x[k];
+    y.text = mtDropNeg_(x.text); y.reco = mtDropNeg_(x.reco);
+    return y;
+  });
+}
+/** Bỏ các câu nhắc tin tiêu cực, giữ nguyên các câu khác và dấu đầu dòng. */
+function mtDropNeg_(t) {
+  var out = [];
+  String(t || '').split('\n').forEach(function (line) {
+    if (!MT_NEG_RE.test(line)) { out.push(line); return; }
+    var m = line.match(/^(\s*(?:[-*•▲▼]|\d+[.)])?\s*(?:\*\*[^*]{1,40}\*\*:?\s*)?)([\s\S]*)$/);
+    var head = m ? m[1] : '', body = m ? m[2] : line;
+    var keep = (body.match(/[^.;!?]+[.;!?]*\s*/g) || []).filter(function (x) { return !MT_NEG_RE.test(x); }).join('').trim();
+    if (keep) out.push(head + keep);
+  });
+  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+function mtInsFor_(s) { return can_(s, 'listening') ? mtInsights_() : mtInsNoNeg_(mtInsights_()); }
 
 function mtBuild_() {
   var out = { ok: true, at: nowIso_(), warnings: [] };
@@ -298,7 +335,7 @@ function marcomInsightSave_(s, b) {
   mtInsightUpsert_(k.kind, k.from, k.to, text, reco, by);
   log_(s.name, b.source === 'claude-code' ? 'Ghi nhận định (Claude Code)' : 'Ghi nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
   mtCacheClear_();
-  return { ok: true, insights: mtInsights_() };
+  return { ok: true, insights: mtInsFor_(s) };
 }
 
 function mtInsightCheck_(b) {
@@ -389,7 +426,7 @@ function marcomInsightGenerate_(s, b) {
   mtInsightUpsert_(k.kind, k.from, k.to, text, reco, 'Claude · ' + s.name);
   log_(s.name, 'Claude viết nhận định', k.kind + ' ' + k.from + ' – ' + k.to);
   mtCacheClear_();
-  return { ok: true, insights: mtInsights_() };
+  return { ok: true, insights: mtInsFor_(s) };
 }
 
 function mtClaudeCall_(key, model, effort, userText) {

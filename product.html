@@ -219,9 +219,6 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11px;color:v
   </div>
   <button class="info-btn" id="btnInfo" title="Mô tả dashboard &amp; định nghĩa dữ liệu">i</button>
   <button class="btn btn-orange" id="btnRefresh" title="Tải lại dữ liệu mới nhất từ hệ thống">&#8635; Làm mới dữ liệu</button>
-  <a class="btn btn-ghost" href="index.html">Trang chủ</a>
-  <a class="btn btn-ghost" href="marcom.html" title="Toàn cảnh Marcom: phễu khách hàng, kênh, nội dung, PR, nhận định">MARCOM OVERVIEW</a>
-  <a class="btn btn-ghost" id="btnCms" href="cms.html" style="display:none">Quản trị dữ liệu</a>
   <div id="userSlot"></div>
 </header>
 
@@ -261,7 +258,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11px;color:v
   <div class="sec">
    <div class="sec-head" data-sec="bodyConv"><span class="caret">▾</span>Chuyển đổi — Tài khoản &amp; quy mô toàn SHS <span class="sec-note">— nguồn: dữ liệu chuyển đổi</span></div>
    <div class="sec-body" id="bodyConv">
-  <div class="conv-empty" id="convEmpty" style="display:none">Chưa có dữ liệu chuyển đổi. Admin up file CSV tại trang <a href="cms.html">Quản trị dữ liệu</a> → tab Dữ liệu chuyển đổi.</div>
+  <div class="conv-empty" id="convEmpty" style="display:none">Chưa có dữ liệu chuyển đổi. Admin up file CSV tại trang <a href="cms.html">Nhập liệu</a> → tab Dữ liệu chuyển đổi.</div>
   <div id="convKpis">
     <div class="kpi-sub">A. Khách hàng mới <span class="kpi-sub-note">— trọng tâm: tiền/NAV thực tế nộp vào</span></div>
     <div class="kpis">
@@ -426,8 +423,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11px;color:v
     <h4>2. Hai nguồn dữ liệu</h4>
     <table>
       <tr><th style="width:190px">Nguồn</th><th>Nội dung</th></tr>
-      <tr><td>Checklist truyền thông</td><td>Do Marcomer nhập trên trang Quản trị dữ liệu (bảng nhập kiểu Excel). Cung cấp: số bài/tin, phân loại Cấp 1–3, kênh, PIC, tình trạng, hiển thị, tương tác.</td></tr>
-      <tr><td>Dữ liệu chuyển đổi</td><td>Admin up file CSV tại trang Quản trị dữ liệu; Dashboard luôn hiển thị bản up gần nhất (tên file, người up, thời điểm ở góc trên). Theo ngày làm việc. Cung cấp: tài khoản mở mới theo kênh, TK kích hoạt, TK nộp tiền, tổng dư nợ, tổng NAV, NAV của KH mới.</td></tr>
+      <tr><td>Checklist truyền thông</td><td>Do Marcomer nhập trên trang Nhập liệu (bảng nhập kiểu Excel). Cung cấp: số bài/tin, phân loại Cấp 1–3, kênh, PIC, tình trạng, hiển thị, tương tác.</td></tr>
+      <tr><td>Dữ liệu chuyển đổi</td><td>Admin up file CSV tại trang Nhập liệu; Dashboard luôn hiển thị bản up gần nhất (tên file, người up, thời điểm ở góc trên). Theo ngày làm việc. Cung cấp: tài khoản mở mới theo kênh, TK kích hoạt, TK nộp tiền, tổng dư nợ, tổng NAV, NAV của KH mới.</td></tr>
     </table>
 
     <h4>3. Bộ lọc</h4>
@@ -497,7 +494,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11px;color:v
     </div>
 
     <h4>10. Cập nhật dữ liệu</h4>
-    <p><b>Checklist:</b> Marcomer có key Admin nhập/sửa trên trang <b>Quản trị dữ liệu</b> (nút góc trên, chỉ hiện với key Admin). <b>Dữ liệu chuyển đổi:</b> Admin up file CSV mới tại tab "Dữ liệu chuyển đổi"; file mới thay toàn bộ bản cũ. Người xem bấm <b>"Làm mới dữ liệu"</b> để lấy bản mới nhất. Giữ nguyên tên cột trong file CSV để hệ thống nhận diện đúng.</p>
+    <p><b>Checklist:</b> Marcomer có key Admin nhập/sửa trên trang <b>Nhập liệu</b> (mục trên thanh điều hướng, chỉ hiện với key có quyền sửa). <b>Dữ liệu chuyển đổi:</b> Admin up file CSV mới tại tab "Dữ liệu chuyển đổi"; file mới thay toàn bộ bản cũ. Người xem bấm <b>"Làm mới dữ liệu"</b> để lấy bản mới nhất. Giữ nguyên tên cột trong file CSV để hệ thống nhận diện đúng.</p>
 
   </div>
  </div>
@@ -1277,7 +1274,6 @@ function drawTable(data){
   const user = await SHS.requireLogin({ title:'Marketing Dashboard', lead:'Nhập key truy cập do TT.Marcom cấp để xem Dashboard.' });
   $('userSlot').appendChild(SHS.userChip(user));
   if(!SHS.guard(user,'product')) return;
-  if(SHS.can(user,'product.edit')) $('btnCms').style.display = 'inline-block';
   await loadData();
 })();
 </script>

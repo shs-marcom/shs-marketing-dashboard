@@ -13,18 +13,30 @@
    * Khởi động
    * =================================================================== */
   async function boot() {
-    var user = await S.requireLogin({ title: 'Quản trị dữ liệu Marketing', lead: 'Nhập key có quyền sửa Product marketing để nhập liệu.' });
+    var ADMIN = S.isAdminPage();
+    var user = await S.requireLogin(ADMIN
+      ? { title: 'Quản trị người dùng & quyền', lead: 'Nhập key Super Admin để quản lý người dùng và quyền.' }
+      : { title: 'Nhập liệu Marketing', lead: 'Nhập key có quyền sửa Product marketing để nhập liệu.' });
     STATE.user = user;
     $('userSlot').appendChild(S.userChip(user));
-    var acc = S.can(user, 'accounts');
-    if (!S.can(user, 'product.edit') && !acc) {
+    if (ADMIN) {
+      document.title = 'Quản trị – Tàu Marcom SHS';
+      $('cmsTitle').textContent = 'Quản trị';
+      $('cmsSub').textContent = 'Người dùng & quyền · Mail chào mừng · Nhật ký – TT.Marcom SHS';
+      if (!S.isAdmin(user)) { blockMain('Trang Quản trị dành cho Super Admin', 'Key của bạn chưa có quyền quản lý người dùng và quyền.'); return; }
+      document.querySelectorAll('#tabs button[data-tab]').forEach(function (b) { b.style.display = b.classList.contains('owner-only') ? '' : 'none'; });
+      $('tabs').style.display = 'flex';
       $('main').style.display = 'block';
-      $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">Key của bạn chưa có quyền nhập liệu</h2>' +
-        '<p>Trang này dành cho key được quyền sửa Product marketing. Liên hệ TT.Marcom nếu cần quyền nhập liệu.</p>' +
-        '<p><a href="index.html">&#8592; Về Trang chủ</a></p></div>';
+      bindTabs();
+      initKeys();
+      showTab('keys');
       return;
     }
-    if (acc) document.querySelectorAll('.owner-only').forEach(function (b) { b.style.display = ''; });
+    document.querySelectorAll('#tabs .owner-only').forEach(function (b) { b.remove(); });
+    if (!S.can(user, 'product.edit')) {
+      blockMain('Key của bạn chưa có quyền nhập liệu', 'Trang này dành cho key được quyền sửa Product marketing. Liên hệ TT.Marcom nếu cần quyền nhập liệu.');
+      return;
+    }
     $('tabs').style.display = 'flex';
     $('main').style.display = 'block';
     bindTabs();
@@ -34,10 +46,13 @@
     initCatalogButtons();
     initConv();
     initPending();
-    if (acc) initKeys();
     window.addEventListener('beforeunload', function (e) {
       if (ck.dirtyCount || Object.keys(cat.dirty).some(function (k) { return cat.dirty[k]; })) { e.preventDefault(); e.returnValue = ''; }
     });
+  }
+  function blockMain(title, text) {
+    $('main').style.display = 'block';
+    $('main').innerHTML = '<div class="viewer-block"><h2 style="color:var(--navy);margin-top:0">' + esc(title) + '</h2><p>' + esc(text) + '</p></div>';
   }
 
   async function loadAll() {
