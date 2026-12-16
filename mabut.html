@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Bút – Rà nội dung trước khi phát hành</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+:root{ --muted:#5A6780; --panel:#fff; --pink:#ff74b4; --pinkdk:#a02a62; --pinklt:#ffdcec;
+  --redtx:#C62A1E; --redbg:#FFEDEA; --ambtx:#A86A00; --ambbg:#FFF6E0; --grntx:#0E8A52; --grnbg:#E6F7EE; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.shell{display:none;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;padding:16px 20px 40px;max-width:1440px;margin:0 auto}
+.shell.on{display:grid}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:15px;color:var(--navy);margin:0 0 10px;font-weight:800}
+.intro{display:flex;gap:12px;align-items:flex-start;background:var(--pinklt);border:1px solid #f6b9d6;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.intro svg{flex:none}
+.intro p{margin:0;color:#4a1832;font-size:13px}
+label.f{display:block;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+select,input[type=text],textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--ink);background:#fff}
+textarea{min-height:340px;resize:vertical;line-height:1.55}
+select:focus,input:focus,textarea:focus{border-color:var(--navy);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cnt{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
+.opts{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 4px;font-size:13px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.acts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.acts .q{margin-left:auto;font-size:12px;color:var(--muted)}
+.empty{color:var(--muted);text-align:center;padding:60px 20px}
+.verdict{border-radius:10px;padding:14px 16px;margin-bottom:14px;font-weight:700;font-size:17px}
+.verdict small{display:block;font-weight:500;font-size:13.5px;margin-top:4px}
+.v-ok{background:var(--grnbg);color:var(--grntx)} .v-fix{background:var(--ambbg);color:var(--ambtx)} .v-no{background:var(--redbg);color:var(--redtx)}
+.note{font-size:12.5px;color:var(--muted);margin:-6px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;background:var(--navy-soft);color:var(--navy);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td q{font-style:normal;background:#fff3c4;border-radius:3px;padding:0 2px}
+.lv{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.lv-Cao{background:var(--redbg);color:var(--redtx)} .lv-Trung{background:var(--ambbg);color:var(--ambtx)} .lv-Thấp{background:#EEF1F8;color:var(--navy2)}
+.sec{margin-top:18px}
+.sec h3{font-size:13.5px;color:var(--navy);margin:0 0 8px}
+.flags{margin:0;padding-left:18px}
+.flags li{margin-bottom:4px}
+.fix{white-space:pre-wrap;background:#FAFBFD;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px}
+mark{background:#ffd9c2;color:inherit;border-radius:2px}
+.copy{font-size:12px}
+.err{display:none;background:var(--redbg);color:var(--redtx);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+@media (max-width:980px){.shell{grid-template-columns:1fr}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="shs-top">
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div>
+    <h1>MA BÚT – RÀ NỘI DUNG</h1>
+    <div class="sub">Rà thương hiệu &amp; tuân thủ trước khi phát hành – TT.Marcom SHS</div>
+  </div>
+  <div class="spacer"></div>
+  <div id="userSlot"></div>
+</header>
+
+<div class="shell" id="shell">
+  <section>
+    <div class="intro">
+      <svg width="44" height="44" viewBox="-40 -48 80 90" aria-hidden="true"><path d="M-28 30V-8a28 28 0 0 1 56 0v38l-9-7-9 7-10-7-9 7-10-7z" fill="#ff74b4" stroke="#a02a62" stroke-width="3"/><circle cx="-9" cy="-6" r="5" fill="#fff"/><circle cx="11" cy="-6" r="5" fill="#fff"/><circle cx="-8" cy="-5" r="2.5" fill="#4a1832"/><circle cx="12" cy="-5" r="2.5" fill="#4a1832"/><path d="M18 -40l10 -6 3 5 -10 6z" fill="#7a1a46"/></svg>
+      <p><b>Ma Bút</b> đọc bản nháp và chỉ ra lỗi thương hiệu, tuân thủ (Thông tư 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, margin, trái phiếu), giọng văn và hình thức. Ma Bút <b>không đăng, không gửi</b> và <b>không lưu</b> nội dung bài. Kết quả là gợi ý: người duyệt vẫn quyết định.</p>
+    </div>
+    <div class="card">
+      <h2>Bản nháp cần rà</h2>
+      <div class="row2">
+        <div><label class="f" for="kind">Loại nội dung</label><select id="kind"></select></div>
+        <div><label class="f" for="channel">Kênh phát hành</label><input type="text" id="channel" placeholder="VD: Fanpage SHS, báo điện tử, Zalo OA"></div>
+      </div>
+      <label class="f" for="audience">Đối tượng đọc</label>
+      <input type="text" id="audience" placeholder="VD: nhà đầu tư cá nhân mới, khách hàng hiện hữu, CBNV">
+      <label class="f" for="text">Nội dung</label>
+      <textarea id="text" placeholder="Dán nội dung bài, caption, kịch bản hoặc chữ trên ấn phẩm vào đây. Không dán thông tin cá nhân của khách hàng."></textarea>
+      <div class="cnt" id="cnt">0 ký tự</div>
+      <div class="opts">
+        <label><input type="checkbox" id="wantFix"> Kèm bản sửa đầy đủ (sửa tối thiểu, giữ giọng người viết)</label>
+        <label><input type="checkbox" id="rulesOnly"> Chỉ chạy bộ lọc nhanh (không gọi Claude)</label>
+      </div>
+      <div class="acts">
+        <button class="shs-btn orange" id="run" type="button">Rà soát</button>
+        <button class="ui-btn" id="clear" type="button">Xóa</button>
+        <span class="q" id="quota"></span>
+      </div>
+    </div>
+  </section>
+  <section>
+    <div class="card" id="out">
+      <div class="err" id="err"></div>
+      <div class="empty" id="empty">Kết quả rà sẽ hiện ở đây.<br>Bộ lọc nhanh chạy trong vài giây; rà bằng Claude mất khoảng 20–60 giây.</div>
+      <div id="res"></div>
+    </div>
+  </section>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => SHS.esc(s);
+let META = null, LAST = '';
+
+function verdictOf(r){
+  if(r.ai) return r.ai.ket_luan;
+  const hi = r.rules.some(h => h.muc_do === 'Cao');
+  return hi ? 'Chưa phát hành được' : (r.rules.length ? 'Sửa rồi phát hành' : 'Phát hành được');
+}
+function lvTag(l){ return '<span class="lv lv-' + esc(String(l).split(' ')[0]) + '">' + esc(l) + '</span>'; }
+
+/* Tô các cụm bị bắt trong bản gốc (chỉ để xem, không sửa bài). */
+function highlight(text, terms){
+  let h = esc(text);
+  const uniq = [...new Set(terms.filter(t => t && t.length > 1))].sort((a,b) => b.length - a.length).slice(0, 40);
+  uniq.forEach(t => {
+    const re = new RegExp('(' + esc(t).replace(/[.*+?^${}()[\]\\]/g, '\\$&') + ')', 'gi');
+    h = h.replace(re, '<mark>$1</mark>');
+  });
+  return h;
+}
+
+function render(r, text){
+  const v = verdictOf(r), cls = v === 'Phát hành được' ? 'v-ok' : v === 'Sửa rồi phát hành' ? 'v-fix' : 'v-no';
+  let h = '<div class="verdict ' + cls + '">' + esc(v) + '<small>' + esc(r.ai ? r.ai.tom_tat : (r.rules.length ? 'Kết luận tạm theo bộ lọc từ khóa: ' + r.rules.length + ' điểm cần xem.' : 'Bộ lọc từ khóa không bắt được lỗi nào.')) + '</small></div>';
+  if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
+
+  const rows = r.ai ? r.ai.phat_hien : [];
+  if(rows.length){
+    h += '<div class="sec"><h3>Bảng phát hiện (Claude)</h3><table><thead><tr><th>#</th><th>Mức</th><th>Cụm gốc</th><th>Vấn đề</th><th>Đề xuất sửa</th></tr></thead><tbody>' +
+      rows.map((x,i) => '<tr><td>' + (i+1) + '</td><td>' + lvTag(x.muc_do) + '<br><small>' + esc(x.lop) + '</small></td><td><q>' + esc(x.trich_goc) + '</q></td><td>' + esc(x.van_de) + '</td><td>' + esc(x.de_xuat_sua) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+  if(r.ai){
+    const fl = r.ai.co_phap_ly || [];
+    h += '<div class="sec"><h3>Cờ pháp lý</h3>' + (fl.length ? '<ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p>Không phát hiện.</p>') + '</div>';
+  }
+  if(r.rules.length){
+    h += '<div class="sec"><h3>Bộ lọc từ khóa' + (r.ai ? ' (đã đưa Claude xác minh)' : '') + '</h3><table><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
+      r.rules.map(x => '<tr><td>' + lvTag(x.muc_do) + '</td><td><q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '') + '</td><td>' + esc(x.van_de) + '</td><td>' + esc(x.de_xuat) + '</td></tr>').join('') +
+      '</tbody></table></div>';
+  }
+  if(r.ai && r.ai.ban_sua){
+    h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><div class="fix" id="fix">' + esc(r.ai.ban_sua) + '</div></div>';
+  }
+  const terms = r.rules.map(x => x.tu).concat(rows.map(x => x.trich_goc));
+  h += '<div class="sec"><h3>Bản gốc (tô các cụm bị bắt)</h3><div class="fix">' + highlight(text, terms) + '</div></div>';
+  $('res').innerHTML = h; $('empty').style.display = 'none';
+  const cp = $('cp'); if(cp) cp.onclick = () => navigator.clipboard.writeText(r.ai.ban_sua).then(() => SHS.toast('Đã sao chép bản sửa.', 'ok'));
+}
+
+async function run(){
+  const text = $('text').value.trim();
+  if(text.length < 20){ SHS.toast('Nội dung quá ngắn để rà.', 'err'); return; }
+  if(META && text.length > META.maxChars){ SHS.toast('Nội dung dài quá ' + META.maxChars + ' ký tự. Chia nhỏ để rà.', 'err'); return; }
+  $('err').style.display = 'none'; $('run').disabled = true;
+  const quick = $('rulesOnly').checked;
+  SHS.loading(true, quick ? 'Ma Bút đang lọc nhanh…' : 'Ma Bút đang đọc bài, khoảng 20–60 giây…');
+  try{
+    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, channel:$('channel').value, audience:$('audience').value, wantFix:$('wantFix').checked, rulesOnly:quick });
+    LAST = text; render(r, text); loadMeta();
+  }catch(e){
+    $('err').textContent = (e && e.message) ? e.message : String(e); $('err').style.display = 'block';
+  }finally{ SHS.loading(false); $('run').disabled = false; }
+}
+
+async function loadMeta(){
+  try{
+    META = await SHS.api('mabut.meta', {});
+    if(!$('kind').options.length) $('kind').innerHTML = META.kinds.map(k => '<option>' + esc(k) + '</option>').join('');
+    $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt Claude trong 6 giờ') : 'Chưa cấu hình Claude: chỉ có bộ lọc nhanh';
+    if(!META.ai){ $('rulesOnly').checked = true; $('rulesOnly').disabled = true; }
+  }catch(e){ $('quota').textContent = ''; }
+}
+
+(async function(){
+  const USER = await SHS.requireLogin({ title:'Ma Bút', lead:'Nhập key truy cập do TT.Marcom cấp để dùng Ma Bút.' });
+  $('userSlot').appendChild(SHS.userChip(USER));
+  if(!SHS.guard(USER, 'mabut.edit')) return;
+  $('shell').classList.add('on');
+  $('text').addEventListener('input', () => { $('cnt').textContent = $('text').value.length.toLocaleString('vi-VN') + ' ký tự'; });
+  $('run').onclick = run;
+  $('clear').onclick = () => { $('text').value = ''; $('cnt').textContent = '0 ký tự'; $('res').innerHTML = ''; $('empty').style.display = ''; };
+  loadMeta();
+})();
+})();
+</script>
+</body>
+</html>

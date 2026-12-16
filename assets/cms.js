@@ -924,8 +924,8 @@
   var ROLE_NAME = { owner: 'Chủ hệ thống', super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
   /* Mẫu quyền dựng sẵn: cấp nhanh rồi chỉnh từng ô. Mẫu nào không có phân hệ thì phân hệ đó Không vào. */
   var TEMPLATES = [
-    { id: 'marcomer', name: 'Marcomer', role: 'member', lv: { hub: 1, marcom: 1, kanban: 2, product: 1 } },
-    { id: 'lead', name: 'Trưởng nhóm', role: 'member', lv: { hub: 1, marcom: 3, kanban: 3, listening: 1, product: 2 } },
+    { id: 'marcomer', name: 'Marcomer', role: 'member', lv: { hub: 1, marcom: 1, kanban: 2, product: 1, mabut: 2 } },
+    { id: 'lead', name: 'Trưởng nhóm', role: 'member', lv: { hub: 1, marcom: 3, kanban: 3, listening: 1, product: 2, mabut: 2 } },
     { id: 'product', name: 'Nhập liệu Product', role: 'member', lv: { hub: 1, marcom: 1, kanban: 2, product: 2 } },
     { id: 'guest', name: 'Khách xem báo cáo', role: 'guest', lv: { hub: 1, marcom: 1, product: 1 } },
     { id: 'none', name: 'Chưa cấp gì', role: 'member', lv: {} }

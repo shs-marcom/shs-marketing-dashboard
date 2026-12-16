@@ -8,6 +8,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 | `kanban.html` — **Bảng việc Marcom (Kanban)** | Viewer, Admin | Bảng việc chung của TT.Marcom (chuyển từ web app Kanban cũ, đăng nhập bằng key thay Google). Kéo thả thẻ, việc con, thảo luận, lịch sử. Admin: lưu trữ, xóa, xem trước mail. Dữ liệu vẫn ở Sheet MARCOM BOARD (`apps-script/Kanban.gs`). Chú Ma xanh lá **Ma Lôm Côm** (`apps-script/MaLomCom.gs`, `assets/malomcom.js`) chấm tâm trạng từng thẻ và sáng thứ Hai đến thứ Sáu gửi mỗi người một mail riêng: khen khi có tiến bộ, trêu nhẹ thẻ trễ lâu, bỏ bê, lười cập nhật; bản tổng gửi Mr Hiệp. Mặc định ở **chế độ thử**: mọi mail chỉ tới Mr Hiệp |
 | `listening.html` — **Trạm lắng nghe (SHS Listening)** | Viewer, Admin | Tin báo chí và mạng về SHS, ngành chứng khoán: lọc 7/30/90 ngày, nhóm, sắc thái, mức quan trọng, nguồn trọng điểm. Chỉ đọc Sheet SHS Listening qua action `listening.feed` (`apps-script/Langnghe.gs`), bỏ tin "Loại" |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
+| `mabut.html` — **Ma Bút: rà nội dung** | Người được cấp quyền Ma Bút | Dán bản nháp (post, bài PR, email KH, kịch bản, chữ trên ấn phẩm) → kết luận phát hành được hay chưa, bảng lỗi theo mức độ, cờ pháp lý, bản sửa tối thiểu. Bộ lọc từ khóa chạy ngay; Claude rà 5 lớp theo quy trình rà thương hiệu SHS (`apps-script/MaBut.gs`). Không đăng, không gửi, không lưu nội dung bài |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
 | `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
 
@@ -139,6 +140,16 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 - Email người nhận đọc từ tab MEMBERS của Sheet MARCOM BOARD, không trả ra giao diện và không nằm trong repo.
 - Trên Tàu Marcom, Ma Lôm Côm đi khắp các khoang, ghé từng người nói một câu khen hoặc trêu nhẹ theo số thật trên Bảng việc; bấm vào Ma để mở Bảng việc.
 
+## Ma Bút (rà nội dung)
+
+- Thêm `MaBut.gs` vào project Apps Script, dán đè `Code.gs` (API 2.4.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
+- Dùng chung `ANTHROPIC_API_KEY` và `CLAUDE_MODEL` với phần Nhận định. Chưa có key thì Ma Bút chỉ chạy bộ lọc từ khóa.
+- Tùy chọn Script property `MABUT_EFFORT` = `low` | `medium` | `high` (mặc định `medium`; chọn `low` nếu hay quá thời gian).
+- Quyền: phân hệ **Ma Bút (rà nội dung)** trong bảng Phân quyền (mức Làm). Super Admin, Chủ hệ thống có sẵn; mẫu quyền Marcomer và Trưởng nhóm đã gồm Ma Bút; Khách không dùng được.
+- Giới hạn chi phí: 40 lượt rà bằng Claude mỗi key trong 6 giờ (`MB.QUOTA`). Hết lượt thì vẫn có kết quả bộ lọc.
+- Chạy thử bộ lọc không cần dashboard: chạy hàm `maButChayThu` trong trình soạn Apps Script, xem Nhật ký thực thi.
+- Sửa danh sách từ khóa ở `MB_RULES`, sửa quy trình rà ở `MB_SYSTEM` (đầu file `MaBut.gs`).
+
 ## Xử lý sự cố
 
 | Hiện tượng | Nguyên nhân thường gặp |
@@ -156,6 +167,7 @@ product.html          Product Marketing
 cms.html              Quản trị dữ liệu
 marcom.html           MARCOM OVERVIEW (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
 kanban.html           Bảng việc Marcom (Kanban) + Ma Lôm Côm
+mabut.html            Ma Bút: rà nội dung trước khi phát hành
 assets/malomcom.js    Hình Ma Lôm Côm, 16 biểu cảm (ảnh mail ở assets/malomcom/*.png, vẽ bằng tools/malomcom_png.py)
 assets/maagents.js    Các chú Ma còn lại: mỗi chú một màu, một món đồ riêng, 3 biểu cảm theo việc (Ma Số xanh dương, Ma Tai tím, Ma Soi xanh ngọc, Ma Bút hồng, Ma Lịch cam, Ma Loa đỏ, Ma Quỹ vàng). Thêm Ma mới: thêm một mục vào SPEC
 assets/config.js      URL máy chủ API

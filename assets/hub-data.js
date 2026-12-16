@@ -6,7 +6,7 @@
  *  sys, next: chữ tự do, xuống dòng bằng \n
  */
 window.HUB_DATA = {
-  at: '2026-12-15',
+  at: '2026-12-17',
   rows: [
   { id: 'chihuy', name: 'Đài chỉ huy', state: 'Đang chạy', label: 'Điều phối',
     agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
@@ -26,10 +26,11 @@ window.HUB_DATA = {
     agent: 'Ma Số | đọc số liệu các kênh, viết nhận định và đề xuất tuần, tháng, quý; chạy 9h và 14h hằng ngày | chạy',
     people: 'Ms Ngọc | nhập số marketing sản phẩm, đối chiếu phân loại bài | ảnh: A6',
     sys: 'MARCOM OVERVIEW\nHàng Chờ duyệt bài đăng: quản trị viên dashboard duyệt\nSố chuyển đổi từ CSV của TT.Digital, CNTT (nhập tay)', next: 'Ma Số chạy thử từ tháng 12/2026' },
-  { id: 'noidung', name: 'Nội dung', state: 'Đề xuất', label: 'Đề xuất',
-    agent: 'Ma Bút | soạn bài PR, social, bài sản phẩm; rà thương hiệu và tuân thủ | đề xuất',
+  { id: 'noidung', name: 'Nội dung', state: 'Đang chạy', label: 'Ma Bút chạy thử',
+    agent: 'Ma Bút | rà thương hiệu và tuân thủ bản nháp trước khi phát hành (bộ lọc từ khóa + Claude), không đăng, không lưu bài | chạy',
     people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí | ảnh: A7\nMs Ngọc | duyệt bài sản phẩm | ảnh: A6',
-    sys: '', next: 'Chờ chốt luồng soạn và rà' },
+    sys: 'Trang Ma Bút trên dashboard (cần quyền Ma Bút)\nBộ lọc từ khóa: TT 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, tên sản phẩm\nNhật ký chỉ ghi ai rà, loại bài, kết luận',
+    next: 'Bước 2: Ma Bút soạn nháp bài PR, social theo brief (chờ anh chốt)' },
   { id: 'studio', name: 'SH Studio', state: 'Đề xuất', label: 'Đề xuất',
     agent: '', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Video, graphic, livestream',
     next: 'Cập nhật người phụ trách và việc cần tự động' },
