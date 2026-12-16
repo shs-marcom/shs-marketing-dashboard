@@ -6,10 +6,10 @@
  *  sys, next: chữ tự do, xuống dòng bằng \n
  */
 window.HUB_DATA = {
-  at: '2026-12-15',
+  at: '2026-12-16',
   rows: [
   { id: 'chihuy', name: 'Đài chỉ huy', state: 'Đang chạy', label: 'Điều phối',
-    agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
+    agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy\nMa Vắt | vắt hạn mức token dư mỗi tối thứ Hai đến thứ Sáu (20h41): đề xuất 2–3 việc cho anh Hiệp chọn; đến khoảng 22h15 chưa có phản hồi thì tự làm bản nháp hoặc PR nháp. Không gửi, không đăng, không merge | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
     sys: 'Doc kiến trúc hệ thống MA\nBảng việc Marcom (Kanban) trên dashboard, dữ liệu ở Sheet MARCOM BOARD\nĐăng nhập dashboard bằng key: tạm thời ai có key đều vào được mọi khoang',
     next: 'Chia quyền theo vai trò ở từng khoang (sau)' },
   { id: 'langnghe', name: 'Trạm lắng nghe', state: 'Đang chạy', label: 'Ma Tai đang làm việc',

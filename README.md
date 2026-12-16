@@ -157,7 +157,7 @@ cms.html              Quản trị dữ liệu
 marcom.html           MARCOM OVERVIEW (đọc thêm Sheet Số liệu kênh và Sheet SHS SOCIAL LISTENING)
 kanban.html           Bảng việc Marcom (Kanban) + Ma Lôm Côm
 assets/malomcom.js    Hình Ma Lôm Côm, 16 biểu cảm (ảnh mail ở assets/malomcom/*.png, vẽ bằng tools/malomcom_png.py)
-assets/maagents.js    Các chú Ma còn lại: mỗi chú một màu, một món đồ riêng, 3 biểu cảm theo việc (Ma Số xanh dương, Ma Tai tím, Ma Soi xanh ngọc, Ma Bút hồng, Ma Lịch cam, Ma Loa đỏ, Ma Quỹ vàng). Thêm Ma mới: thêm một mục vào SPEC
+assets/maagents.js    Các chú Ma còn lại: mỗi chú một màu, một món đồ riêng, 3 biểu cảm theo việc (Ma Số xanh dương, Ma Tai tím, Ma Soi xanh ngọc, Ma Bút hồng, Ma Lịch cam, Ma Loa đỏ, Ma Quỹ vàng, Ma Vắt vàng chanh). Thêm Ma mới: thêm một mục vào SPEC
 assets/config.js      URL máy chủ API
 assets/common.js      Đăng nhập, gọi API, đọc CSV, tiện ích dùng chung
 assets/common.css     Giao diện đăng nhập, hộp thoại, thông báo
