@@ -9,7 +9,7 @@ window.HUB_DATA = {
   at: '2026-12-15',
   rows: [
   { id: 'chihuy', name: 'Đài chỉ huy', state: 'Đang chạy', label: 'Điều phối',
-    agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
+    agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy\nMa Vắt | vắt hạn mức token dư: tối thứ Hai đến thứ Sáu 20h41, thứ Bảy 9h47, Chủ nhật 15h47 (Chủ nhật làm nháp checklist tuần tới). Đề xuất 2–3 việc cho anh Hiệp chọn; sau khoảng 1,5 giờ chưa có phản hồi thì tự làm bản nháp hoặc PR nháp. Không gửi, không đăng, không merge | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
     sys: 'Doc kiến trúc hệ thống MA\nBảng việc Marcom (Kanban) trên dashboard, dữ liệu ở Sheet MARCOM BOARD\nĐăng nhập dashboard bằng key: tạm thời ai có key đều vào được mọi khoang',
     next: 'Chia quyền theo vai trò ở từng khoang (sau)' },
   { id: 'langnghe', name: 'Trạm lắng nghe', state: 'Đang chạy', label: 'Ma Tai đang làm việc',
