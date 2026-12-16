@@ -164,6 +164,7 @@ assets/common.css     Giao diện đăng nhập, hộp thoại, thông báo
 assets/cms.js         Logic trang Quản trị dữ liệu
 assets/logo.png       Logo SHS (bản dùng trên nền sáng)
 apps-script/          Code máy chủ (dán vào Google Apps Script)
+so-lieu-kenh/         Code dán vào Apps Script của Sheet Số liệu kênh (Sukien.gs: 7 sự kiện GTM trên website, tab GA4_Su_kien_Ngay)
 vendor/               Thư viện đóng gói sẵn, không phụ thuộc CDN
 ```
 

@@ -7,6 +7,7 @@
  *  - Bài trên website SHS (Tin tức, Nhận định thị trường, Báo cáo phân tích) + lượt xem GA4 — tab Web_Bai_viet.
  *  - Bài đăng FB / YouTube theo nhóm nội dung — tab Phan_loai_noi_dung (cột "chốt": người duyệt chọn, chưa chọn thì máy đoán).
  *  - Website: thêm nguồn truy cập + thời gian tương tác theo ngày — tab GA4_Nguon_Ngay (Website.gs ghi).
+ *  - Website: hành động của người xem (7 sự kiện GTM nhóm P1, có số từ 16/12/2026) — tab GA4_Su_kien_Ngay (Sukien.gs ghi).
  *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu". Chỉ lấy tin về SHS (4 nhóm trong MT.SHS_GROUPS),
  *    bỏ tin có Nhóm / Trạng thái = "Loại"; cột "(duyệt)" ghi đè cột máy phân loại.
  *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard. Admin bấm "Tạo nhận định"
@@ -24,13 +25,13 @@ var MT = {
   SL_TAB: 'Dữ liệu',
   FB_DAY: 'FB_Trang_Ngay', FB_TOTAL: 'FB_TongQuan',
   YT_DAY: 'YT_Kenh_Ngay', YT_TOTAL: 'YT_Kenh_TongQuan',
-  GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', WEB_POSTS: 'Web_Bai_viet',
+  GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', GA4_EV: 'GA4_Su_kien_Ngay', WEB_POSTS: 'Web_Bai_viet',
   INSIGHT_TAB: 'Nhận định',
   INS_MAX: 8000,                // số ký tự tối đa mỗi ô Nhận định / Đề xuất
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v3',
+  CACHE_KEY: 'marcom_overview_v4',
   CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại',
@@ -111,6 +112,7 @@ function mtBuild_() {
     mtTry_(out, 'YouTube', function () { out.yt = mtYouTube_(ch); });
     mtTry_(out, 'Website', function () { out.web = mtGa4_(ch); });
     mtTry_(out, 'Nguồn truy cập website', function () { out.webSrc = mtGa4Src_(ch); });
+    mtTry_(out, 'Sự kiện website', function () { out.webEv = mtGa4Ev_(ch); });
     mtTry_(out, 'Bài đăng', function () { out.posts = mtPosts_(ch); });
     mtTry_(out, 'Bài website', function () { out.webPosts = mtWebPosts_(ch); });
   }
@@ -180,6 +182,21 @@ function mtGa4Src_(ss) {
   }).filter(function (r) { return r[0]; });
   days.sort(mtByDate_);
   return { srcs: srcs, cols: ['d', 'src', 'sessions', 'engaged', 'dur', 'newUsers', 'keyEvents', 'pageViews'], days: days };
+}
+
+/** Sự kiện website nhóm P1 (Sukien.gs ghi). Gửi gọn: tên sự kiện, chiều, giá trị thành chỉ số. */
+function mtGa4Ev_(ss) {
+  if (!ss.getSheetByName(MT.GA4_EV)) return null;
+  var evs = [], dims = [], vals = [], ie = {}, id = {}, iv = {};
+  function ix(list, map, k) { if (!(k in map)) { map[k] = list.length; list.push(k); } return map[k]; }
+  var days = autoRows_(ss, MT.GA4_EV).map(function (r) {
+    var e = String(r['Sự kiện'] || '').trim(), dm = String(r['Chiều'] || '').trim();
+    if (!e || !dm) return [null];
+    return [toDateStr_(r['Ngày']), ix(evs, ie, e), ix(dims, id, dm), ix(vals, iv, String(r['Giá trị'] || '').trim().slice(0, 160)),
+      mtN_(r['Lượt']), mtN_(r['Người dùng'])];
+  }).filter(function (r) { return r[0]; });
+  days.sort(mtByDate_);
+  return { evs: evs, dims: dims, vals: vals, cols: ['d', 'ev', 'dim', 'val', 'n', 'u'], days: days };
 }
 
 /** Bài FB / YouTube kèm nhóm nội dung. Nhóm = Cấp 2 nếu là Product Marketing, còn lại = Cấp 1. */

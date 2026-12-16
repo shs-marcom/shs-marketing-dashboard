@@ -350,6 +350,16 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Bài xem nhiều nhất <span class="r">bài đăng trong kỳ</span></h3><ul class="rank" id="webTop"></ul><div class="note" id="noteWebPosts"></div></div>
       <div class="card"><h3>Hiệu quả theo mục <span class="r">bài đăng trong kỳ</span></h3><table class="tbl" id="webMuc"></table></div>
     </div>
+    <div class="h2"><b>Hành động trên website</b><span>7 sự kiện đo bằng GTM, có số từ 16/12/2026</span></div>
+    <div class="tiles" id="webEvTiles"></div>
+    <div class="grid2">
+      <div class="card"><h3>Mở tài khoản &amp; tải app <span class="r">theo vị trí nút</span></h3><table class="tbl" id="webEvCta"></table></div>
+      <div class="card"><h3>Báo cáo được đọc nhiều nhất <span class="r">trong kỳ</span></h3><ul class="rank" id="webEvRep"></ul></div>
+    </div>
+    <div class="grid2e">
+      <div class="card"><h3>Theo loại trang <span class="r">nơi người xem bấm</span></h3><table class="tbl" id="webEvPage"></table></div>
+      <div class="card"><h3>Chi tiết thêm</h3><div class="bars" id="webEvMore"></div><div class="note" id="noteWebEv"></div></div>
+    </div>
   </section>
 
   <!-- ================= FANPAGE ================= -->
@@ -647,7 +657,7 @@ function series(rows, i, r, B, filter){
  * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
 // Người không vào được Trạm lắng nghe nhận bản số liệu đã bỏ tin tiêu cực, nên lưu riêng một chỗ.
 const canListen = () => !!(USER && SHS.can(USER, 'listening'));
-const LOCAL_KEY = () => 'shs_marcom_overview_v4';
+const LOCAL_KEY = () => 'shs_marcom_overview_v5';
 try{ ['shs_marcom_overview_v1','shs_marcom_overview_v2','shs_marcom_overview_v2_r','shs_marcom_overview_v3'].forEach(k => localStorage.removeItem(k)); }catch(e){}
 function localGet(){
   try{
@@ -1219,6 +1229,8 @@ function renderWeb(c, p){
     scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, max:100, ticks:{ callback: v => v + '%' } }, y1:{ position:'right', beginAtZero:true, grid:{ display:false }, ticks:{ callback: v => fmtDur(v) } } } } });
   else destroy('chWebQ');
 
+  renderWebEv();
+
   // Bài website
   const rows = webPostRows();
   if(!rows){
@@ -1246,6 +1258,82 @@ function renderWeb(c, p){
     : '<tr><td class="empty-note">Chưa có bài đăng trong kỳ này.</td></tr>';
   const guess = cur.filter(x => x[7]).length;
   $('noteWebPosts').textContent = 'Lượt xem cộng dồn từ khi đăng đến hôm qua (GA4).' + (guess ? ' ' + guess + ' bài không đọc được ngày đăng, đang lấy ngày đầu có lượt xem.' : '');
+}
+
+/* ---------- Hành động trên website (tab GA4_Su_kien_Ngay, Sukien.gs ghi) ---------- */
+const EV_INFO = [
+  ['open_account_click', 'Bấm Mở tài khoản', 'c6', 'target'],
+  ['app_download_click', 'Bấm tải app', 'c2', 'plus'],
+  ['report_read', 'Đọc báo cáo', 'c1', 'news'],
+  ['report_file', 'Xem / tải file báo cáo', 'c3', 'page'],
+  ['login_click', 'Bấm Đăng nhập', 'c4', 'user'],
+  ['hotline_click', 'Bấm gọi hotline', 'c5', 'smile'],
+  ['social_click', 'Bấm mạng xã hội', 'c8', 'heart']
+];
+const EV_VAL = { '(chưa có)':'(chưa ghi nhận)', unknown:'Không rõ', header:'Đầu trang (menu)', footer:'Chân trang', body:'Thân trang',
+  home:'Trang chủ', market_commentary:'Nhận định thị trường', research_report:'Báo cáo phân tích', research_list:'Trung tâm phân tích',
+  news:'Tin tức', product:'Sản phẩm dịch vụ', support:'Hỗ trợ', other:'Trang khác', view:'Xem', download:'Tải về', ios:'App Store (iOS)', android:'Google Play (Android)',
+  scroll:'Cuộn hết bài', timer:'Ở lại 60 giây', 'gtm.scrollDepth':'Cuộn hết bài', 'gtm.timer':'Ở lại 60 giây' };
+const evLabel = v => EV_VAL[v] || v || '(trống)';
+/** Cộng Lượt/Người dùng theo giá trị của một chiều, cho một sự kiện, trong kỳ r. */
+function evAgg(ev, dim, r){
+  const E = D.webEv, out = {}; if(!E) return out;
+  const ie = E.evs.indexOf(ev), id = E.dims.indexOf(dim); if(ie < 0 || id < 0) return out;
+  E.days.forEach(x => { if(x[1] === ie && x[2] === id && inR(x[0], r)){ const k = E.vals[x[3]] || ''; const a = out[k] || (out[k] = { n:0, u:0 }); a.n += (+x[4]||0); a.u += (+x[5]||0); } });
+  return out;
+}
+const evTot = (ev, r) => { const a = evAgg(ev, 'Tổng', r); const k = Object.keys(a)[0]; return k == null ? null : a[k]; };
+function renderWebEv(){
+  const E = D.webEv;
+  const none = msg => {
+    $('webEvTiles').innerHTML = EV_INFO.slice(0, 4).map(x => emptyTile(x[1])).join('');
+    ['webEvCta','webEvPage'].forEach(id => $(id).innerHTML = '<tr><td class="empty-note">' + esc(msg) + '</td></tr>');
+    $('webEvRep').innerHTML = '<li style="display:block" class="empty-note">' + esc(msg) + '</li>';
+    $('webEvMore').innerHTML = ''; $('noteWebEv').textContent = '';
+  };
+  if(!E || !E.days) return none('Chưa có tab GA4_Su_kien_Ngay. Cài Sukien.gs trên Sheet Số liệu kênh để có phần này.');
+  const inK = E.days.some(x => inR(x[0], R));
+  if(!inK) return none('Chưa có số trong kỳ này. Sự kiện có số từ 16/12/2026, GA4 cần 1-2 ngày để xử lý.');
+  const okP = covers(E.days.map(x => x[0]), P.from);
+  $('webEvTiles').innerHTML = EV_INFO.map(x => {
+    const c = evTot(x[0], R), q = okP ? evTot(x[0], P) : null;
+    return tile(x[2], x[1], fmt(c ? c.n : 0), c ? fmt(c.u) + ' người (cộng theo ngày)' : 'chưa có lượt nào', delta(c && c.n, q && q.n), x[3]);
+  }).join('');
+
+  // Mở tài khoản & tải app theo vị trí nút
+  const oa = evAgg('open_account_click', 'cta_location', R), ad = evAgg('app_download_click', 'cta_location', R);
+  const locs = Array.from(new Set(Object.keys(oa).concat(Object.keys(ad))))
+    .map(k => ({ k, o:(oa[k]||{}).n||0, a:(ad[k]||{}).n||0 })).sort((x,y) => (y.o+y.a) - (x.o+x.a));
+  $('webEvCta').innerHTML = locs.length ? '<tr><th>Vị trí nút</th><th>Mở tài khoản</th><th>Tải app</th></tr>' +
+    locs.slice(0, 8).map((x,i) => '<tr><td><span class="sw" style="background:' + PAL[i % PAL.length] + '"></span>' + esc(evLabel(x.k)) + '</td><td><b>' + fmt(x.o) + '</b></td><td>' + fmt(x.a) + '</td></tr>').join('')
+    : '<tr><td class="empty-note">Chưa có lượt bấm mở tài khoản hay tải app trong kỳ.</td></tr>';
+
+  // Báo cáo được đọc / tải nhiều nhất
+  const rd = evAgg('report_read', 'report_title', R), rf = evAgg('report_file', 'report_title', R);
+  const reps = Array.from(new Set(Object.keys(rd).concat(Object.keys(rf)))).filter(k => k && k !== '(chưa có)')
+    .map(k => ({ k, r:(rd[k]||{}).n||0, f:(rf[k]||{}).n||0 })).sort((x,y) => (y.r - x.r) || (y.f - x.f));
+  $('webEvRep').innerHTML = reps.length ? reps.slice(0, 8).map((x,i) => rankLi(i, x.k, null, 'Xem / tải file: ' + fmt(x.f), fmt(x.r), 'lượt đọc')).join('')
+    : '<li style="display:block" class="empty-note">Chưa có lượt đọc báo cáo trong kỳ.</li>';
+
+  // Theo loại trang
+  const cols = [['open_account_click','Mở TK'], ['app_download_click','Tải app'], ['report_read','Đọc BC'], ['report_file','File BC'], ['login_click','Đăng nhập']];
+  const pm = {}; cols.forEach((cl, j) => { const a = evAgg(cl[0], 'page_type', R); Object.keys(a).forEach(k => { (pm[k] || (pm[k] = cols.map(() => 0)))[j] += a[k].n; }); });
+  const pl = Object.keys(pm).map(k => ({ k, v:pm[k], t:pm[k].reduce((a,b) => a + b, 0) })).sort((a,b) => b.t - a.t);
+  $('webEvPage').innerHTML = pl.length ? '<tr><th>Loại trang</th>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr>' +
+    pl.slice(0, 8).map(x => '<tr><td>' + esc(evLabel(x.k)) + '</td>' + x.v.map((n,j) => '<td>' + (j === 0 ? '<b>' + fmt(n) + '</b>' : fmt(n)) + '</td>').join('') + '</tr>').join('')
+    : '<tr><td class="empty-note">Chưa có số theo loại trang.</td></tr>';
+
+  // Chi tiết thêm: kho app, mạng xã hội, xem hay tải file, cách tính đọc
+  const groups = [['app_download_click','app_store','Tải app theo kho'], ['social_click','social_network','Mạng xã hội được bấm'],
+    ['report_file','file_action','File báo cáo: xem hay tải'], ['report_read','read_trigger','Cách tính một lượt đọc']];
+  let html = '', ci = 0;
+  groups.forEach(g => {
+    const a = evAgg(g[0], g[1], R), ks = Object.keys(a).sort((x,y) => a[y].n - a[x].n); if(!ks.length) return;
+    const mx = a[ks[0]].n || 1;
+    html += '<div class="note" style="margin:10px 0 2px"><b>' + esc(g[2]) + '</b></div>' + ks.slice(0, 5).map(k => bar(evLabel(k), a[k].n, mx, PAL[(ci++) % PAL.length])).join('');
+  });
+  $('webEvMore').innerHTML = html || '<div class="empty-note">Chưa có số chi tiết trong kỳ.</div>';
+  $('noteWebEv').textContent = 'Số lượt cộng theo ngày từ GA4, cập nhật mỗi sáng đến hết hôm qua. Người dùng cộng theo ngày nên một người quay lại nhiều ngày được tính nhiều lần.';
 }
 
 /* =====================================================================
