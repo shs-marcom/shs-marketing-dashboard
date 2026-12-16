@@ -139,6 +139,19 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .ch-tbl .sub{display:block;font-size:10.5px;font-weight:600}
 .tbl td b{color:var(--navy)}
 .tbl .sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;vertical-align:middle}
+/* Danh sách bài trong kỳ */
+.seg.sm button{padding:5px 10px;font-size:11.5px}
+.ptbl td.pt{max-width:0;width:55%}
+.ptbl td.pt a,.ptbl td.pt span.t{display:block;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.ptbl td.pt a:hover{color:var(--orange)}
+.ptbl td.pt small{display:block;color:var(--gray);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptbl td.d{white-space:nowrap;color:var(--gray)}
+.ptbl .chip{display:inline-block;font-size:10px;font-weight:700;color:#fff;border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.pmore{text-align:center;margin-top:10px}
+.gposts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.gposts .card h3 .sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+.gposts .rank li{grid-template-columns:30px 1fr auto}
+.gposts .rank .n{width:30px;font-size:9.5px;color:#fff}
 
 /* ===== Card / biểu đồ ===== */
 .grid2{display:grid;grid-template-columns:3fr 2fr;gap:14px;margin-top:14px}
@@ -258,7 +271,8 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
 }
 @media (max-width:900px){
   main{padding:14px}
-  .grid2,.grid2e,.grid3,.ins,.hl{grid-template-columns:1fr}
+  .grid2,.grid2e,.grid3,.ins,.hl,.gposts{grid-template-columns:1fr}
+  .ptbl td.pt{width:auto;min-width:180px;max-width:240px}
   .funnel{grid-template-columns:repeat(2,minmax(0,1fr))}
   .chans{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cmp{margin-left:0;width:100%}
@@ -330,6 +344,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
 
     <div class="h2"><b>Nội dung nổi bật theo kênh</b><span>Bài, video, tin cụ thể đăng trong kỳ</span></div>
     <div class="hl" id="highlights"></div>
+
+    <div class="h2"><b>Bài gần nhất trong kỳ</b><span>Fanpage, YouTube và website, kèm chỉ số. Bấm tiêu đề để mở bài</span></div>
+    <div class="card" data-plist="ov"></div>
   </section>
 
   <!-- ================= WEBSITE ================= -->
@@ -375,6 +392,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Theo nhóm nội dung <span class="r"><i class="lg" style="background:#0B2D5B"></i>lượt xem · <i class="lg" style="background:#F7941D"></i>tương tác</span></h3><div class="bars2" id="fbGrp"></div></div>
       <div class="card"><h3>Theo ngày đăng <span class="r">xem TB / bài</span></h3><div class="bars" id="fbDow"></div></div>
     </div>
+    <div class="card" style="margin-top:14px" data-plist="fb"></div>
   </section>
 
   <!-- ================= YOUTUBE ================= -->
@@ -390,6 +408,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Theo nhóm nội dung <span class="r">xem TB / video</span></h3><div class="bars" id="ytGrp"></div></div>
       <div class="card"><h3>Cơ cấu tương tác</h3><div class="bars" id="ytEng"></div><div class="note" id="noteYtEng"></div></div>
     </div>
+    <div class="card" style="margin-top:14px" data-plist="yt"></div>
   </section>
 
   <!-- ================= NHÓM NỘI DUNG ================= -->
@@ -404,6 +423,9 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Sản phẩm, dịch vụ được nói đến <span class="r">Cấp 3, theo lượt xem</span></h3><div class="bars" id="cap3Bars"></div></div>
       <div class="card"><h3>Số bài theo nhóm qua thời gian <span class="r" id="grpGrain"></span></h3><div class="chart"><canvas id="chGrpTrend"></canvas></div></div>
     </div>
+    <div class="h2"><b>Bài theo từng nhóm</b><span>Bài Fanpage và YouTube đăng trong kỳ, kèm chỉ số</span>
+      <span class="seg sm" id="gpSort" style="margin-left:auto"><button data-s="top" class="on">Nổi bật</button><button data-s="new">Mới nhất</button></span></div>
+    <div class="gposts" id="grpPosts"></div>
   </section>
 
   <!-- ================= PR ================= -->
@@ -940,6 +962,7 @@ function renderOverview(c, p){
     hl(C.orange, 'PR &amp; báo chí', 'pr', prLis(prItems, 4), 'Chưa có tin về SHS trong kỳ.');
   document.querySelectorAll('#tab-ov [data-go]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.go)));
 
+  renderPostList('ov');
   renderSignals(c, p);
   renderInsights();
 }
@@ -1345,7 +1368,7 @@ function renderFb(c, p){
   $('fbTiles').innerHTML =
     tile('c1', 'Người theo dõi', fmt(fol && fol.v), fol ? 'ngày ' + vnDate(fol.at) : '', delta(fol && fol.v, folP && folP.v), 'users') +
     tile('c2', 'Tăng ròng', (f.net != null && f.net > 0 ? '+' : '') + fmt(f.net), 'theo dõi mới trừ bỏ theo dõi', delta(f.net, q.net), 'plus') +
-    tile('c3', 'Lượt xem', fmt(f.views), 'page_media_view', delta(f.views, q.views), 'eye') +
+    tile('c3', 'Lượt xem', fmt(f.views), 'số lần nội dung trang được xem', delta(f.views, q.views), 'eye') +
     tile('c6', 'Tương tác', fmt(f.eng), 'cảm xúc, bình luận, chia sẻ, nhấp', delta(f.eng, q.eng), 'heart') +
     tile('c7', 'Tỷ lệ tương tác', pctS(f.rate), 'tương tác / lượt xem', deltaPt(f.rate, q.rate), 'target') +
     tile('c4', 'Bài đăng', fmt(f.posts), 'xem TB ' + fmt(f.posts ? postViews('fb') / f.posts : null) + ' / bài', delta(f.posts, q.posts), 'page');
@@ -1363,6 +1386,7 @@ function renderFb(c, p){
   inOutChart('chFbFol', fb.days, col(fb,'newF'), col(fb,'unF'), 'Theo dõi mới', 'Bỏ theo dõi');
   groupBars2('fb', 'fbGrp', R);
   dowBars('fb', 'fbDow', R);
+  renderPostList('fb');
 }
 function renderYt(c, p){
   const y = c.yt, q = p.yt;
@@ -1388,7 +1412,57 @@ function renderYt(c, p){
   const mx = Math.max(1, ...parts.map(x => x[1]));
   $('ytEng').innerHTML = parts.length ? parts.map((x,i) => bar(x[0], x[1], mx, [C.navy, C.orange, C.sky][i])).join('') : '<div class="empty-note">Chưa có số.</div>';
   $('noteYtEng').textContent = y.views ? 'Tương tác trên 1.000 lượt xem: ' + fmt1(y.eng / y.views * 1000) + '.' : '';
+  renderPostList('yt');
 }
+/* ---------- Danh sách bài trong kỳ (Tổng quan, Fanpage, YouTube) ---------- */
+const CH_NAME = { fb:'Fanpage', yt:'YouTube', web:'Website' };
+const chColor = ch => ch === 'fb' ? C.navy : ch === 'yt' ? C.yt : C.sky;
+const PL = {}; // trạng thái từng danh sách: { sort, shown }
+function postsIn(chs, r){
+  const out = ((D.posts||{}).rows||[]).filter(p => chs.indexOf(p[0]) >= 0 && inR(p[1], r))
+    .map(p => ({ ch:p[0], d:p[1], t:p[2], url:p[3], v:p[4], e:p[5], g:p[6] || 'Chưa phân nhóm', c3:p[7] }));
+  if(chs.indexOf('web') >= 0) (webPostRows() || []).filter(x => x[1] && inR(x[1], r))
+    .forEach(x => out.push({ ch:'web', d:x[1], t:x[2], url:x[3], v:x[4], e:null, g:x[0], c3:'' }));
+  return out;
+}
+const rateOf = x => x.e != null && x.v ? x.e / x.v * 100 : null;
+function sortPosts(list, s){
+  const by = { new: (a,b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : (b.v||0) - (a.v||0)),
+    views: (a,b) => (b.v||0) - (a.v||0), eng: (a,b) => (b.e == null ? -1 : b.e) - (a.e == null ? -1 : a.e),
+    top: (a,b) => (b.v||0) - (a.v||0) || (b.e||0) - (a.e||0) };
+  return list.slice().sort(by[s] || by.new);
+}
+function renderPostList(key){
+  const box = document.querySelector('[data-plist="' + key + '"]'); if(!box) return;
+  const st = PL[key] || (PL[key] = { sort:'new', shown:10 });
+  const chs = key === 'ov' ? ['fb','yt','web'] : [key];
+  const list = sortPosts(postsIn(chs, R), st.sort);
+  const many = chs.length > 1, unit = key === 'yt' ? 'video' : 'bài';
+  const segB = (s, l) => '<button data-s="' + s + '"' + (st.sort === s ? ' class="on"' : '') + '>' + l + '</button>';
+  const title = key === 'ov' ? 'Tất cả bài trong kỳ' : (key === 'yt' ? 'Video trong kỳ' : 'Bài trong kỳ');
+  let h = '<h3>' + title + ' <span class="r" style="margin-left:8px">' + fmt(list.length) + ' ' + unit + '</span>' +
+    '<span class="seg sm" style="margin-left:auto">' + segB('new','Mới nhất') + segB('views','Xem nhiều') + segB('eng','Tương tác') + '</span></h3>';
+  if(!list.length){ box.innerHTML = h + '<div class="empty-note">Chưa có ' + unit + ' đăng trong kỳ này.</div>'; return; }
+  h += '<div class="tscroll"><table class="tbl ptbl"><tr><th>' + (many ? 'Bài' : (key === 'yt' ? 'Video' : 'Bài')) + '</th><th>Ngày đăng</th><th>Lượt xem</th><th>Tương tác</th><th>Tỷ lệ TT</th></tr>' +
+    list.slice(0, st.shown).map(x => {
+      const u = safeUrl(x.url), t = x.t || '(không có tiêu đề)';
+      const tt = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(t) + '">' + esc(t) + '</a>' : '<span class="t" title="' + esc(t) + '">' + esc(t) + '</span>';
+      const sub = (many ? '<span class="chip" style="background:' + chColor(x.ch) + '">' + CH_NAME[x.ch] + '</span>' : '') + esc([x.g, x.c3].filter(Boolean).join(' · '));
+      return '<tr><td class="pt">' + tt + '<small>' + sub + '</small></td><td class="d">' + vnDate(x.d) + '</td><td><b>' + fmt(x.v) + '</b></td><td>' +
+        (x.ch === 'web' ? '<span title="Website chưa đo tương tác theo bài">–</span>' : fmt(x.e)) + '</td><td>' + pctS(rateOf(x)) + '</td></tr>';
+    }).join('') + '</table></div>';
+  if(list.length > st.shown) h += '<div class="pmore"><button class="lnk" data-more="1">Xem thêm ' + Math.min(20, list.length - st.shown) + ' ' + unit + ' (còn ' + fmt(list.length - st.shown) + ')</button></div>';
+  const engNote = { fb:' Tương tác = cảm xúc + bình luận + chia sẻ.', yt:' Tương tác = thích + bình luận.' };
+  h += '<div class="note">Số cộng dồn từ ngày đăng đến lần đọc số gần nhất.' + (many ? ' Tương tác Fanpage = cảm xúc + bình luận + chia sẻ; YouTube = thích + bình luận. Website chưa đo tương tác theo bài.' : engNote[key]) + '</div>';
+  box.innerHTML = h;
+}
+document.addEventListener('click', e => {
+  const box = e.target.closest && e.target.closest('[data-plist]'); if(!box) return;
+  const key = box.dataset.plist, st = PL[key]; if(!st) return;
+  const sb = e.target.closest('button[data-s]'), mb = e.target.closest('button[data-more]');
+  if(sb){ st.sort = sb.dataset.s; st.shown = 10; renderPostList(key); }
+  else if(mb){ st.shown += 20; renderPostList(key); }
+});
 function postViews(ch){ return ((D.posts||{}).rows||[]).filter(p => p[0]===ch && inR(p[1], R)).reduce((t,p) => t + (+p[4]||0), 0); }
 function postLis(ch, r, n){
   const list = ((D.posts||{}).rows||[]).filter(p => p[0]===ch && inR(p[1], r)).sort((a,b) => (b[4]||0) - (a[4]||0)).slice(0, n);
@@ -1481,7 +1555,40 @@ function renderGroups(c, p){
   if(list.length) drawChart('chGrpTrend', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:dsG }, options:{ responsive:true, maintainAspectRatio:false,
     plugins:{ legend:{ position:'bottom', labels:{ boxWidth:10 } } }, scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, beginAtZero:true, ticks:{ precision:0 } } } } });
   else destroy('chGrpTrend');
+  renderGroupPosts();
 }
+
+/* Bài nổi bật / mới nhất theo từng nhóm nội dung */
+let gpSort = 'top'; const gpOpen = {};
+function renderGroupPosts(){
+  const el = $('grpPosts'); if(!el) return;
+  const all = postsIn(['fb','yt'], R), m = {};
+  all.forEach(x => { (m[x.g] || (m[x.g] = [])).push(x); });
+  const groups = Object.keys(m).map(g => ({ g, list:m[g], v:m[g].reduce((t,x) => t + (+x.v||0), 0), e:m[g].reduce((t,x) => t + (+x.e||0), 0) }))
+    .sort((a,b) => b.v - a.v);
+  if(!groups.length){ el.innerHTML = '<div class="card"><div class="empty-note">Chưa có bài đăng trong kỳ này.</div></div>'; return; }
+  el.innerHTML = groups.map((G, gi) => {
+    const list = sortPosts(G.list, gpSort), n = gpOpen[G.g] ? list.length : Math.min(3, list.length);
+    const lis = list.slice(0, n).map(x => {
+      const u = safeUrl(x.url), t = x.t || '(không có tiêu đề)';
+      const tt = u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="' + esc(t) + '">' + esc(t) + '</a>' : '<span class="t" title="' + esc(t) + '">' + esc(t) + '</span>';
+      return '<li><span class="n" style="background:' + chColor(x.ch) + '">' + (x.ch === 'yt' ? 'YT' : 'FB') + '</span><div class="tt">' + tt + '<small>' +
+        esc([vnDate(x.d), x.c3, x.e != null ? fmt(x.e) + ' tương tác' : '', rateOf(x) != null ? 'tỷ lệ TT ' + pctS(rateOf(x)) : ''].filter(Boolean).join(' · ')) +
+        '</small></div><div class="num">' + fmt(x.v) + '<small>lượt xem</small></div></li>';
+    }).join('');
+    const more = list.length > 3 ? '<div class="pmore"><button class="lnk" data-gp="' + esc(G.g) + '">' + (gpOpen[G.g] ? 'Thu gọn' : 'Xem cả ' + list.length + ' bài') + '</button></div>' : '';
+    return '<div class="card"><h3><span class="sw" style="background:' + PAL[gi % PAL.length] + '"></span>' + esc(G.g) +
+      '<span class="r">' + list.length + ' bài · ' + fmtK(G.v) + ' xem · ' + fmtK(G.e) + ' TT</span></h3><ul class="rank">' + lis + '</ul>' + more + '</div>';
+  }).join('');
+}
+$('gpSort').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if(!b) return;
+  gpSort = b.dataset.s; document.querySelectorAll('#gpSort button').forEach(x => x.classList.toggle('on', x === b)); renderGroupPosts();
+});
+$('grpPosts').addEventListener('click', e => {
+  const b = e.target.closest('button[data-gp]'); if(!b) return;
+  gpOpen[b.dataset.gp] = !gpOpen[b.dataset.gp]; renderGroupPosts();
+});
 
 /* =====================================================================
  * PR
