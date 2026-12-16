@@ -142,13 +142,14 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 
 ## Ma Bút (rà nội dung)
 
-- Thêm `MaBut.gs` và `MaButHoc.gs` vào project Apps Script, dán đè `Code.gs` (API 2.5.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
+- Thêm `MaBut.gs`, `MaButHoc.gs`, `MaButCheck.gs` vào project Apps Script, dán đè `Code.gs` (API 2.6.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
 - Dùng chung `ANTHROPIC_API_KEY` và `CLAUDE_MODEL` với phần Nhận định. Chưa có key thì Ma Bút chỉ chạy bộ lọc từ khóa.
 - Tùy chọn Script property `MABUT_EFFORT` = `low` | `medium` | `high` (mặc định `medium`; chọn `low` nếu hay quá thời gian).
 - Quyền: phân hệ **Ma Bút (rà nội dung)** trong bảng Phân quyền (mức Làm). Super Admin, Chủ hệ thống có sẵn; mẫu quyền Marcomer và Trưởng nhóm đã gồm Ma Bút; Khách không dùng được.
 - Giới hạn chi phí: 40 lượt rà bằng Claude mỗi key trong 6 giờ (`MB.QUOTA`). Hết lượt thì vẫn có kết quả bộ lọc.
 - Chạy thử bộ lọc không cần dashboard: chạy hàm `maButChayThu` trong trình soạn Apps Script, xem Nhật ký thực thi.
 - Sửa danh sách từ khóa ở `MB_RULES`, sửa quy trình rà ở `MB_SYSTEM` (đầu file `MaBut.gs`).
+- **Thang đánh giá và checklist** (từ 2.6.0, `MaButCheck.gs`): mỗi bài có checklist theo 5 nhóm (Cơ bản, Tuân thủ, Thương hiệu & giọng văn, Mục đích, Kênh/SEO/AI search). **Không đạt** (đỏ) chỉ cho lỗi cơ bản: chính tả, lặp từ, dấu câu, số liệu và ngày sai định dạng hoặc không tồn tại, tên riêng sai. Tuân thủ, thương hiệu, mục đích là **Lưu ý** (vàng); tối ưu kênh, SEO, AI search là **Gợi ý**. Kết luận: Đạt / Đạt, có lưu ý / Không đạt. Cụm hợp lệ không cảnh báo (vd "ngân hàng đầu tư") khai trong `MB_EXCEPT`. Chuẩn viết từng kênh ở `MB_KENH`, nguyên tắc AI search ở `MB_AI_SEARCH`; Claude trả thêm **Gợi ý nâng cao** (khi chỉ chạy bộ lọc thì hiện chuẩn chung của kênh).
 - **Nhãn mục đích** (từ 2.5.0): người viết chọn Nhận diện thương hiệu / Thông báo / Chuyển đổi (hoặc để Ma Bút đoán). Mỗi mục đích có bộ kiểm tra nhanh riêng (`mbPurposeChecks_`) và tiêu chí tối ưu riêng trong `MB_SYSTEM` (Lớp 6), cùng nền tảng thương hiệu SHS.
 - **Học từ bài đã đăng** (`MaButHoc.gs`): đọc bài Fanpage / YouTube 180 ngày gần nhất từ Sheet Số liệu kênh (chỉ đọc), đoán mục đích từng bài, tính định dạng (độ dài, số dòng, hashtag, emoji, lời kêu gọi, link) và chọn bài tương tác tốt làm tham khảo. Bản nháp đăng Fanpage / YouTube được đối chiếu với bài cùng kênh, cùng mục đích. Cache 6 giờ. Xem sổ tay: chạy `maButXemSoTay`.
 - **Đề xuất cải tiến định kỳ**: Claude đọc 30 ngày gần nhất so với 30 ngày trước, ghi vào tab `Ma Bút – Đề xuất`, hiện trên trang Ma Bút. Tạo ngay: nút trên trang (quyền Ma Bút mức Quản lý) hoặc hàm `maButDeXuatNgay`. Lịch đầu tháng: menu **SHS Dashboard → Bật đề xuất Ma Bút đầu mỗi tháng** (mặc định tắt). Không gửi mail.

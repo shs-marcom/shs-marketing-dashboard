@@ -11,13 +11,13 @@
  *  - Phân hệ Marcom tổng: kênh sở hữu, nhóm nội dung, PR, chuyển đổi (file MarcomTong.gs).
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
  *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
- *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs).
+ *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs); checklist tiêu chí, chuẩn kênh, SEO, AI search (file MaButCheck.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.5.0';
+var API_VERSION = '2.6.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
