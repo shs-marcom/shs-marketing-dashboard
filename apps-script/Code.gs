@@ -11,13 +11,13 @@
  *  - Phân hệ Marcom tổng: kênh sở hữu, nhóm nội dung, PR, chuyển đổi (file MarcomTong.gs).
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
  *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
- *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs).
+ *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.4.0';
+var API_VERSION = '2.5.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -82,7 +82,7 @@ var MODULES = [
   { id: 'kanban', name: 'Bảng việc', levels: { xem: 'Chỉ xem', lam: 'Tạo, sửa, giao, bình luận', quanly: 'Thêm lưu trữ, khôi phục, xóa thẻ; Ma Lôm Côm xem trước' } },
   { id: 'listening', name: 'Trạm lắng nghe', levels: { xem: 'Xem', quanly: 'Đọc lại ngay từ Sheet SHS Listening' } },
   { id: 'product', name: 'Product marketing', levels: { xem: 'Xem báo cáo', lam: 'Nhập liệu, duyệt bài (vào Quản trị dữ liệu)' } },
-  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và Claude' } }
+  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và Claude', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
 ];
 var ROLES = { super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
 /* Nhãn quyền dùng trong thông báo lỗi; dựng từ MODULES. */
@@ -1254,6 +1254,9 @@ function onOpen() {
     .addItem('Đồng bộ số liệu kênh ngay', 'menuDongBoNgay')
     .addItem('Bật đồng bộ số liệu kênh mỗi sáng', 'menuBatDongBo')
     .addItem('Tắt đồng bộ số liệu kênh mỗi sáng', 'menuTatDongBo')
+    .addSeparator()
+    .addItem('Bật đề xuất Ma Bút đầu mỗi tháng', 'menuBatDeXuatMaBut')
+    .addItem('Tắt đề xuất Ma Bút đầu mỗi tháng', 'menuTatDeXuatMaBut')
     .addToUi();
 }
 

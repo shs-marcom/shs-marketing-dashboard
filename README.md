@@ -8,7 +8,7 @@ Hệ thống theo dõi hoạt động truyền thông và kết quả chuyển �
 | `kanban.html` — **Bảng việc Marcom (Kanban)** | Viewer, Admin | Bảng việc chung của TT.Marcom (chuyển từ web app Kanban cũ, đăng nhập bằng key thay Google). Kéo thả thẻ, việc con, thảo luận, lịch sử. Admin: lưu trữ, xóa, xem trước mail. Dữ liệu vẫn ở Sheet MARCOM BOARD (`apps-script/Kanban.gs`). Chú Ma xanh lá **Ma Lôm Côm** (`apps-script/MaLomCom.gs`, `assets/malomcom.js`) chấm tâm trạng từng thẻ và sáng thứ Hai đến thứ Sáu gửi mỗi người một mail riêng: khen khi có tiến bộ, trêu nhẹ thẻ trễ lâu, bỏ bê, lười cập nhật; bản tổng gửi Mr Hiệp. Mặc định ở **chế độ thử**: mọi mail chỉ tới Mr Hiệp |
 | `listening.html` — **Trạm lắng nghe (SHS Listening)** | Viewer, Admin | Tin báo chí và mạng về SHS, ngành chứng khoán: lọc 7/30/90 ngày, nhóm, sắc thái, mức quan trọng, nguồn trọng điểm. Chỉ đọc Sheet SHS Listening qua action `listening.feed` (`apps-script/Langnghe.gs`), bỏ tin "Loại" |
 | `product.html` — **Product Marketing** | Viewer, Admin | Xem KPI, biểu đồ, funnel, xu hướng chuyển đổi, bảng chi tiết |
-| `mabut.html` — **Ma Bút: rà nội dung** | Người được cấp quyền Ma Bút | Dán bản nháp (post, bài PR, email KH, kịch bản, chữ trên ấn phẩm) → kết luận phát hành được hay chưa, bảng lỗi theo mức độ, cờ pháp lý, bản sửa tối thiểu. Bộ lọc từ khóa chạy ngay; Claude rà 5 lớp theo quy trình rà thương hiệu SHS (`apps-script/MaBut.gs`). Không đăng, không gửi, không lưu nội dung bài |
+| `mabut.html` — **Ma Bút: rà nội dung** | Người được cấp quyền Ma Bút | Dán bản nháp (post, bài PR, email KH, kịch bản, chữ trên ấn phẩm), chọn mục đích (nhận diện / thông báo / chuyển đổi) → kết luận phát hành được hay chưa, bảng lỗi theo mức độ, cờ pháp lý, bản sửa tối thiểu. Bộ lọc từ khóa chạy ngay; Claude rà 5 lớp theo quy trình rà thương hiệu SHS (`apps-script/MaBut.gs`). Không đăng, không gửi, không lưu nội dung bài |
 | `cms.html` — **Quản trị dữ liệu** | Admin | Nhập checklist (bảng kiểu Excel), đăng 1 nội dung nhiều kênh, sửa danh mục, up CSV chuyển đổi, quản lý key |
 | `marcom.html` — **MARCOM OVERVIEW** | Viewer, Admin | Toàn cảnh Marcom: Fanpage, YouTube, Website, nhóm nội dung, PR / báo chí (social listening), chuyển đổi Tổng / Online & MKT / TVĐT |
 
@@ -142,13 +142,16 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 
 ## Ma Bút (rà nội dung)
 
-- Thêm `MaBut.gs` vào project Apps Script, dán đè `Code.gs` (API 2.4.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
+- Thêm `MaBut.gs` và `MaButHoc.gs` vào project Apps Script, dán đè `Code.gs` (API 2.5.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
 - Dùng chung `ANTHROPIC_API_KEY` và `CLAUDE_MODEL` với phần Nhận định. Chưa có key thì Ma Bút chỉ chạy bộ lọc từ khóa.
 - Tùy chọn Script property `MABUT_EFFORT` = `low` | `medium` | `high` (mặc định `medium`; chọn `low` nếu hay quá thời gian).
 - Quyền: phân hệ **Ma Bút (rà nội dung)** trong bảng Phân quyền (mức Làm). Super Admin, Chủ hệ thống có sẵn; mẫu quyền Marcomer và Trưởng nhóm đã gồm Ma Bút; Khách không dùng được.
 - Giới hạn chi phí: 40 lượt rà bằng Claude mỗi key trong 6 giờ (`MB.QUOTA`). Hết lượt thì vẫn có kết quả bộ lọc.
 - Chạy thử bộ lọc không cần dashboard: chạy hàm `maButChayThu` trong trình soạn Apps Script, xem Nhật ký thực thi.
 - Sửa danh sách từ khóa ở `MB_RULES`, sửa quy trình rà ở `MB_SYSTEM` (đầu file `MaBut.gs`).
+- **Nhãn mục đích** (từ 2.5.0): người viết chọn Nhận diện thương hiệu / Thông báo / Chuyển đổi (hoặc để Ma Bút đoán). Mỗi mục đích có bộ kiểm tra nhanh riêng (`mbPurposeChecks_`) và tiêu chí tối ưu riêng trong `MB_SYSTEM` (Lớp 6), cùng nền tảng thương hiệu SHS.
+- **Học từ bài đã đăng** (`MaButHoc.gs`): đọc bài Fanpage / YouTube 180 ngày gần nhất từ Sheet Số liệu kênh (chỉ đọc), đoán mục đích từng bài, tính định dạng (độ dài, số dòng, hashtag, emoji, lời kêu gọi, link) và chọn bài tương tác tốt làm tham khảo. Bản nháp đăng Fanpage / YouTube được đối chiếu với bài cùng kênh, cùng mục đích. Cache 6 giờ. Xem sổ tay: chạy `maButXemSoTay`.
+- **Đề xuất cải tiến định kỳ**: Claude đọc 30 ngày gần nhất so với 30 ngày trước, ghi vào tab `Ma Bút – Đề xuất`, hiện trên trang Ma Bút. Tạo ngay: nút trên trang (quyền Ma Bút mức Quản lý) hoặc hàm `maButDeXuatNgay`. Lịch đầu tháng: menu **SHS Dashboard → Bật đề xuất Ma Bút đầu mỗi tháng** (mặc định tắt). Không gửi mail.
 
 ## Xử lý sự cố
 
