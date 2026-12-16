@@ -16,7 +16,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.3.3';
+var API_VERSION = '2.3.4';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -426,7 +426,7 @@ function changeOwnKey_(s, b) {
     var gen = !String(b.newKey || '').trim();
     var plain = gen ? generateKey_() : validateCustomKey_(b.newKey);
     if (plain === cur) throw apiError_('Key mới phải khác key hiện tại.', 'validation');
-    if (keyInUse_(keys, plain, k.id)) throw apiError_('Key này đã có người dùng. Chọn key khác.', 'validation');
+    if (keyInUse_(keys, plain, k.id)) throw apiError_('Key này trùng với key đã có. Vui lòng chọn key khác.', 'validation');
     k.salt = Utilities.getUuid();
     k.hash = hashKey_(k.salt, plain);
     writeTable_(sh, KEY_COLS, keys);
@@ -446,7 +446,7 @@ function createKey_(s, b) {
     var sh = sheet_(SHEETS.keys, KEY_COLS);
     var keys = readTable_(sh, KEY_COLS);
     var plain = b.key ? validateCustomKey_(b.key) : generateKey_();
-    if (keyInUse_(keys, plain, null)) throw apiError_('Key này đã được dùng cho một tên khác. Chọn key khác.', 'validation');
+    if (keyInUse_(keys, plain, null)) throw apiError_('Key này trùng với key đã có. Vui lòng chọn key khác.', 'validation');
     var salt = Utilities.getUuid();
     var row = {
       id: 'K' + Utilities.getUuid().substr(0, 8), name: name, role: role, owner: 'FALSE', salt: salt,
@@ -505,7 +505,7 @@ function updateKey_(s, b) {
     var plain = null;
     if (b.resetKey) {
       plain = (typeof b.resetKey === 'string') ? validateCustomKey_(b.resetKey) : generateKey_();
-      if (keyInUse_(keys, plain, k.id)) throw apiError_('Key này đã được dùng cho một tên khác. Chọn key khác.', 'validation');
+      if (keyInUse_(keys, plain, k.id)) throw apiError_('Key này trùng với key đã có. Vui lòng chọn key khác.', 'validation');
       k.salt = Utilities.getUuid();
       k.hash = hashKey_(k.salt, plain);
       changes.push('đặt lại key');
