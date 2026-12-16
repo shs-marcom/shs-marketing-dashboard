@@ -35,6 +35,8 @@ const SK_HEADERS = ['Ngày', 'Sự kiện', 'Chiều', 'Giá trị', 'Lượt', 
 
 /** Chạy tay hoặc theo trigger. */
 function runSukien() {
+  const yday = Utilities.formatDate(new Date(Date.now() - 864e5), CONFIG.TIMEZONE, 'yyyy-MM-dd');
+  if (yday < SK.START) { log_('Website: sự kiện P1', 'OK', 0, 'Chưa tới ngày có số (từ ' + SK.START + ')'); return; }
   try {
     const n = pullWebEvents();
     log_('Website: sự kiện P1', 'OK', n, 'Tab ' + SK.SHEET);
