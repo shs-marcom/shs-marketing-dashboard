@@ -151,24 +151,103 @@ var MLC_SUBJ_GENTLE = {
   late: ['Ma Lôm Côm xin phép nhắc nhẹ {n}: "{t}" {why}', '{n} ơi, "{t}" đang chờ một cập nhật nhỏ'],
   idle: ['{n} ơi, "{t}" {why}, tớ nhắc nhẹ thôi', 'Ma Lôm Côm gửi {n}: "{t}" đang chờ một dòng cập nhật']
 };
+/* Câu cho từng thẻ. Mỗi nhóm có nhiều câu; trong một mail không câu nào và không ảnh nào lặp lại (anh Hiệp góp ý 16/12). */
 var MLC_LINE = {
-  'Hóa đá': 'Thẻ {id} "{task}" {why}. Xong rồi thì kéo sang Done giúp tớ, còn không làm nữa thì cho nó nghỉ hưu cũng được.',
-  'Cầm loa': 'Thẻ {id} "{task}" là việc ưu tiên Cao, quá hạn {d} ngày. Ưu tiên Cao là tớ không nhịn được.',
-  'Kịch tính': 'Thẻ {id} "{task}" quá hạn {d} ngày. Một dòng ghi chú về tình hình là tớ nín khóc ngay.',
-  'Soi': 'Thẻ {id} "{task}" {why}. Vướng gì thì ghi vào thẻ để cả team cùng biết nhé.',
-  'Sốc': 'Thẻ {id} "{task}" vừa quá hạn {d} ngày. Mới trượt nên kéo lại vẫn kịp.',
-  'Liếc': 'Thẻ {id} "{task}" chờ ở Review {i} ngày. Người duyệt ơi, liếc qua giúp tớ.',
-  'Ngủ đông': 'Thẻ {id} "{task}" nằm ở Backlog {i} ngày. Đánh thức, dời hạn hay lưu trữ đều được, miễn là quyết.',
-  'Sốt ruột': 'Thẻ {id} "{task}" {why}. Tớ nhắc sớm để khỏi phải nhắc muộn.',
-  'Hờn': 'Thẻ {id} "{task}" tớ nhắc rồi mà chưa ai động vào ({why}). Tớ đang phồng má đây.'
+  'Hóa đá': [
+    'Thẻ {id} "{task}" {why}. Xong rồi thì kéo sang Done giúp tớ, còn không làm nữa thì cho nó nghỉ hưu cũng được.',
+    'Thẻ {id} "{task}" {why}, rêu bắt đầu mọc rồi. Còn làm thì đặt hạn mới cho thật, hết cần thì lưu trữ cho gọn board.',
+    'Thẻ {id} "{task}" {why}. Tớ đề xuất làm lễ tốt nghiệp: Done nếu đã xong, lưu trữ nếu không còn ai cần.',
+    'Thẻ {id} "{task}" {why}. Board không trách đâu, chỉ cần một câu trả lời: còn làm hay thôi?'
+  ],
+  'Hóa đá Review': [
+    'Thẻ {id} "{task}" nằm ở Review mà {why}. Chắc người duyệt quên mất nó rồi, ai cầm thẻ nhắc giúp tớ một câu nhé.',
+    'Thẻ {id} "{task}" đứng chờ duyệt tới mức {why}. Duyệt rồi thì kéo Done, chưa duyệt thì ghi ai đang giữ để tớ đi gõ cửa.',
+    'Thẻ {id} "{task}" vẫn ở cột Review, {why}. Nếu ngoài đời đã chạy xong thì board đang chậm hơn thực tế, kéo Done giúp tớ.'
+  ],
+  'Hóa đá Backlog': [
+    'Thẻ {id} "{task}" còn ở Backlog mà đã {why}. Chưa bắt đầu thì đặt hạn mới cho thật, không làm nữa thì cho vào lưu trữ.',
+    'Thẻ {id} "{task}" chưa từng rời Backlog, {why}. Tớ đoán kế hoạch đã đổi, nếu đúng thì lưu trữ cho board nhẹ người.',
+    'Thẻ {id} "{task}" nằm Backlog, {why}. Hạn cũ có vẻ không còn đúng nữa, sửa lại giúp tớ nhé.'
+  ],
+  'Hóa đá Doing con': [
+    'Thẻ {id} "{task}" đang làm, {why}, {subtxt}. Việc con nào xong rồi thì tick giúp tớ, board sẽ bớt u ám.',
+    'Thẻ {id} "{task}" {why}, {subtxt}. Tick dần từng mục cũng được, tớ chỉ cần thấy nó nhúc nhích.'
+  ],
+  'Hóa đá Doing': [
+    'Thẻ {id} "{task}" ở cột Doing mà {why}. Đang kẹt ở đâu thì ghi một dòng, biết đâu cả team gỡ được.',
+    'Thẻ {id} "{task}" vẫn ghi là đang làm, {why}. Nếu thực tế đã dừng thì kéo về Backlog hoặc lưu trữ, tớ không giận.'
+  ],
+  'Hóa đá im': [
+    'Thẻ {id} "{task}": {why}, bụi phủ kín rồi. Còn làm thì ghi một dòng tiến độ, hết cần thì lưu trữ.',
+    'Thẻ {id} "{task}": {why}. Tớ gõ thử xem còn ai nhận nuôi thẻ này không.'
+  ],
+  'Cầm loa': [
+    'Thẻ {id} "{task}" là việc ưu tiên Cao, quá hạn {d} ngày. Ưu tiên Cao là tớ không nhịn được.',
+    'Thẻ {id} "{task}" gắn ưu tiên Cao mà trễ {d} ngày. Còn gấp thật thì cần hạn mới, hết gấp thì hạ ưu tiên cho board nói đúng.',
+    'Thẻ {id} "{task}" ưu tiên Cao, trễ {d} ngày. Tớ cầm loa đứng cạnh thẻ chờ một dòng cập nhật.'
+  ],
+  'Kịch tính': [
+    'Thẻ {id} "{task}" quá hạn {d} ngày. Một dòng ghi chú về tình hình là tớ nín khóc ngay.',
+    'Thẻ {id} "{task}" trễ {d} ngày, phim sắp sang phần hai. Hạn mới hay tin xong đều làm tớ vui.',
+    'Thẻ {id} "{task}" quá hạn {d} ngày. Kẹt ở bên nào thì ghi tên bên đó vào thẻ, tớ đi đòi giúp.'
+  ],
+  'Soi': [
+    'Thẻ {id} "{task}" {why}. Vướng gì thì ghi vào thẻ để cả team cùng biết nhé.',
+    'Thẻ {id} "{task}" {why}. Tớ soi kỹ rồi mà chưa thấy dòng ghi chú nào, thêm một dòng cho tớ yên tâm.',
+    'Thẻ {id} "{task}" {why}. Hạn cũ không còn hợp thì sửa hạn cũng là một kiểu cập nhật đấy.'
+  ],
+  'Sốc': [
+    'Thẻ {id} "{task}" vừa quá hạn {d} ngày. Mới trượt nên kéo lại vẫn kịp.',
+    'Thẻ {id} "{task}" trượt hạn {d} ngày. Còn sớm, chạy nước rút một chút là về đích.',
+    'Thẻ {id} "{task}" vừa qua hạn {d} ngày. Cần thêm thời gian thì dời hạn luôn, đừng để tớ đoán.'
+  ],
+  'Liếc': [
+    'Thẻ {id} "{task}" chờ ở Review {i} ngày. Người duyệt ơi, liếc qua giúp tớ.',
+    'Thẻ {id} "{task}" xếp hàng ở Review {i} ngày. Ai đang giữ phần duyệt thì cho tớ một cái gật đầu nhé.',
+    'Thẻ {id} "{task}" chờ duyệt {i} ngày rồi. Duyệt xong thì kéo Done, cần sửa thì ghi vào thẻ.'
+  ],
+  'Ngủ đông': [
+    'Thẻ {id} "{task}" nằm ở Backlog {i} ngày. Đánh thức, dời hạn hay lưu trữ đều được, miễn là quyết.',
+    'Thẻ {id} "{task}" ngủ ở Backlog {i} ngày. Gọi dậy làm tiếp hay để ngủ hẳn trong lưu trữ?'
+  ],
+  'Sốt ruột': [
+    'Thẻ {id} "{task}" {why}. Tớ nhắc sớm để khỏi phải nhắc muộn.',
+    'Thẻ {id} "{task}" {why}. Thấy kịp thì cứ chạy, thấy không kịp thì dời hạn sớm cho đẹp.',
+    'Thẻ {id} "{task}" {why}. Tớ đặt sẵn pháo hoa, chỉ chờ kéo sang Done.'
+  ],
+  'Hờn': [
+    'Thẻ {id} "{task}" tớ nhắc rồi mà chưa ai động vào ({why}). Tớ đang phồng má đây.',
+    'Thẻ {id} "{task}" là lần thứ hai tớ nhắc ({why}). Lần này một dòng ghi chú thôi là tớ hết dỗi.'
+  ]
 };
-var MLC_LINE_GENTLE = 'Thẻ {id} "{task}" {why}. Nếu đã xong, {n} chỉ cần kéo sang Done; nếu đang chờ bên khác thì một dòng ghi chú là đủ.';
+var MLC_LINE_GENTLE = [
+  'Thẻ {id} "{task}" {why}. Nếu đã xong, {n} chỉ cần kéo sang Done; nếu đang chờ bên khác thì một dòng ghi chú là đủ.',
+  'Thẻ {id} "{task}" {why}. {n} xem giúp: xong thì kéo Done, còn chờ thì ghi một dòng là được.',
+  'Thẻ {id} "{task}" {why}. Nếu hạn cũ không còn phù hợp, {n} đặt hạn mới giúp Ma Lôm Côm nhé.'
+];
+/* Ảnh cho từng nhóm câu, theo thứ tự ưu tiên; ảnh đã dùng trong mail thì lấy ảnh kế tiếp. */
+var MLC_LINE_IMG = {
+  'Hóa đá': ['Hóa đá', 'Kịch tính', 'Hờn'], 'Hóa đá Review': ['Liếc', 'Hóa đá'], 'Hóa đá Backlog': ['Ngủ đông', 'Hóa đá'],
+  'Hóa đá Doing con': ['Soi', 'Hóa đá'], 'Hóa đá Doing': ['Thám tử', 'Hóa đá'], 'Hóa đá im': ['Hóa đá', 'Ngủ đông'],
+  'Cầm loa': ['Cầm loa', 'Sốc'], 'Kịch tính': ['Kịch tính', 'Cầu xin'], 'Soi': ['Soi', 'Thám tử'], 'Sốc': ['Sốc', 'Sốt ruột'],
+  'Liếc': ['Liếc', 'Soi'], 'Ngủ đông': ['Ngủ đông', 'Hóa đá'], 'Sốt ruột': ['Sốt ruột', 'Nháy mắt'], 'Hờn': ['Hờn', 'Cầu xin']
+};
+var MLC_IMG_SPARE = ['Hóa đá', 'Kịch tính', 'Soi', 'Liếc', 'Hờn', 'Cầu xin', 'Thám tử', 'Ngủ đông', 'Sốc', 'Sốt ruột', 'Nháy mắt'];
 var MLC_HELLO = ['Chào {n}, Ma Lôm Côm đây.', 'Chào buổi sáng {n}.', 'Hello {n}, tớ là Ma Lôm Côm.'];
 
 function mlcPick_(arr, seed) {
   var h = 0; seed = String(seed);
   for (var i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
   return arr[Math.abs(h) % arr.length];
+}
+/** Chọn một phần tử theo seed mà chưa có trong used (nếu được), rồi đánh dấu đã dùng. */
+function mlcPickNew_(arr, seed, used) {
+  var start = arr.indexOf(mlcPick_(arr, seed));
+  for (var k = 0; k < arr.length; k++) {
+    var x = arr[(start + k) % arr.length];
+    if (!used[x]) { used[x] = 1; return x; }
+  }
+  return arr[start];
 }
 function mlcFill_(tpl, v) { return String(tpl).replace(/\{(\w+)\}/g, function (_, k) { return v[k] === undefined || v[k] === null ? '' : String(v[k]); }); }
 function mlcShort_(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.substring(0, n - 1).trim() + '…' : s; }
@@ -202,11 +281,29 @@ function mlcFacts_(c, s, name) {
   if (name && !main) bits.push('bạn phối hợp');
   return bits.join(' · ');
 }
-function mlcItem_(c, s, name, gentle) {
-  var v = { id: c.id, task: mlcEsc_(mlcShort_(c.task, 90)), why: s.why, d: s.late, i: s.idle, n: kbTitle_(name) };
-  var line = gentle && s.score >= 20 ? MLC_LINE_GENTLE : (MLC_LINE[s.mood] || MLC_LINE['Soi']);
+/** Nhóm câu cho thẻ: Hóa đá tách theo cột, việc con và kiểu kẹt; các tâm trạng khác giữ nguyên. */
+function mlcLineKey_(c, s, sub) {
+  if (s.mood !== 'Hóa đá') return MLC_LINE[s.mood] ? s.mood : 'Soi';
+  if (!(s.late >= MLC.T.stone)) return 'Hóa đá im';
+  if (c.status === 'Review') return 'Hóa đá Review';
+  if (c.status === 'Backlog') return 'Hóa đá Backlog';
+  if (c.status === 'Doing') return sub.total && sub.done < sub.total ? 'Hóa đá Doing con' : 'Hóa đá Doing';
+  return 'Hóa đá';
+}
+/** ctx giữ các câu và ảnh đã dùng trong cùng một mail, để không lặp. */
+function mlcItem_(c, s, name, gentle, ctx) {
+  ctx = ctx || { lines: {}, imgs: {} };
+  var sub = kbSubCount_(c.sub), left = sub.total - sub.done;
+  var subtxt = !sub.total ? '' : sub.done ? 'mới tick ' + sub.done + '/' + sub.total + ' việc con' : 'chưa tick việc con nào trong ' + sub.total + ' việc';
+  var v = { id: c.id, task: mlcEsc_(mlcShort_(c.task, 90)), why: s.why, d: s.late, i: s.idle, n: kbTitle_(name), subtxt: subtxt, sl: left };
+  var key = gentle && s.score >= 20 ? 'gentle' : mlcLineKey_(c, s, sub);
+  var seed = mlcToday_() + c.id;
+  var line = mlcPickNew_(key === 'gentle' ? MLC_LINE_GENTLE : MLC_LINE[key], seed, ctx.lines);
+  var imgs = (MLC_LINE_IMG[key] || [s.mood]).concat(MLC_IMG_SPARE), img = null;
+  for (var k = 0; k < imgs.length && !img; k++) if (!ctx.imgs[imgs[k]]) img = imgs[k];
+  img = img || s.mood; ctx.imgs[img] = 1;
   return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin:0 0 12px;background:#f6faf7;border-radius:10px"><tr>' +
-    '<td width="52" style="padding:8px 0 8px 8px;vertical-align:top">' + mlcImg_(s.mood, 44) + '</td>' +
+    '<td width="52" style="padding:8px 0 8px 8px;vertical-align:top">' + mlcImg_(img, 44) + '</td>' +
     '<td style="' + MLC_F + 'padding:10px 12px;font-size:13.5px;line-height:1.55;color:#22304a">' + mlcFill_(line, v) +
     '<div style="font-size:11.5px;color:#5a6780;margin-top:4px">' + mlcEsc_(mlcFacts_(c, s, name)) + '</div></td></tr></table>';
 }
@@ -280,7 +377,8 @@ function mlcBuild_() {
       ', trong khi đang giữ ' + mine.length + ' thẻ mở. ' + (gentle ? 'Một dòng cập nhật thôi là cả team yên tâm.' : 'Ghé qua kéo một thẻ thôi cũng được, tớ không đòi nhiều.'));
     if (items.length) {
       if (praise) body += mlcP_(gentle ? 'Còn mấy thẻ tớ xin phép nhắc nhẹ:' : 'Nhân tiện, mấy thẻ này đang cần ' + mlcEsc_(title) + ':');
-      items.forEach(function (c) { body += mlcItem_(c, sig.byCard[c.id], name, gentle); });
+      var ctx = { lines: {}, imgs: {} };
+      items.forEach(function (c) { body += mlcItem_(c, sig.byCard[c.id], name, gentle, ctx); });
       var more = active.length - items.length;
       if (more > 0) body += mlcP_('<span style="color:#5a6780">Còn ' + more + ' thẻ khác cũng đang chờ, xem trên board.</span>');
     }
@@ -315,7 +413,8 @@ function mlcSummary_(boss, cards, sig, mails) {
   var worst = cards.filter(function (c) { return sig.byCard[c.id]; }).sort(function (a, b) { return sig.byCard[b.id].score - sig.byCard[a.id].score || (sig.byCard[b.id].late || 0) - (sig.byCard[a.id].late || 0); }).slice(0, 5);
   if (worst.length) {
     body += mlcP_('<b>Kẹt nhất:</b>');
-    worst.forEach(function (c) { var s = sig.byCard[c.id]; body += mlcItem_(c, s, '', false).replace(/bạn phối hợp/g, ''); });
+    var ctx = { lines: {}, imgs: {} };
+    worst.forEach(function (c) { var s = sig.byCard[c.id]; body += mlcItem_(c, s, '', false, ctx).replace(/ · bạn phối hợp/g, ''); });
   }
   var rows = sig.people.map(function (p) {
     return '<tr><td style="padding:5px 8px;border-bottom:1px solid #eef1f8">' + mlcImg_(p.mood, 26) + '</td><td style="padding:5px 8px;border-bottom:1px solid #eef1f8">' + mlcEsc_(p.title) +
