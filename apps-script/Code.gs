@@ -17,7 +17,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.6.0';
+var API_VERSION = '2.6.1';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -82,7 +82,8 @@ var MODULES = [
   { id: 'kanban', name: 'Bảng việc', levels: { xem: 'Chỉ xem', lam: 'Tạo, sửa, giao, bình luận', quanly: 'Thêm lưu trữ, khôi phục, xóa thẻ; Ma Lôm Côm xem trước' } },
   { id: 'listening', name: 'Trạm lắng nghe', levels: { xem: 'Xem', quanly: 'Đọc lại ngay từ Sheet SHS Listening' } },
   { id: 'product', name: 'Product marketing', levels: { xem: 'Xem báo cáo', lam: 'Nhập liệu, duyệt bài (vào Quản trị dữ liệu)' } },
-  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và Claude', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
+  // superOnly: tạm chỉ Chủ hệ thống, Super Admin thấy và dùng (anh Hiệp test 16/12/2026). Mở cho mọi người: bỏ superOnly.
+  { id: 'mabut', name: 'Ma Bút (rà nội dung)', superOnly: true, levels: { lam: 'Rà nội dung bằng bộ lọc và Claude', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
 ];
 var ROLES = { super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
 /* Nhãn quyền dùng trong thông báo lỗi; dựng từ MODULES. */
@@ -279,6 +280,7 @@ function permsOf_(k) {
   var lv = levelsOf_(k), out = [];
   MODULES.forEach(function (m) {
     var v = lv[m.id] || 0;
+    if (m.superOnly && !isSuper_(k)) return;   // phân hệ đang thử: quyền đã cấp tạm chưa có hiệu lực
     if (v >= 1) out.push(m.id);
     if (v >= 2) out.push(m.id + '.edit');
     if (v >= 3) out.push(m.id + '.admin');
