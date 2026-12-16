@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Bút – Rà nội dung trước khi phát hành</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+:root{ --muted:#5A6780; --panel:#fff; --pink:#ff74b4; --pinkdk:#a02a62; --pinklt:#ffdcec; --pinkbg:#fff5fa;
+  --redtx:#C62A1E; --redbg:#FFEDEA; --ambtx:#A86A00; --ambbg:#FFF6E0; --grntx:#0E8A52; --grnbg:#E6F7EE; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.wrap{display:none;max-width:1440px;margin:0 auto;padding:16px 20px 40px}
+.wrap.on{display:block}
+.shell{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:15px;color:var(--navy);margin:0 0 10px;font-weight:800}
+
+/* Đầu trang Ma Bút: hình Ma Bút trên Tàu Marcom (assets/maagents.js) */
+.hero{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#0A2762 0%,#3a1a5c 55%,#a02a62 100%);color:#fff;border-radius:14px;padding:14px 20px;margin-bottom:16px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 12% 30%,rgba(255,255,255,.18) 0 1.5px,transparent 2px) 0 0/46px 38px,radial-gradient(circle at 70% 60%,rgba(255,255,255,.12) 0 1px,transparent 1.5px) 0 0/31px 29px;pointer-events:none}
+.hero .ma{flex:none;width:92px;height:96px;position:relative}
+.hero .ma svg{width:100%;height:100%}
+.hero h2{margin:0;font-size:20px;font-weight:800;letter-spacing:.3px}
+.hero h2 span{color:var(--pink)}
+.hero p{margin:4px 0 0;font-size:13px;opacity:.92;max-width:760px}
+.hero .rules{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hero .rules b{font-size:11.5px;font-weight:600;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:20px;padding:2px 10px}
+.flt{animation:mbFloat 3.2s ease-in-out infinite}
+@keyframes mbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+label.f{display:block;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+select,input[type=text],textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--ink);background:#fff}
+textarea{min-height:320px;resize:vertical;line-height:1.55}
+select:focus,input:focus,textarea:focus{border-color:var(--pinkdk);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cnt{font-size:12px;color:var(--muted);text-align:right;margin-top:4px}
+.cnt.over{color:var(--redtx);font-weight:700}
+.hint{font-size:12px;color:var(--pinkdk);background:var(--pinkbg);border-radius:6px;padding:5px 8px;margin-top:6px;min-height:18px}
+.opts{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;font-size:13px}
+.opts label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.opts input{margin-top:3px}
+.acts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.acts .q{margin-left:auto;font-size:12px;color:var(--muted)}
+.btn-ma{border:0;border-radius:9px;background:var(--pinkdk);color:#fff;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer}
+.btn-ma:hover{background:#8a2054}
+.btn-ma:disabled{opacity:.55;cursor:wait}
+
+/* Kết quả */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--muted);padding:34px 20px}
+.empty svg{width:110px;height:115px}
+.empty b{color:var(--navy);font-size:14.5px}
+.wait{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 16px}
+.wait .ma{width:120px;height:125px}
+.wait .ma svg{width:100%;height:100%}
+.wait h3{margin:6px 0 2px;color:var(--pinkdk);font-size:17px}
+.wait .sec2{font-size:30px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums;margin:4px 0}
+.wait .bar{width:min(320px,90%);height:6px;background:var(--pinklt);border-radius:6px;overflow:hidden;margin:6px 0 10px}
+.wait .bar i{display:block;height:100%;width:0;background:var(--pink);border-radius:6px;transition:width 1s linear}
+.wait ol{list-style:none;padding:0;margin:4px 0 0;text-align:left;font-size:13px;color:var(--muted)}
+.wait ol li{padding:2px 0 2px 22px;position:relative}
+.wait ol li:before{content:'○';position:absolute;left:4px}
+.wait ol li.on{color:var(--navy);font-weight:600}.wait ol li.on:before{content:'✱';color:var(--pink)}
+.wait ol li.ok{color:var(--grntx)}.wait ol li.ok:before{content:'✓'}
+.wait small{display:block;color:var(--muted);margin-top:10px;font-size:12px}
+.verdict{display:flex;gap:12px;align-items:center;border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.verdict .ma{flex:none;width:70px;height:73px}
+.verdict .ma svg{width:100%;height:100%}
+.verdict .v{font-weight:800;font-size:18px}
+.verdict small{display:block;font-weight:500;font-size:13.5px;margin-top:3px;color:var(--ink)}
+.v-ok{background:var(--grnbg);color:var(--grntx)} .v-fix{background:var(--ambbg);color:var(--ambtx)} .v-no{background:var(--redbg);color:var(--redtx)}
+.remind{font-size:12px;color:var(--muted);margin:-6px 0 12px}
+.note{font-size:12.5px;color:var(--muted);margin:-4px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;background:var(--navy-soft);color:var(--navy);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td q{font-style:normal;background:#fff3c4;border-radius:3px;padding:0 2px}
+.lv{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.lv-Cao{background:var(--redbg);color:var(--redtx)} .lv-Trung{background:var(--ambbg);color:var(--ambtx)} .lv-Thấp{background:#EEF1F8;color:var(--navy2)}
+.sec{margin-top:18px}
+.sec h3{font-size:13.5px;color:var(--navy);margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.flags{margin:0;padding-left:18px}
+.flags li{margin-bottom:4px}
+.fix{white-space:pre-wrap;background:#FAFBFD;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px;overflow-wrap:anywhere}
+mark{background:#ffd9c2;color:inherit;border-radius:2px}
+.copy{font-size:12px}
+.pu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.pu b{color:var(--navy)}
+.tag{display:inline-block;border-radius:20px;padding:1px 9px;font-size:11.5px;font-weight:700;background:var(--pinklt);color:var(--pinkdk)}
+.k-ok{background:var(--grnbg);color:var(--grntx)} .k-fix{background:var(--ambbg);color:var(--ambtx)} .k-no{background:var(--redbg);color:var(--redtx)}
+.chk{list-style:none;margin:6px 0 0;padding:0}
+.chk li{padding:3px 0 3px 22px;position:relative;font-size:13px}
+.chk li:before{position:absolute;left:0;top:3px;font-weight:800}
+.chk li.y:before{content:'✓';color:var(--grntx)} .chk li.n:before{content:'!';color:var(--ambtx);left:5px}
+.chk li small{display:block;color:var(--muted)}
+.ex{font-size:12.5px;margin:6px 0 0;padding-left:18px}
+.ex li{margin-bottom:4px;overflow-wrap:anywhere}
+.tips h3{font-size:13.5px;color:var(--navy);margin:14px 0 6px}
+.tips ul{margin:0;padding-left:18px;font-size:13px}
+.tips .grp{border-top:1px solid var(--line);padding-top:8px;margin-top:10px}
+.tips .lb{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);margin-top:6px}
+.tipwait{display:flex;gap:10px;align-items:center;color:var(--pinkdk);font-weight:600;font-size:13px}
+.tipwait svg{width:44px;height:46px}
+.err{display:none;background:var(--redbg);color:var(--redtx);border-radius:8px;padding:10px 12px;margin-bottom:12px}
+@media (max-width:980px){.shell{grid-template-columns:1fr}}
+@media (max-width:620px){
+  .wrap{padding:10px 10px 32px}
+  .hero{padding:12px 14px;gap:10px;align-items:flex-start}
+  .hero .ma{width:62px;height:65px}
+  .hero h2{font-size:17px}
+  .hero .rules{display:none}
+  .card{padding:12px}
+  .row2{grid-template-columns:1fr;gap:0}
+  textarea{min-height:220px}
+  .acts .q{margin-left:0;width:100%}
+  .acts .btn-ma{flex:1}
+  .verdict .ma{width:54px;height:56px}
+  .verdict .v{font-size:16px}
+  /* Bảng xếp thành thẻ dọc cho dễ đọc trên điện thoại */
+  table.st thead{display:none}
+  table.st,table.st tbody,table.st tr,table.st td{display:block;width:100%}
+  table.st tr{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:8px}
+  table.st td{border:0;padding:3px 0}
+  table.st td[data-l]:before{content:attr(data-l);display:block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--muted)}
+}
+@media (prefers-reduced-motion:reduce){.flt{animation:none}.wait .bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="shs-top">
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div>
+    <h1>MA BÚT – RÀ NỘI DUNG</h1>
+    <div class="sub">Rà thương hiệu &amp; tuân thủ trước khi phát hành – TT.Marcom SHS</div>
+  </div>
+  <div class="spacer"></div>
+  <div id="userSlot"></div>
+</header>
+
+<div class="wrap" id="wrap">
+  <div class="hero">
+    <div class="ma" id="heroMa"></div>
+    <div>
+      <h2><span>Ma Bút</span> rà bài trước khi phát hành</h2>
+      <p>Dán bản nháp, Ma Bút chỉ ra lỗi tuân thủ (Thông tư 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, margin, trái phiếu), thương hiệu, giọng văn, hình thức và đối chiếu với mục đích bài.</p>
+      <div class="rules"><b>Không đăng, không gửi</b><b>Không lưu nội dung bài</b><b>Kết quả là gợi ý, người duyệt quyết định</b></div>
+    </div>
+  </div>
+
+  <div class="shell">
+  <section>
+    <div class="card">
+      <h2>Bản nháp cần rà</h2>
+      <div class="row2">
+        <div><label class="f" for="kind">Loại nội dung</label><select id="kind"></select></div>
+        <div><label class="f" for="channel">Kênh phát hành</label><input type="text" id="channel" placeholder="VD: Fanpage SHS, YouTube, báo điện tử"></div>
+      </div>
+      <div class="row2">
+        <div><label class="f" for="purpose">Mục đích chính</label><select id="purpose"><option value="">Để Ma Bút đoán</option></select></div>
+        <div><label class="f" for="audience">Đối tượng đọc</label><input type="text" id="audience" placeholder="VD: NĐT cá nhân mới, khách hàng hiện hữu"></div>
+      </div>
+      <div class="hint" id="phint"></div>
+      <label class="f" for="text">Nội dung</label>
+      <textarea id="text" placeholder="Dán nội dung bài, caption, kịch bản hoặc chữ trên ấn phẩm vào đây. Không dán thông tin cá nhân của khách hàng."></textarea>
+      <div class="cnt" id="cnt">0 ký tự</div>
+      <div class="opts">
+        <label><input type="checkbox" id="wantFix"> Kèm bản sửa đầy đủ (sửa tối thiểu, giữ giọng người viết)</label>
+        <label><input type="checkbox" id="rulesOnly"> Chỉ chạy bộ lọc nhanh (vài giây, không tốn lượt Claude)</label>
+      </div>
+      <div class="acts">
+        <button class="btn-ma" id="run" type="button">Rà soát</button>
+        <button class="ui-btn" id="clear" type="button">Xóa</button>
+        <span class="q" id="quota"></span>
+      </div>
+    </div>
+    <div class="card tips" id="tipsCard" style="margin-top:16px">
+      <h2>Đề xuất cải tiến định kỳ</h2>
+      <div id="tips"><p class="note">Đang tải…</p></div>
+      <div class="acts" id="tipsActs" style="display:none"><button class="ui-btn" id="tipsRun" type="button">Tạo đề xuất mới (30 ngày gần nhất)</button></div>
+    </div>
+  </section>
+  <section>
+    <div class="card" id="out">
+      <div class="err" id="err"></div>
+      <div class="empty" id="empty"><div id="emptyMa"></div><b>Kết quả rà sẽ hiện ở đây</b><span>Bộ lọc nhanh chạy trong vài giây. Rà đủ với Claude mất khoảng 20–60 giây.</span></div>
+      <div id="res"></div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/maagents.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => SHS.esc(s);
+let META = null, LAST = '', TIMER = null;
+const MA = (i, cls) => window.MAG ? MAG.draw('Ma Bút', i, cls) : '';
+const PHINT = {
+  '': 'Ma Bút tự đoán mục đích từ câu chữ. Chọn rõ để được góp ý đúng hơn.',
+  'Nhận diện thương hiệu': 'Để người đọc nhớ SHS là ai: một thông điệp, kể bằng câu chuyện hoặc dữ kiện, không bán hàng.',
+  'Thông báo': 'Để người đọc biết và làm đúng: cái gì, khi nào, ảnh hưởng ai, cần làm gì nằm ở 2 dòng đầu.',
+  'Chuyển đổi': 'Để người đọc hành động (mở tài khoản, tải app, đăng ký): một lời kêu gọi, lợi ích nêu sớm, có link hoặc QR.'
+};
+const KHOP = { 'Đúng mục đích':'k-ok', 'Cần chỉnh':'k-fix', 'Lệch mục đích':'k-no' };
+const pct = v => (v == null ? '' : String(v));
+
+function verdictOf(r){
+  if(r.ai) return r.ai.ket_luan;
+  const hi = r.rules.some(h => h.muc_do === 'Cao');
+  return hi ? 'Chưa phát hành được' : (r.rules.length ? 'Sửa rồi phát hành' : 'Phát hành được');
+}
+function lvTag(l){ return '<span class="lv lv-' + esc(String(l).split(' ')[0]) + '">' + esc(l) + '</span>'; }
+const td = (l, v) => '<td data-l="' + esc(l) + '">' + v + '</td>';
+
+/* Tô các cụm bị bắt trong bản gốc (chỉ để xem, không sửa bài). */
+function highlight(text, terms){
+  let h = esc(text);
+  const uniq = [...new Set(terms.filter(t => t && t.length > 1))].sort((a,b) => b.length - a.length).slice(0, 40);
+  uniq.forEach(t => {
+    const re = new RegExp('(' + esc(t).replace(/[.*+?^${}()[\]\\]/g, '\\$&') + ')', 'gi');
+    h = h.replace(re, '<mark>$1</mark>');
+  });
+  return h;
+}
+
+
+/* Trạng thái chờ: Ma Bút "đang đọc bài", đếm giây và các bước dự kiến. */
+const STEPS = [[0,'Lọc từ khóa tuân thủ, thương hiệu'],[3,'Đọc bài theo từng lớp: tuân thủ, thương hiệu, giọng văn, hình thức'],[15,'Đối chiếu mục đích và bài đã đăng'],[30,'Viết kết luận và đề xuất sửa']];
+function startWait(quick){
+  stopWait();
+  $('empty').style.display = 'none'; $('err').style.display = 'none';
+  const t0 = Date.now(), max = quick ? 8 : 60;
+  $('res').innerHTML = '<div class="wait" role="status" aria-live="polite"><div class="ma flt">' + MA(0) + '</div>' +
+    '<h3>Ma Bút đang ' + (quick ? 'lọc nhanh' : 'đọc bài') + '…</h3><div class="sec2" id="wSec">0 giây</div>' +
+    '<div class="bar"><i id="wBar"></i></div>' +
+    (quick ? '' : '<ol id="wSteps">' + STEPS.map(s => '<li>' + esc(s[1]) + '</li>').join('') + '</ol>') +
+    '<small>' + (quick ? 'Vài giây là xong.' : 'Thường mất 20–60 giây. Anh chị cứ để trang mở, Ma Bút không lưu nội dung bài.') + '</small></div>';
+  const tick = () => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    const w = $('wSec'); if(!w) return;
+    w.textContent = s + ' giây';
+    $('wBar').style.width = Math.min(95, s / max * 95) + '%';
+    const li = document.querySelectorAll('#wSteps li');
+    li.forEach((el, i) => {
+      const on = s >= STEPS[i][0], next = STEPS[i + 1] ? s >= STEPS[i + 1][0] : false;
+      el.className = next ? 'ok' : on ? 'on' : '';
+    });
+    if(!quick && s >= 75 && !$('wLong')){ const p = document.createElement('small'); p.id = 'wLong'; p.textContent = 'Bài dài nên Ma Bút đọc lâu hơn thường lệ. Nếu quá 5 phút, thử rà lại hoặc chỉ chạy bộ lọc nhanh.'; w.parentNode.appendChild(p); }
+  };
+  tick(); TIMER = setInterval(tick, 1000);
+}
+function stopWait(){ if(TIMER){ clearInterval(TIMER); TIMER = null; } }
+
+function render(r, text){
+  stopWait();
+  const v = verdictOf(r), cls = v === 'Phát hành được' ? 'v-ok' : v === 'Sửa rồi phát hành' ? 'v-fix' : 'v-no';
+  const mood = v === 'Phát hành được' ? 2 : v === 'Sửa rồi phát hành' ? 0 : 1;
+  let h = '<div class="verdict ' + cls + '"><div class="ma">' + MA(mood) + '</div><div><div class="v">' + esc(v) + '</div><small>' +
+    esc(r.ai ? r.ai.tom_tat : (r.rules.length ? 'Kết luận tạm theo bộ lọc từ khóa: ' + r.rules.length + ' điểm cần xem.' : 'Bộ lọc từ khóa không bắt được lỗi nào.')) + '</small></div></div>';
+  h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định.</p>';
+  if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
+  h += renderPurpose(r);
+
+  const rows = r.ai ? (r.ai.phat_hien || []) : [];
+  if(rows.length){
+    h += '<div class="sec"><h3>Bảng phát hiện</h3><table class="st"><thead><tr><th>#</th><th>Mức</th><th>Cụm gốc</th><th>Vấn đề</th><th>Đề xuất sửa</th></tr></thead><tbody>' +
+      rows.map((x,i) => '<tr>' + td('#', String(i+1)) + td('Mức · lớp', lvTag(x.muc_do) + ' <small>' + esc(x.lop) + '</small>') + td('Cụm gốc', '<q>' + esc(x.trich_goc) + '</q>') + td('Vấn đề', esc(x.van_de)) + td('Đề xuất sửa', esc(x.de_xuat_sua)) + '</tr>').join('') +
+      '</tbody></table></div>';
+  }
+  if(r.rules.length){
+    h += '<div class="sec"><h3>Bộ lọc từ khóa' + (r.ai ? ' <span class="tag">đã đưa Claude xác minh</span>' : '') + '</h3><table class="st"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
+      r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') +
+      '</tbody></table></div>';
+  }
+  if(r.ai){
+    const fl = r.ai.co_phap_ly || [];
+    h += '<div class="sec"><h3>Cờ pháp lý</h3>' + (fl.length ? '<ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p style="margin:0">Không phát hiện.</p>') + '</div>';
+  }
+  if(r.ai && r.ai.ban_sua){
+    h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><div class="fix" id="fix">' + esc(r.ai.ban_sua) + '</div></div>';
+  }
+  const terms = r.rules.map(x => x.tu).concat(rows.map(x => x.trich_goc));
+  h += '<div class="sec"><h3>Bản gốc (tô các cụm bị bắt)</h3><div class="fix">' + highlight(text, terms) + '</div></div>';
+  $('res').innerHTML = h; $('empty').style.display = 'none';
+  const cp = $('cp'); if(cp) cp.onclick = () => navigator.clipboard.writeText(r.ai.ban_sua).then(() => SHS.toast('Đã sao chép bản sửa.', 'ok'));
+}
+
+function renderPurpose(r){
+  const p = r.purpose; if(!p) return '';
+  const m = r.ai && r.ai.muc_dich;
+  const label = m ? m.nhan : p.dung;
+  let h = '<div class="sec"><h3>Mục đích &amp; tối ưu</h3><div class="pu"><b>' + esc(label) + '</b><span class="tag">' + (p.chon ? 'Người viết chọn' : 'Ma Bút đoán') + '</span>' +
+    (m ? '<span class="tag ' + (KHOP[m.khop] || '') + '">' + esc(m.khop) + '</span>' : '') + '</div>';
+  if(m && m.nhan_xet) h += '<p style="margin:4px 0 6px">' + esc(m.nhan_xet) + '</p>';
+  if(m && m.toi_uu && m.toi_uu.length) h += '<ul class="flags">' + m.toi_uu.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  if(p.kiem_tra && p.kiem_tra.length){
+    h += '<ul class="chk">' + p.kiem_tra.map(c => '<li class="' + (c.ok ? 'y' : 'n') + '">' + esc(c.tieu_chi) + (c.ghi_chu ? '<small>' + esc(c.ghi_chu) + '</small>' : '') + '</li>').join('') + '</ul>';
+  }
+  h += '</div>';
+  const st = r.style;
+  if(st && st.err) h += '<p class="note">' + esc(st.err) + '</p>';
+  else if(st && st.so_sanh && st.so_sanh.length){
+    h += '<div class="sec"><h3>So với bài ' + esc(st.kenh) + ' cùng mục đích đã đăng</h3><p class="note">' + st.n + ' bài từ ' + esc(st.from) + ' (nhãn mục đích của bài cũ là máy đoán). Cột phải là trung vị.</p>' +
+      '<table><thead><tr><th>Tiêu chí</th><th>Bản nháp</th><th>Bài đã đăng</th></tr></thead><tbody>' +
+      st.so_sanh.map(x => '<tr><td>' + esc(x.tieu_chi) + '</td><td>' + esc(pct(x.ban_nhap)) + '</td><td>' + esc(pct(x.bai_da_dang)) + '</td></tr>').join('') + '</tbody></table>';
+    if(m && m.doi_chieu_bai_da_dang) h += '<p style="margin:8px 0 0">' + esc(m.doi_chieu_bai_da_dang) + '</p>';
+    if(st.vi_du && st.vi_du.length){
+      h += '<div class="lb" style="font-size:11px;font-weight:700;color:var(--muted);margin-top:10px">BÀI THAM KHẢO TƯƠNG TÁC TỐT</div><ol class="ex">' + st.vi_du.map(v =>
+        '<li>' + esc(v.d) + (v.views != null ? ' · ' + Number(v.views).toLocaleString('vi-VN') + ' xem' : '') + (v.eng != null ? ' · ' + Number(v.eng).toLocaleString('vi-VN') + ' tương tác' : '') +
+        ': ' + (v.url ? '<a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.trich) + '</a>' : esc(v.trich)) + '</li>').join('') + '</ol>';
+    }
+    h += '</div>';
+  } else if(st && st.n === 0){
+    h += '<p class="note">Chưa có bài ' + esc(st.kenh) + ' nào cùng mục đích "' + esc(st.muc_dich) + '" trong dữ liệu để đối chiếu.</p>';
+  }
+  return h;
+}
+
+function renderTips(t){
+  if(!t || !t.data){ $('tips').innerHTML = '<p class="note">Chưa có đề xuất nào. Đề xuất được tạo đầu mỗi tháng (khi đã bật lịch) hoặc khi người quản lý bấm tạo.</p>'; return; }
+  const d = t.data, li = a => (a && a.length) ? '<ul>' + a.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p class="note" style="margin:0">Không có.</p>';
+  let h = '<p class="note" style="margin:0 0 8px">Kỳ ' + esc(t.from) + ' đến ' + esc(t.to) + ' · ' + esc(String(t.n)) + ' bài · tạo ' + esc(t.at) + '</p><p style="margin:0">' + esc(d.tom_tat) + '</p>';
+  (d.theo_muc_dich || []).forEach(g => {
+    h += '<div class="grp"><b>' + esc(g.muc_dich) + '</b> <span class="tag">' + esc(g.kenh) + '</span>' +
+      '<div class="lb">Đang hiệu quả</div>' + li(g.dang_hieu_qua) + '<div class="lb">Chưa hiệu quả</div>' + li(g.chua_hieu_qua) + '<div class="lb">Đề xuất</div>' + li(g.de_xuat) + '</div>';
+  });
+  if(d.thu_nghiem && d.thu_nghiem.length) h += '<h3>Thử nghiệm kỳ tới</h3><ul>' + d.thu_nghiem.map(x => '<li>' + esc(x.y_tuong) + '<br><small class="note">Đo: ' + esc(x.cach_do) + '</small></li>').join('') + '</ul>';
+  if(d.luu_y_du_lieu) h += '<p class="note" style="margin-top:10px">Lưu ý dữ liệu: ' + esc(d.luu_y_du_lieu) + '</p>';
+  $('tips').innerHTML = h;
+}
+
+async function loadTips(){
+  try{ const r = await SHS.api('mabut.tips', {}); renderTips(r.tips); }
+  catch(e){ $('tips').innerHTML = '<p class="note">' + esc(e && e.message || String(e)) + '</p>'; }
+}
+async function runTips(){
+  $('tipsRun').disabled = true;
+  $('tips').innerHTML = '<div class="tipwait" role="status"><span class="flt">' + MA(0) + '</span>Ma Bút đang đọc bài 30 ngày gần nhất, khoảng 1 phút…</div>';
+  try{ const r = await SHS.api('mabut.tipsRun', {}); renderTips(r.tips); SHS.toast('Đã tạo đề xuất mới.', 'ok'); }
+  catch(e){ SHS.toast(e && e.message || String(e), 'err'); loadTips(); }
+  finally{ $('tipsRun').disabled = false; }
+}
+
+async function run(){
+  const text = $('text').value.trim();
+  if(text.length < 20){ SHS.toast('Nội dung quá ngắn để rà.', 'err'); return; }
+  if(META && text.length > META.maxChars){ SHS.toast('Nội dung dài quá ' + META.maxChars.toLocaleString('vi-VN') + ' ký tự. Chia nhỏ để rà.', 'err'); return; }
+  $('run').disabled = true;
+  const quick = $('rulesOnly').checked;
+  startWait(quick);
+  if(window.innerWidth <= 980) $('out').scrollIntoView({ behavior:'smooth', block:'start' });
+  try{
+    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, purpose:$('purpose').value, channel:$('channel').value, audience:$('audience').value, wantFix:$('wantFix').checked, rulesOnly:quick });
+    LAST = text; render(r, text); loadMeta();
+  }catch(e){
+    stopWait(); $('res').innerHTML = ''; $('empty').style.display = '';
+    $('err').textContent = (e && e.message) ? e.message : String(e); $('err').style.display = 'block';
+  }finally{ $('run').disabled = false; }
+}
+
+async function loadMeta(){
+  try{
+    META = await SHS.api('mabut.meta', {});
+    if(!$('kind').options.length) $('kind').innerHTML = META.kinds.map(k => '<option>' + esc(k) + '</option>').join('');
+    if($('purpose').options.length < 2) $('purpose').innerHTML = '<option value="">Để Ma Bút đoán</option>' + (META.purposes || []).map(k => '<option>' + esc(k) + '</option>').join('');
+    $('tipsActs').style.display = META.canTips && META.ai ? '' : 'none';
+    $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt Claude trong 6 giờ') : 'Chưa cấu hình Claude: chỉ có bộ lọc nhanh';
+    if(!META.ai){ $('rulesOnly').checked = true; $('rulesOnly').disabled = true; }
+  }catch(e){ $('quota').textContent = ''; }
+}
+
+(async function(){
+  const USER = await SHS.requireLogin({ title:'Ma Bút', lead:'Nhập key truy cập do TT.Marcom cấp để dùng Ma Bút.' });
+  $('userSlot').appendChild(SHS.userChip(USER));
+  if(!SHS.guard(USER, 'mabut.edit')) return;
+  $('wrap').classList.add('on');
+  $('heroMa').innerHTML = '<div class="flt" style="width:100%;height:100%">' + MA(0) + '</div>';
+  $('emptyMa').innerHTML = MA(2);
+  $('phint').textContent = PHINT[''];
+  $('text').addEventListener('input', () => {
+    const n = $('text').value.length;
+    $('cnt').textContent = n.toLocaleString('vi-VN') + (META ? ' / ' + META.maxChars.toLocaleString('vi-VN') : '') + ' ký tự';
+    $('cnt').classList.toggle('over', !!META && n > META.maxChars);
+  });
+  $('run').onclick = run;
+  $('purpose').addEventListener('change', () => { $('phint').textContent = PHINT[$('purpose').value] || ''; });
+  $('tipsRun').onclick = runTips;
+  loadTips();
+  $('clear').onclick = () => { stopWait(); $('text').value = ''; $('cnt').textContent = '0 ký tự'; $('res').innerHTML = ''; $('err').style.display = 'none'; $('empty').style.display = ''; };
+  loadMeta();
+})();
+})();
+</script>
+</body>
+</html>
