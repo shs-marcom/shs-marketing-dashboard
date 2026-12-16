@@ -81,7 +81,21 @@ th{text-align:left;background:var(--navy-soft);color:var(--navy);font-weight:700
 td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 td q{font-style:normal;background:#fff3c4;border-radius:3px;padding:0 2px}
 .lv{display:inline-block;border-radius:20px;padding:1px 8px;font-size:11.5px;font-weight:700;white-space:nowrap}
-.lv-Cao{background:var(--redbg);color:var(--redtx)} .lv-Trung{background:var(--ambbg);color:var(--ambtx)} .lv-Thấp{background:#EEF1F8;color:var(--navy2)}
+.lv-Không{background:var(--redbg);color:var(--redtx)} .lv-Lưu{background:var(--ambbg);color:var(--ambtx)} .lv-Gợi{background:#E5F0FF;color:#1b4f9c} .lv-Đạt{background:var(--grnbg);color:var(--grntx)} .lv-Chưa{background:#EEF1F8;color:var(--muted)}
+.ckh{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.ckg{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden}
+.ckg>b{display:flex;justify-content:space-between;gap:8px;background:var(--navy-soft);color:var(--navy);font-size:12.5px;padding:6px 10px}
+.ckg ul{list-style:none;margin:0;padding:0}
+.ckg li{display:grid;grid-template-columns:20px 1fr auto;gap:6px;align-items:start;padding:6px 10px;border-top:1px solid var(--line);font-size:13px}
+.ckg li:first-child{border-top:0}
+.ckg li i{font-style:normal;font-weight:800;text-align:center}
+.ckg li small{display:block;color:var(--muted);font-size:12px}
+.i-Đạt{color:var(--grntx)} .i-Không{color:var(--redtx)} .i-Lưu{color:var(--ambtx)} .i-Gợi{color:#1b4f9c} .i-Chưa{color:var(--muted)}
+.adv{list-style:none;margin:0;padding:0}
+.adv li{border-left:3px solid var(--pink);background:#FFF8FB;border-radius:0 8px 8px 0;padding:8px 10px;margin-bottom:8px;font-size:13px}
+.adv li .tag{margin-right:6px}
+.adv li em{display:block;font-style:normal;color:var(--ink);background:#fff;border:1px dashed #f6b9d6;border-radius:6px;padding:6px 8px;margin-top:6px;white-space:pre-wrap}
+details.raw summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--navy)}
 .sec{margin-top:18px}
 .sec h3{font-size:13.5px;color:var(--navy);margin:0 0 8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .flags{margin:0;padding-left:18px}
@@ -148,7 +162,7 @@ mark{background:#ffd9c2;color:inherit;border-radius:2px}
     <div class="ma" id="heroMa"></div>
     <div>
       <h2><span>Ma Bút</span> rà bài trước khi phát hành</h2>
-      <p>Dán bản nháp, Ma Bút chỉ ra lỗi tuân thủ (Thông tư 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, margin, trái phiếu), thương hiệu, giọng văn, hình thức và đối chiếu với mục đích bài.</p>
+      <p>Dán bản nháp, Ma Bút chấm theo checklist: <b>Không đạt</b> chỉ cho lỗi cơ bản (chính tả, số liệu, tên riêng); tuân thủ, thương hiệu, mục đích là <b>Lưu ý</b>; tối ưu theo kênh, SEO, AI search là <b>Gợi ý</b>.</p>
       <div class="rules"><b>Không đăng, không gửi</b><b>Không lưu nội dung bài</b><b>Kết quả là gợi ý, người duyệt quyết định</b></div>
     </div>
   </div>
@@ -159,13 +173,15 @@ mark{background:#ffd9c2;color:inherit;border-radius:2px}
       <h2>Bản nháp cần rà</h2>
       <div class="row2">
         <div><label class="f" for="kind">Loại nội dung</label><select id="kind"></select></div>
-        <div><label class="f" for="channel">Kênh phát hành</label><input type="text" id="channel" placeholder="VD: Fanpage SHS, YouTube, báo điện tử"></div>
+        <div><label class="f" for="channel">Kênh phát hành</label><input type="text" id="channel" list="chList" placeholder="Chọn hoặc gõ: Fanpage, YouTube, Website, Báo chí…"><datalist id="chList"></datalist></div>
       </div>
       <div class="row2">
         <div><label class="f" for="purpose">Mục đích chính</label><select id="purpose"><option value="">Để Ma Bút đoán</option></select></div>
         <div><label class="f" for="audience">Đối tượng đọc</label><input type="text" id="audience" placeholder="VD: NĐT cá nhân mới, khách hàng hiện hữu"></div>
       </div>
       <div class="hint" id="phint"></div>
+      <label class="f" for="keyword">Từ khóa chính (SEO, không bắt buộc)</label>
+      <input type="text" id="keyword" placeholder="VD: mở tài khoản chứng khoán online, lãi suất margin">
       <label class="f" for="text">Nội dung</label>
       <textarea id="text" placeholder="Dán nội dung bài, caption, kịch bản hoặc chữ trên ấn phẩm vào đây. Không dán thông tin cá nhân của khách hàng."></textarea>
       <div class="cnt" id="cnt">0 ký tự</div>
@@ -215,11 +231,38 @@ const KHOP = { 'Đúng mục đích':'k-ok', 'Cần chỉnh':'k-fix', 'Lệch m�
 const pct = v => (v == null ? '' : String(v));
 
 function verdictOf(r){
-  if(r.ai) return r.ai.ket_luan;
-  const hi = r.rules.some(h => h.muc_do === 'Cao');
-  return hi ? 'Chưa phát hành được' : (r.rules.length ? 'Sửa rồi phát hành' : 'Phát hành được');
+  if(r.ket_luan) return r.ket_luan;
+  if(r.rules.some(h => h.muc_do === 'Không đạt')) return 'Không đạt';
+  return r.rules.some(h => h.muc_do === 'Lưu ý') ? 'Đạt, có lưu ý' : 'Đạt';
 }
-function lvTag(l){ return '<span class="lv lv-' + esc(String(l).split(' ')[0]) + '">' + esc(l) + '</span>'; }
+const VSUB = { 'Đạt':'Phát hành được.', 'Đạt, có lưu ý':'Phát hành được sau khi người duyệt xem các mục Lưu ý.', 'Không đạt':'Sửa lỗi cơ bản (đỏ) trước khi phát hành.' };
+const ICON = { 'Đạt':'✓', 'Không đạt':'✗', 'Lưu ý':'!', 'Gợi ý':'i', 'Chưa rà':'·', 'Không áp dụng':'–' };
+const k1 = s => String(s).split(/[ ,]/)[0];
+function renderChecklist(list){
+  if(!list || !list.length) return '';
+  const n = st => list.filter(c => c.trang_thai === st).length;
+  let h = '<div class="sec"><h3>Checklist tiêu chí</h3><div class="ckh">' +
+    [['Không đạt'],['Lưu ý'],['Gợi ý'],['Đạt'],['Chưa rà']].filter(x => n(x[0])).map(x => lvTag(x[0] + ': ' + n(x[0]))).join('') + '</div>';
+  const groups = [...new Set(list.map(c => c.nhom))];
+  groups.forEach(g => {
+    const items = list.filter(c => c.nhom === g && c.trang_thai !== 'Không áp dụng');
+    if(!items.length) return;
+    const ok = items.filter(c => c.trang_thai === 'Đạt').length;
+    h += '<div class="ckg"><b><span>' + esc(g) + '</span><span>' + ok + '/' + items.length + ' đạt</span></b><ul>' +
+      items.map(c => '<li><i class="i-' + esc(k1(c.trang_thai)) + '">' + (ICON[c.trang_thai] || '·') + '</i><div>' + esc(c.tieu_chi) +
+        (c.ghi_chu ? '<small>' + esc(c.ghi_chu) + '</small>' : '') + '</div>' + (c.trang_thai === 'Đạt' ? '' : lvTag(c.trang_thai)) + '</li>').join('') + '</ul></div>';
+  });
+  return h + '</div>';
+}
+function renderAdvanced(r){
+  const a = r.nang_cao || [];
+  if(!a.length) return '';
+  return '<div class="sec"><h3>Gợi ý nâng cao' + (r.kenh && r.kenh.ten ? ' <span class="tag">' + esc(r.kenh.ten) + '</span>' : '') +
+    ' <span class="tag" style="background:#EEF1F8;color:var(--muted)">' + esc(r.nang_cao_nguon || '') + '</span></h3><ul class="adv">' +
+    a.map(x => '<li><span class="tag">' + esc(x.nhom) + '</span>' + esc(x.goi_y) + (x.vi_du ? '<em>' + esc(x.vi_du) + '</em>' : '') + '</li>').join('') + '</ul>' +
+    (r.kenh && !r.kenh.key ? '<p class="note" style="margin-top:4px">Ghi rõ kênh phát hành để có gợi ý đúng chuẩn kênh.</p>' : '') + '</div>';
+}
+function lvTag(l){ return '<span class="lv lv-' + esc(String(l).split(/[ ,:]/)[0]) + '">' + esc(l) + '</span>'; }
 const td = (l, v) => '<td data-l="' + esc(l) + '">' + v + '</td>';
 
 /* Tô các cụm bị bắt trong bản gốc (chỉ để xem, không sửa bài). */
@@ -235,7 +278,7 @@ function highlight(text, terms){
 
 
 /* Trạng thái chờ: Ma Bút "đang đọc bài", đếm giây và các bước dự kiến. */
-const STEPS = [[0,'Lọc từ khóa tuân thủ, thương hiệu'],[3,'Đọc bài theo từng lớp: tuân thủ, thương hiệu, giọng văn, hình thức'],[15,'Đối chiếu mục đích và bài đã đăng'],[30,'Viết kết luận và đề xuất sửa']];
+const STEPS = [[0,'Lọc lỗi cơ bản và từ khóa tuân thủ'],[3,'Chấm checklist: cơ bản, tuân thủ, thương hiệu, giọng văn'],[15,'Đối chiếu mục đích, chuẩn kênh và bài đã đăng'],[30,'Viết gợi ý nâng cao: kênh, SEO, AI search']];
 function startWait(quick){
   stopWait();
   $('empty').style.display = 'none'; $('err').style.display = 'none';
@@ -263,31 +306,33 @@ function stopWait(){ if(TIMER){ clearInterval(TIMER); TIMER = null; } }
 
 function render(r, text){
   stopWait();
-  const v = verdictOf(r), cls = v === 'Phát hành được' ? 'v-ok' : v === 'Sửa rồi phát hành' ? 'v-fix' : 'v-no';
-  const mood = v === 'Phát hành được' ? 2 : v === 'Sửa rồi phát hành' ? 0 : 1;
+  const v = verdictOf(r), cls = v === 'Đạt' ? 'v-ok' : v === 'Đạt, có lưu ý' ? 'v-fix' : 'v-no';
+  const mood = v === 'Đạt' ? 2 : v === 'Đạt, có lưu ý' ? 0 : 1;
   let h = '<div class="verdict ' + cls + '"><div class="ma">' + MA(mood) + '</div><div><div class="v">' + esc(v) + '</div><small>' +
-    esc(r.ai ? r.ai.tom_tat : (r.rules.length ? 'Kết luận tạm theo bộ lọc từ khóa: ' + r.rules.length + ' điểm cần xem.' : 'Bộ lọc từ khóa không bắt được lỗi nào.')) + '</small></div></div>';
+    esc(VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small></div></div>';
   h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định.</p>';
   if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
-  h += renderPurpose(r);
+  h += renderChecklist(r.checklist);
 
   const rows = r.ai ? (r.ai.phat_hien || []) : [];
   if(rows.length){
-    h += '<div class="sec"><h3>Bảng phát hiện</h3><table class="st"><thead><tr><th>#</th><th>Mức</th><th>Cụm gốc</th><th>Vấn đề</th><th>Đề xuất sửa</th></tr></thead><tbody>' +
+    h += '<div class="sec"><h3>Chi tiết từng chỗ cần sửa</h3><table class="st"><thead><tr><th>#</th><th>Mức</th><th>Cụm gốc</th><th>Vấn đề</th><th>Đề xuất sửa</th></tr></thead><tbody>' +
       rows.map((x,i) => '<tr>' + td('#', String(i+1)) + td('Mức · lớp', lvTag(x.muc_do) + ' <small>' + esc(x.lop) + '</small>') + td('Cụm gốc', '<q>' + esc(x.trich_goc) + '</q>') + td('Vấn đề', esc(x.van_de)) + td('Đề xuất sửa', esc(x.de_xuat_sua)) + '</tr>').join('') +
       '</tbody></table></div>';
   }
-  if(r.rules.length){
-    h += '<div class="sec"><h3>Bộ lọc từ khóa' + (r.ai ? ' <span class="tag">đã đưa Claude xác minh</span>' : '') + '</h3><table class="st"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
-      r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') +
-      '</tbody></table></div>';
-  }
-  if(r.ai){
-    const fl = r.ai.co_phap_ly || [];
-    h += '<div class="sec"><h3>Cờ pháp lý</h3>' + (fl.length ? '<ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '<p style="margin:0">Không phát hiện.</p>') + '</div>';
-  }
   if(r.ai && r.ai.ban_sua){
     h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><div class="fix" id="fix">' + esc(r.ai.ban_sua) + '</div></div>';
+  }
+  h += renderPurpose(r);
+  h += renderAdvanced(r);
+  if(r.ai){
+    const fl = r.ai.co_phap_ly || [];
+    if(fl.length) h += '<div class="sec"><h3>Lưu ý pháp lý cho người duyệt</h3><ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+  }
+  if(r.rules.length){
+    h += '<div class="sec"><details class="raw"' + (r.ai ? '' : ' open') + '><summary>Bộ lọc nhanh bắt được ' + r.rules.length + ' chỗ' + (r.ai ? ' (đã đưa Claude xác minh)' : '') + '</summary><table class="st" style="margin-top:8px"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
+      r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') +
+      '</tbody></table></details></div>';
   }
   const terms = r.rules.map(x => x.tu).concat(rows.map(x => x.trich_goc));
   h += '<div class="sec"><h3>Bản gốc (tô các cụm bị bắt)</h3><div class="fix">' + highlight(text, terms) + '</div></div>';
@@ -303,9 +348,7 @@ function renderPurpose(r){
     (m ? '<span class="tag ' + (KHOP[m.khop] || '') + '">' + esc(m.khop) + '</span>' : '') + '</div>';
   if(m && m.nhan_xet) h += '<p style="margin:4px 0 6px">' + esc(m.nhan_xet) + '</p>';
   if(m && m.toi_uu && m.toi_uu.length) h += '<ul class="flags">' + m.toi_uu.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
-  if(p.kiem_tra && p.kiem_tra.length){
-    h += '<ul class="chk">' + p.kiem_tra.map(c => '<li class="' + (c.ok ? 'y' : 'n') + '">' + esc(c.tieu_chi) + (c.ghi_chu ? '<small>' + esc(c.ghi_chu) + '</small>' : '') + '</li>').join('') + '</ul>';
-  }
+  if(!m) h += '<p class="note" style="margin:2px 0 0">Kiểm tra theo mục đích nằm trong Checklist, nhóm Mục đích.</p>';
   h += '</div>';
   const st = r.style;
   if(st && st.err) h += '<p class="note">' + esc(st.err) + '</p>';
@@ -360,7 +403,7 @@ async function run(){
   startWait(quick);
   if(window.innerWidth <= 980) $('out').scrollIntoView({ behavior:'smooth', block:'start' });
   try{
-    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, purpose:$('purpose').value, channel:$('channel').value, audience:$('audience').value, wantFix:$('wantFix').checked, rulesOnly:quick });
+    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, purpose:$('purpose').value, channel:$('channel').value, keyword:$('keyword').value, audience:$('audience').value, wantFix:$('wantFix').checked, rulesOnly:quick });
     LAST = text; render(r, text); loadMeta();
   }catch(e){
     stopWait(); $('res').innerHTML = ''; $('empty').style.display = '';
@@ -372,6 +415,7 @@ async function loadMeta(){
   try{
     META = await SHS.api('mabut.meta', {});
     if(!$('kind').options.length) $('kind').innerHTML = META.kinds.map(k => '<option>' + esc(k) + '</option>').join('');
+    if(!$('chList').options.length) $('chList').innerHTML = (META.channels || []).map(k => '<option value="' + esc(k) + '">').join('');
     if($('purpose').options.length < 2) $('purpose').innerHTML = '<option value="">Để Ma Bút đoán</option>' + (META.purposes || []).map(k => '<option>' + esc(k) + '</option>').join('');
     $('tipsActs').style.display = META.canTips && META.ai ? '' : 'none';
     $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt Claude trong 6 giờ') : 'Chưa cấu hình Claude: chỉ có bộ lọc nhanh';
