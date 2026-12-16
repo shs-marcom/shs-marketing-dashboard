@@ -85,7 +85,9 @@ function mbRuleHits_(text) {
   // Sản phẩm cần cảnh báo đi kèm
   if (/(margin|ký quỹ|giao dịch ký quỹ|đòn bẩy)/.test(t) && !/rủi ro/.test(t))
     hits.push({ tu: 'margin / ký quỹ', nhom: 'Tuân thủ', muc_do: 'Cao', van_de: 'Nhắc sản phẩm ký quỹ nhưng chưa có cảnh báo rủi ro', de_xuat: 'Thêm cảnh báo rủi ro đòn bẩy, rủi ro bị xử lý tài sản đảm bảo', so_lan: 1, trich: '' });
-  if (/(trái phiếu|sbond|sh bond)/.test(t) && !/chuyên nghiệp/.test(t))
+  // Trái phiếu Chính phủ, Kho bạc, chính quyền địa phương không cần disclaimer NĐT chuyên nghiệp.
+  var tTp = t.replace(/trái phiếu (chính phủ|kho bạc|chính quyền địa phương)/g, '');
+  if (/(trái phiếu|sbond|sh bond)/.test(tTp) && !/chuyên nghiệp/.test(t))
     hits.push({ tu: 'trái phiếu', nhom: 'Tuân thủ', muc_do: 'Cao', van_de: 'Nhắc trái phiếu nhưng chưa có disclaimer nhà đầu tư chứng khoán chuyên nghiệp', de_xuat: 'Thêm disclaimer nếu là trái phiếu doanh nghiệp phát hành riêng lẻ', so_lan: 1, trich: '' });
   var rank = { 'Cao': 0, 'Trung bình': 1, 'Thấp': 2 };
   hits.sort(function (a, b) { return rank[a.muc_do] - rank[b.muc_do]; });
