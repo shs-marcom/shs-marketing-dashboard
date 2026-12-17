@@ -23,7 +23,8 @@ var MBH = {
   CACHE_SEC: 21600,
   EX_PER: 3,                 // số bài tham khảo mỗi nhóm kênh × mục đích
   EX_CHARS: 700,
-  MIN_N: 3,                  // nhóm ít hơn số bài này thì không đưa số liệu cấu trúc
+  MIN_N: 3,
+  MIN_FULL_LEN: 150,         // trung vị độ dài dưới mức này = Sheet chỉ có tiêu đề, không có nội dung bài                  // nhóm ít hơn số bài này thì không đưa số liệu cấu trúc
   TIPS_TAB: 'Ma Bút – Đề xuất',
   TIPS_DAYS: 30,
   TIPS_MAX_CHARS: 45000,
@@ -158,6 +159,8 @@ function mbhStyleBook_(force) {
       book.g[ch + '|' + pu] = { s: mbhGroupStats_(a), top: top };
     });
   });
+  // Sheet nguồn có khi chỉ lưu tiêu đề bài, không có nội dung đầy đủ: khi đó không so cấu trúc (độ dài, số dòng, hashtag)
+  book.titlesOnly = (mbhMedian_(posts.map(function (p) { return p.f.len; })) || 0) < MBH.MIN_FULL_LEN;
   try { c.put(MBH.CACHE_KEY, JSON.stringify(book), MBH.CACHE_SEC); } catch (e) { /* quá 100KB thì bỏ qua cache */ }
   return book;
 }
@@ -179,7 +182,7 @@ function mbhCompare_(text, ch, purpose) {
   var g = book.g[ch + '|' + purpose];
   if (!g) return { kenh: MBH_CH[ch], muc_dich: purpose, n: 0, from: book.from };
   var f = mbhFeat_(text), s = g.s;
-  var rows = s.len === undefined ? [] : [
+  var rows = s.len === undefined || book.titlesOnly ? [] : [
     ['Độ dài (ký tự)', f.len, s.len],
     ['Số dòng', f.lines, s.lines],
     ['Dòng mở đầu (ký tự)', f.first, s.first],
@@ -189,21 +192,22 @@ function mbhCompare_(text, ch, purpose) {
     ['Đường dẫn / QR / hotline', f.link ? 'Có' : 'Không', s.pLink + '% bài có']
   ];
   return {
-    kenh: MBH_CH[ch], muc_dich: purpose, n: s.n, from: book.from, rate: s.rate,
+    kenh: MBH_CH[ch], muc_dich: purpose, n: s.n, from: book.from, rate: s.rate, titlesOnly: !!book.titlesOnly,
     so_sanh: rows.map(function (r) { return { tieu_chi: r[0], ban_nhap: r[1], bai_da_dang: r[2] }; }),
     vi_du: g.top.map(function (p) { return { d: p.d, url: p.url, views: p.views, eng: p.eng, trich: p.text.slice(0, 180) }; }),
-    _top: g.top, _s: s
+    _top: g.top, _s: book.titlesOnly ? null : s
   };
 }
 
 /** Khối tham khảo đưa cho Claude (dữ liệu, không phải chỉ thị). */
 function mbhPromptBlock_(cmp) {
-  if (!cmp || !cmp._s || cmp.n < MBH.MIN_N) return '';
+  if (!cmp || !cmp._top || cmp.n < MBH.MIN_N) return '';
   var s = cmp._s;
   var L = ['<bai_da_dang_tham_khao>',
-    'Bài ' + cmp.kenh + ' của SHS, mục đích "' + cmp.muc_dich + '" (máy đoán), từ ' + cmp.from + ': ' + s.n + ' bài.',
-    'Trung vị: ' + s.len + ' ký tự, ' + s.lines + ' dòng, dòng mở đầu ' + s.first + ' ký tự, ' + s.tags + ' hashtag. Có hashtag ' + s.pTags + '%, có emoji ' + s.pEmoji + '%, có lời kêu gọi ' + s.pCta + '%, có đường dẫn/QR/hotline ' + s.pLink + '%.',
-    'Các bài tương tác tốt nhất (đã cắt ngắn):'];
+    'Bài ' + cmp.kenh + ' của SHS, mục đích "' + cmp.muc_dich + '" (máy đoán), từ ' + cmp.from + ': ' + cmp.n + ' bài.',
+    s ? 'Trung vị: ' + s.len + ' ký tự, ' + s.lines + ' dòng, dòng mở đầu ' + s.first + ' ký tự, ' + s.tags + ' hashtag. Có hashtag ' + s.pTags + '%, có emoji ' + s.pEmoji + '%, có lời kêu gọi ' + s.pCta + '%, có đường dẫn/QR/hotline ' + s.pLink + '%.'
+      : 'Dữ liệu chỉ có TIÊU ĐỀ bài, không có nội dung đầy đủ: chỉ đối chiếu được cách đặt tiêu đề / dòng mở đầu, không kết luận về độ dài, hashtag, cấu trúc.',
+    s ? 'Các bài tương tác tốt nhất (đã cắt ngắn):' : 'Tiêu đề các bài tương tác tốt nhất:'];
   cmp._top.forEach(function (p, i) {
     L.push('--- Bài ' + (i + 1) + ' (' + p.d + (p.views != null ? ', ' + p.views + ' lượt xem' : '') + (p.eng != null ? ', ' + p.eng + ' tương tác' : '') + ')', p.text);
   });
@@ -228,7 +232,7 @@ function mbPurposeChecks_(text, purpose, cmp) {
     add(!MBH_RE.hardSell.test(t), 'Không lẫn lời bán hàng', 'Tách lời mời mở tài khoản sang bài khác để thông báo rõ ràng');
   } else {
     add(!MBH_RE.hardSell.test(t), 'Không có lời bán hàng gắt', 'Bài nhận diện: bỏ "đăng ký ngay / mở tài khoản ngay" hoặc đẩy xuống cuối, nhẹ nhàng');
-    add(MBH_RE.brand.test(t), 'Gắn với nền tảng SHS (sứ mệnh, giá trị, hình mẫu Người Kiến Tạo)', 'Cân nhắc một câu nối về "Kiến tạo Tài chính Thịnh vượng" hoặc giá trị SHSERS, không gượng ép');
+    add(MBH_RE.brand.test(t), 'Gắn với nền tảng SHS (sứ mệnh, giá trị, hình mẫu Người Kiến Tạo)', 'Có thể thêm một câu nối về "Kiến tạo Tài chính Thịnh vượng" hoặc giá trị SHSERS nếu tự nhiên, không gượng ép');
   }
   if (cmp && cmp._s && cmp._s.len) {
     add(f.len <= cmp._s.len * 1.8, 'Độ dài gần với bài cùng loại đã đăng', 'Dài gấp ' + (f.len / cmp._s.len).toFixed(1).replace('.', ',') + ' lần trung vị (' + cmp._s.len + ' ký tự): cân nhắc rút gọn');
@@ -299,7 +303,9 @@ function mbhTipsData_(posts, from, to, prevFrom) {
       ', ' + p.f.len + ' ký tự, ' + p.f.lines + ' dòng, ' + p.f.tags + ' hashtag' + (p.f.cta ? ', có lời kêu gọi' : '') + (p.group ? ', nhóm ' + p.group : '') +
       ': "' + p.text.replace(/\s+/g, ' ').slice(0, 260) + '"';
   };
-  var L = ['Kỳ phân tích: ' + from + ' đến ' + to + '. Kỳ trước để so sánh: ' + prevFrom + ' đến trước ' + from + '.', ''];
+  var titlesOnly = (mbhMedian_(cur.map(function (p) { return p.f.len; })) || 0) < MBH.MIN_FULL_LEN;
+  var L = ['Kỳ phân tích: ' + from + ' đến ' + to + '. Kỳ trước để so sánh: ' + prevFrom + ' đến trước ' + from + '.',
+    titlesOnly ? 'LƯU Ý: dữ liệu chỉ có tiêu đề bài, không có nội dung đầy đủ. Các số độ dài, số dòng, hashtag, lời kêu gọi đo trên tiêu đề, không phản ánh bài thật: chỉ rút kết luận về tiêu đề, chủ đề, định dạng (video/bài), thời điểm đăng; nói rõ giới hạn này trong luu_y_du_lieu.' : '', ''];
   ['fb', 'yt'].forEach(function (ch) {
     MB.PURPOSES.forEach(function (pu) {
       var a = cur.filter(function (p) { return p.ch === ch && p.purpose === pu; });

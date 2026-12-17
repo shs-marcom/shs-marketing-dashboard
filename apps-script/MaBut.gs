@@ -251,6 +251,8 @@ function maButReview_(s, b) {
       if (f.muc_do === MB_LV.NO && f.lop !== 'Cơ bản') f.muc_do = MB_LV.WARN; return f;
     }) : hits;
     out.ket_luan = mbVerdict_(out.checklist, findings);
+    var todo = out.checklist.filter(function (c) { return c.trang_thai === MB_LV.TODO; }).length;
+    out.ket_luan_tam = !aiRes && todo ? 'Kết luận tạm theo bộ lọc nhanh: còn ' + todo + ' tiêu chí chưa rà (chính tả, số liệu, giọng văn…) cần Claude.' : '';
     if (aiRes) { aiRes.ket_luan = out.ket_luan; delete aiRes.checklist; }
     out.nang_cao = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? aiRes.nang_cao : mbStaticAdvanced_(chKey);
     out.nang_cao_nguon = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? 'Claude' : 'Chuẩn chung của kênh';
