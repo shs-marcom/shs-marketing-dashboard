@@ -170,7 +170,7 @@ function mbhChannelOf_(kind, channel) {
   var t = mbhLower_(channel);
   if (/youtube|\byt\b|shorts/.test(t)) return 'yt';
   if (/facebook|fanpage|\bfb\b|reel/.test(t)) return 'fb';
-  if (!t && kind === MB.KINDS[0]) return 'fb';
+  if (!t && kind === 'Post mạng xã hội') return 'fb';
   return '';
 }
 

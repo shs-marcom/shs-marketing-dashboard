@@ -103,7 +103,7 @@ function mbBasicHits_(text) {
 /* Kênh: nhận diện, chuẩn viết, kiểm tra nhanh                         */
 /* ------------------------------------------------------------------ */
 
-var MB_CHANNELS = ['Fanpage Facebook', 'YouTube', 'TikTok', 'LinkedIn', 'Zalo OA', 'Website / bài SEO', 'Báo chí / thông cáo', 'Email khách hàng', 'Nội bộ (Teams, Zalo nhóm)'];
+var MB_CHANNELS = ['Fanpage Facebook', 'YouTube', 'TikTok', 'LinkedIn', 'Zalo OA', 'Website', 'Email khách hàng', 'Thông báo app SH Smart / SMS', 'Zalo TTNB', 'Nội bộ (Teams, Workplace)'];
 
 /** Khóa kênh từ ô Kênh phát hành và loại nội dung. */
 function mbChannelKey_(kind, channel) {
@@ -112,13 +112,15 @@ function mbChannelKey_(kind, channel) {
   if (/tiktok/.test(t)) return 'tiktok';
   if (/linkedin/.test(t)) return 'linkedin';
   if (/zalo oa|zalo official/.test(t)) return 'zalo';
-  if (/nội bộ|teams|workplace|zalo nhóm|cbnv/.test(t) || kind === MB.KINDS[6]) return 'noibo';
+  if (/zalo ttnb|zalo nội bộ|zalo nhóm/.test(t) || kind === 'Tin Zalo TTNB') return 'zalotn';
+  if (/noti|thông báo app|push|\bsms\b|tin nhắn/.test(t) || kind === 'Noti gửi khách hàng') return 'noti';
+  if (/nội bộ|ttnb|teams|workplace|cbnv/.test(t) || kind === 'Post truyền thông nội bộ') return 'noibo';
   if (/facebook|fanpage|\bfb\b|reel/.test(t)) return 'fb';
   if (/website|\bweb\b|seo|blog|shs\.com\.vn/.test(t)) return 'web';
-  if (/báo|thông cáo|press|\bpr\b/.test(t) || kind === MB.KINDS[1]) return 'press';
-  if (/email|e-mail|\bmail\b|thư/.test(t) || kind === MB.KINDS[2]) return 'email';
+  if (/báo|thông cáo|press|\bpr\b/.test(t)) return 'press';
+  if (/email|e-mail|\bmail\b|thư/.test(t) || kind === 'Email gửi khách hàng') return 'email';
   if (/zalo/.test(t)) return 'zalo';
-  if (!t && kind === MB.KINDS[0]) return 'fb';
+  if (!t && kind === 'Post mạng xã hội') return 'fb';
   return '';
 }
 
@@ -161,6 +163,14 @@ var MB_KENH = {
     'Tiêu đề email dưới 60 ký tự, nói rõ lợi ích hoặc việc cần làm; dòng xem trước bổ sung chứ không lặp tiêu đề.',
     'Một mục đích, một lời kêu gọi chính; thông tin quan trọng nằm trên màn hình đầu.',
     'Có chữ ký, hotline 1900 638 588, website; không chứa link rút gọn lạ dễ bị coi là lừa đảo.'] },
+  noti: { ten: 'Thông báo gửi khách hàng (app, SMS)', nguyen_tac: [
+    'Đọc được trong một lần lướt trên màn hình khóa: tiêu đề ngắn, nội dung một hai câu, ý chính nằm đầu câu.',
+    'Một thông điệp, một việc khách cần làm; nói rõ bấm vào sẽ mở tới đâu.',
+    'Có tên SHS; không dùng link rút gọn lạ; ưu đãi có điều kiện thì ghi "áp dụng điều kiện" và dẫn tới thể lệ.'] },
+  zalotn: { ten: 'Tin Zalo TTNB', nguyen_tac: [
+    'Chữ thường, không định dạng phức tạp: link dán trực tiếp (không dạng [chữ](link)), gạch đầu dòng một cấp, tiêu đề mục in đậm bằng dấu *.',
+    'Nói ngay CBNV cần biết gì, cần làm gì, hạn khi nào; ấm, gắn kết, không hô hào rỗng.',
+    'Gọn trong một màn hình điện thoại; chi tiết dài thì dẫn link.'] },
   noibo: { ten: 'Truyền thông nội bộ', nguyen_tac: [
     'Ấm, gắn kết, nói rõ CBNV cần biết gì và làm gì; tránh hô hào rỗng.',
     'Gắn với giá trị SHSERS bằng câu chuyện thật của người SHS khi phù hợp.'] }
@@ -206,6 +216,14 @@ function mbChannelChecks_(text, key, kw) {
   } else if (key === 'zalo') {
     add(f.len <= 1200, 'Đọc hết trên một màn hình điện thoại', 'Bài ' + f.len + ' ký tự: rút gọn hoặc dẫn link xem chi tiết');
     add(f.ctaKinds <= 1, 'Một lời kêu gọi chính', 'Đang có ' + f.ctaKinds + ' lời kêu gọi khác nhau');
+  } else if (key === 'noti') {
+    add(f.len <= 250, 'Ngắn, đọc hết trong một lần lướt (đề xuất ≤ 250 ký tự)', 'Thông báo ' + f.len + ' ký tự: rút còn một hai câu');
+    add(f.ctaKinds <= 1, 'Một việc khách cần làm', 'Đang có ' + f.ctaKinds + ' lời kêu gọi khác nhau');
+    add(!/bit\.ly|tinyurl|cutt\.ly|rb\.gy/.test(t), 'Không dùng link rút gọn lạ', 'Dùng link tên miền SHS để khách tin tưởng');
+  } else if (key === 'zalotn') {
+    add(!/\[[^\]]+\]\(https?:/.test(raw), 'Link dán trực tiếp, không dạng [chữ](link)', 'Zalo không hiện được link dạng này: dán thẳng địa chỉ');
+    add(!/^\s{2,}[-•*]/m.test(raw), 'Gạch đầu dòng một cấp', 'Bỏ gạch đầu dòng thụt cấp hai');
+    add(f.len <= 1200, 'Gọn trong một màn hình điện thoại', 'Tin ' + f.len + ' ký tự: rút gọn hoặc dẫn link');
   } else if (key === 'email') {
     var subj = /^(tiêu đề|subject)\s*:/i.test(first) ? first.replace(/^(tiêu đề|subject)\s*:\s*/i, '') : '';
     if (subj) add(subj.length <= 60, 'Tiêu đề email dưới 60 ký tự', 'Tiêu đề ' + subj.length + ' ký tự');
