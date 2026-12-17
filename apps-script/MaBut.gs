@@ -210,7 +210,7 @@ var MB_SCHEMA = {
 /** mabut.* — Ma Bút. */
 function maButRoute_(action, s, b) {
   switch (action) {
-    case 'mabut.meta': return { ok: true, kinds: MB.KINDS, purposes: MB.PURPOSES, channels: MB_CHANNELS, maxChars: MB.MAX_CHARS, quota: MB.QUOTA, used: mbUsed_(s), ai: mbHasKey_(), canTips: can_(s, 'mabut.admin') };
+    case 'mabut.meta': return { ok: true, kinds: MB.KINDS, purposes: MB.PURPOSES, channels: MB_CHANNELS, maxChars: MB.MAX_CHARS, quota: MB.QUOTA, used: mbUsed_(s), ai: mbHasKey_(), aiName: mbAIConf_().name, canTips: can_(s, 'mabut.admin') };
     case 'mabut.review': return maButReview_(s, b);
     case 'mabut.tips': return { ok: true, tips: mbhLatestTips_() };
     case 'mabut.tipsRun':
@@ -220,7 +220,7 @@ function maButRoute_(action, s, b) {
   }
 }
 
-function mbHasKey_() { return !!String(PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') || '').trim(); }
+function mbHasKey_() { return mbAIConf_().ok; }
 function mbQuotaKey_(s) { return 'mb_q_' + s.id; }
 function mbUsed_(s) { return +(CacheService.getScriptCache().get(mbQuotaKey_(s)) || 0); }
 
@@ -241,38 +241,37 @@ function maButReview_(s, b) {
   var hits = mbRuleHits_(text);
   var pChecks = mbPurposeChecks_(text, purpose, cmp);
   var cChecks = mbChannelChecks_(text, chKey, keyword);
-  var out = { ok: true, rules: hits, ai: null, aiNote: '',
+  var conf = mbAIConf_(), AIN = conf.name;
+  var out = { ok: true, rules: hits, ai: null, aiNote: '', aiName: AIN,
     purpose: { chon: chosen, dung: purpose, kiem_tra: pChecks }, style: mbhPublicCmp_(cmp),
     kenh: { key: chKey, ten: MB_KENH[chKey] ? MB_KENH[chKey].ten : '' } };
   var finish = function (aiRes) {
-    var base = mbRuleChecklist_(hits, pChecks, cChecks, !!aiRes);
-    out.checklist = aiRes ? mbMergeChecklist_(base, aiRes.checklist) : base;
+    var base = mbRuleChecklist_(hits, pChecks, cChecks, !!aiRes, AIN);
+    out.checklist = aiRes ? mbMergeChecklist_(base, aiRes.checklist, AIN) : base;
     var findings = aiRes ? (aiRes.phat_hien || []).map(function (f) {
       if (f.muc_do === MB_LV.NO && f.lop !== 'Cơ bản') f.muc_do = MB_LV.WARN; return f;
     }) : hits;
     out.ket_luan = mbVerdict_(out.checklist, findings);
     var todo = out.checklist.filter(function (c) { return c.trang_thai === MB_LV.TODO; }).length;
-    out.ket_luan_tam = !aiRes && todo ? 'Kết luận tạm theo bộ lọc nhanh: còn ' + todo + ' tiêu chí chưa rà (chính tả, số liệu, giọng văn…) cần Claude.' : '';
+    out.ket_luan_tam = !aiRes && todo ? 'Kết luận tạm theo bộ lọc nhanh: còn ' + todo + ' tiêu chí chưa rà (chính tả, số liệu, giọng văn…) cần ' + AIN + '.' : '';
     if (aiRes) { aiRes.ket_luan = out.ket_luan; delete aiRes.checklist; }
     out.nang_cao = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? aiRes.nang_cao : mbStaticAdvanced_(chKey);
-    out.nang_cao_nguon = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? 'Claude' : 'Chuẩn chung của kênh';
-    mbLog_(s, kind, text, hits, aiRes, out.ket_luan);
+    out.nang_cao_nguon = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? AIN : 'Chuẩn chung của kênh';
+    mbLog_(s, kind, text, hits, aiRes, out.ket_luan, AIN);
     return out;
   };
 
-  if (b.rulesOnly) { out.aiNote = 'Chỉ chạy bộ lọc nhanh theo yêu cầu: các tiêu chí "Chưa rà" cần rà đủ với Claude.'; return finish(null); }
+  if (b.rulesOnly) { out.aiNote = 'Chỉ chạy bộ lọc nhanh theo yêu cầu: các tiêu chí "Chưa rà" cần rà đủ với ' + AIN + '.'; return finish(null); }
   var props = PropertiesService.getScriptProperties();
-  var key = String(props.getProperty('ANTHROPIC_API_KEY') || '').trim();
-  if (!key) { out.aiNote = 'Chưa có ANTHROPIC_API_KEY trong Script properties: chỉ có kết quả bộ lọc.'; return finish(null); }
+  if (!conf.ok) { out.aiNote = 'Chưa có ' + conf.keyName + ' trong Script properties: chỉ có kết quả bộ lọc.'; return finish(null); }
 
   var c = CacheService.getScriptCache(), used = mbUsed_(s);
-  if (used >= MB.QUOTA) { out.aiNote = 'Key này đã dùng hết ' + MB.QUOTA + ' lượt rà bằng Claude trong 6 giờ. Kết quả dưới đây chỉ gồm bộ lọc.'; return finish(null); }
+  if (used >= MB.QUOTA) { out.aiNote = 'Key này đã dùng hết ' + MB.QUOTA + ' lượt rà bằng AI trong 6 giờ. Kết quả dưới đây chỉ gồm bộ lọc.'; return finish(null); }
   c.put(mbQuotaKey_(s), String(used + 1), MB.QUOTA_TTL);
 
-  var model = String(props.getProperty('CLAUDE_MODEL') || CLAUDE.MODEL).trim();
   var effort = String(props.getProperty('MABUT_EFFORT') || MB.EFFORT).trim();
   if (['low', 'medium', 'high'].indexOf(effort) < 0) effort = MB.EFFORT;
-  var base0 = mbRuleChecklist_(hits, pChecks, cChecks, false);
+  var base0 = mbRuleChecklist_(hits, pChecks, cChecks, false, AIN);
   var user = [
     'Loại nội dung: ' + kind,
     'Kênh phát hành: ' + (channel || '(không ghi)') + (MB_KENH[chKey] ? ' → chuẩn kênh: ' + MB_KENH[chKey].ten : ''),
@@ -293,15 +292,15 @@ function maButReview_(s, b) {
     text,
     '</ban_nhap>'
   ].join('\n');
-  out.ai = mbClaude_(key, model, effort, user, MB_SYSTEM, MB_SCHEMA);
+  out.ai = mbAI_(conf, effort, user, MB_SYSTEM, MB_SCHEMA);
   if (!wantFix) out.ai.ban_sua = '';
   return finish(out.ai);
 }
 
-function mbLog_(s, kind, text, hits, ai, verdict) {
+function mbLog_(s, kind, text, hits, ai, verdict, aiName) {
   var no = hits.filter(function (h) { return h.muc_do === 'Không đạt'; }).length;
   log_(s.name, 'Ma Bút rà nội dung', kind + ', ' + text.length + ' ký tự, bộ lọc bắt ' + hits.length + ' (' + no + ' Không đạt), kết luận: ' + (verdict || '') +
-    (ai ? ', Claude ' + (ai.phat_hien || []).length + ' phát hiện' : ', không gọi Claude'));
+    (ai ? ', ' + (aiName || 'AI') + ' ' + (ai.phat_hien || []).length + ' phát hiện' : ', không gọi AI'));
 }
 /** Bỏ các trường nội bộ trước khi trả về trang. */
 function mbhPublicCmp_(cmp) {

@@ -243,7 +243,7 @@ function mbWorse_(a, b) {
 }
 
 /** Checklist từ bộ lọc: [{id, nhom, tieu_chi, trang_thai, ghi_chu, nguon}] */
-function mbRuleChecklist_(hits, purposeChecks, chChecks, hasAi) {
+function mbRuleChecklist_(hits, purposeChecks, chChecks, hasAi, aiName) {
   var list = MB_CK.map(function (c) {
     var hs = hits.filter(function (h) { return h.ck === c[0]; });
     var st = c[3] === 'auto' ? MB_LV.OK : (hasAi ? MB_LV.OK : MB_LV.TODO), note = '';
@@ -251,7 +251,7 @@ function mbRuleChecklist_(hits, purposeChecks, chChecks, hasAi) {
       st = MB_LV.OK;
       hs.forEach(function (h) { st = mbWorse_(h.muc_do, st); });
       note = hs.map(function (h) { return '"' + h.tu + '": ' + h.van_de; }).slice(0, 3).join('; ');
-    } else if (st === MB_LV.TODO) note = 'Bộ lọc chỉ bắt được một phần; chạy rà đủ với Claude để kết luận.';
+    } else if (st === MB_LV.TODO) note = 'Bộ lọc chỉ bắt được một phần; chạy rà đủ với ' + (aiName || 'AI') + ' để kết luận.';
     return { id: c[0], nhom: c[1], tieu_chi: c[2], trang_thai: st, ghi_chu: note, nguon: hs.length ? 'Bộ lọc' : '' };
   });
   (purposeChecks || []).forEach(function (p, i) {
@@ -265,14 +265,14 @@ function mbRuleChecklist_(hits, purposeChecks, chChecks, hasAi) {
 }
 
 /** Ghép kết quả Claude vào checklist; giữ đúng trần mức của từng nhóm. */
-function mbMergeChecklist_(list, aiList) {
+function mbMergeChecklist_(list, aiList, aiName) {
   var by = {};
   (aiList || []).forEach(function (x) { if (x && x.id) by[x.id] = x; });
   return list.map(function (c) {
     var a = by[c.id];
     var o = { id: c.id, nhom: c.nhom, tieu_chi: c.tieu_chi, trang_thai: c.trang_thai, ghi_chu: c.ghi_chu, nguon: c.nguon };
     if (a && a.trang_thai) {
-      o.trang_thai = a.trang_thai; o.ghi_chu = a.ghi_chu || ''; o.nguon = 'Claude';
+      o.trang_thai = a.trang_thai; o.ghi_chu = a.ghi_chu || ''; o.nguon = aiName || 'AI';
       // Lỗi cơ bản bộ lọc đã bắt chắc chắn (lặp từ, số, ngày) thì Claude không được hạ
       if (c.nguon === 'Bộ lọc' && c.trang_thai === MB_LV.NO && c.nhom === 'Cơ bản' && a.trang_thai === MB_LV.OK) { o.trang_thai = MB_LV.NO; o.ghi_chu = c.ghi_chu; o.nguon = 'Bộ lọc'; }
     }

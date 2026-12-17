@@ -326,16 +326,15 @@ function mbhTipsData_(posts, from, to, prevFrom) {
 /** Tạo đề xuất mới cho 30 ngày gần nhất và ghi vào tab Ma Bút – Đề xuất. */
 function mbhRunTips_(who) {
   var props = PropertiesService.getScriptProperties();
-  var key = String(props.getProperty('ANTHROPIC_API_KEY') || '').trim();
-  if (!key) throw apiError_('Chưa có ANTHROPIC_API_KEY trong Script properties.', 'config');
+  var conf = mbAIConf_();
+  if (!conf.ok) throw apiError_('Chưa có ' + conf.keyName + ' trong Script properties.', 'config');
   var day = 86400000, now = Date.now();
   var to = Utilities.formatDate(new Date(now - day), TZ, 'yyyy-MM-dd');
   var from = Utilities.formatDate(new Date(now - MBH.TIPS_DAYS * day), TZ, 'yyyy-MM-dd');
   var prevFrom = Utilities.formatDate(new Date(now - 2 * MBH.TIPS_DAYS * day), TZ, 'yyyy-MM-dd');
   var data = mbhTipsData_(mbhPosts_(prevFrom), from, to, prevFrom);
   if (!data.n) throw apiError_('Không có bài Fanpage / YouTube nào trong ' + MBH.TIPS_DAYS + ' ngày gần nhất để phân tích.', 'empty');
-  var model = String(props.getProperty('CLAUDE_MODEL') || CLAUDE.MODEL).trim();
-  var res = mbClaude_(key, model, 'medium', data.text, MBH_TIPS_SYSTEM, MBH_TIPS_SCHEMA);
+  var res = mbAI_(conf, 'medium', data.text, MBH_TIPS_SYSTEM, MBH_TIPS_SCHEMA);
   var row = { at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), from: from, to: to, by: who, n: data.n, json: JSON.stringify(res).slice(0, 49000) };
   var sh = sheet_(MBH.TIPS_TAB, MBH_TIPS_COLS);
   sh.appendRow(MBH_TIPS_COLS.map(function (c) { return row[c[0]]; }));
