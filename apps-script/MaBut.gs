@@ -292,7 +292,16 @@ function maButReview_(s, b) {
     text,
     '</ban_nhap>'
   ].join('\n');
-  out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
+  try {
+    out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
+  } catch (e) {
+    // AI lỗi (quá tải, hết hạn mức…): hoàn lượt và vẫn trả kết quả bộ lọc nhanh thay vì báo lỗi trắng.
+    c.put(mbQuotaKey_(s), String(used), MB.QUOTA_TTL);
+    out.ai = null;
+    out.aiNote = String(e && e.message || e) + ' Dưới đây là kết quả bộ lọc nhanh, không tính lượt.';
+    return finish(null);
+  }
+  if (conf.modelUsed) out.aiNote = 'Model chính đang quá tải nên Ma Bút dùng model dự phòng ' + conf.modelUsed + '.';
   if (!wantFix) out.ai.ban_sua = '';
   return finish(out.ai);
 }
@@ -336,7 +345,7 @@ function mbClaude_(key, model, effort, userText, system, schema) {
     throw apiError_('Claude báo lỗi: ' + String(m).slice(0, 300), 'claude_error');
   }
   if (json.stop_reason === 'refusal') throw apiError_('Claude từ chối rà nội dung này. Thử lại hoặc rà tay.', 'claude_error');
-  if (json.stop_reason === 'max_tokens') throw apiError_('Kết quả quá dài và bị cắt. Bỏ chọn "Kèm bản sửa đầy đủ" hoặc chia nhỏ bài rồi thử lại.', 'claude_error');
+  if (json.stop_reason === 'max_tokens') throw apiError_('Kết quả quá dài và bị cắt. Chọn chỉ bộ lọc nhanh hoặc chia nhỏ bài rồi thử lại.', 'claude_error');
   var txt = (json.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('');
   try { return JSON.parse(txt); }
   catch (e) { throw apiError_('Không đọc được kết quả của Claude, vui lòng thử lại.', 'claude_error'); }
