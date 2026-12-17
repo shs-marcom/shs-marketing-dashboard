@@ -45,6 +45,25 @@ select:focus,input:focus,textarea:focus{border-color:var(--pinkdk);outline:none}
 .opts{display:flex;flex-direction:column;gap:6px;margin:12px 0 4px;font-size:13px}
 .opts label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
 .opts input{margin-top:3px}
+.mode{flex-direction:row;gap:8px}
+.mode label{flex:1;border:1.5px solid var(--line);border-radius:9px;padding:8px 10px}
+.mode label:has(input:checked){border-color:var(--pinkdk);background:var(--pinkbg)}
+.mode label:has(input:disabled){opacity:.55;cursor:not-allowed}
+.mode small{display:block;color:var(--muted);font-size:12px}
+/* Kết quả gọn: một dòng mỗi mục, bấm để xem chi tiết */
+.ls{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ls li{display:flex;gap:8px;align-items:center;padding:7px 10px;border-top:1px solid var(--line);cursor:pointer;font-size:13px}
+.ls li:first-child{border-top:0}
+.ls li:hover,.ls li:focus-visible{background:var(--pinkbg)}
+.ls li .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ls li .t q{font-style:normal;background:#fff3c4;border-radius:3px;padding:0 2px}
+.ls li .g{flex:none;font-size:11.5px;color:var(--muted)}
+.ls li:after{content:'›';flex:none;color:var(--muted);font-weight:800}
+.okline{font-size:12.5px;color:var(--grntx);margin:6px 0 0}
+.more{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.dt{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:13.5px}
+.dt b{color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;padding-top:2px}
+.dt q{font-style:normal;background:#fff3c4;border-radius:3px;padding:0 2px}
 .acts{display:flex;gap:10px;margin-top:12px;align-items:center;flex-wrap:wrap}
 .acts .q{margin-left:auto;font-size:12px;color:var(--muted)}
 .btn-ma{border:0;border-radius:9px;background:var(--pinkdk);color:#fff;font:inherit;font-weight:700;padding:10px 18px;cursor:pointer}
@@ -185,9 +204,9 @@ mark{background:#ffd9c2;color:inherit;border-radius:2px}
       <label class="f" for="text">Nội dung</label>
       <textarea id="text" placeholder="Dán nội dung bài, caption, kịch bản hoặc chữ trên ấn phẩm vào đây. Không dán thông tin cá nhân của khách hàng."></textarea>
       <div class="cnt" id="cnt">0 ký tự</div>
-      <div class="opts">
-        <label><input type="checkbox" id="wantFix"> Kèm bản sửa đầy đủ (sửa tối thiểu, giữ giọng người viết)</label>
-        <label><input type="checkbox" id="rulesOnly"> Chỉ chạy bộ lọc nhanh (vài giây, không tốn lượt AI)</label>
+      <div class="opts mode" role="radiogroup" aria-label="Chế độ rà">
+        <label><input type="radio" name="mode" id="mQuick" value="quick" checked><span><b>Chỉ chạy bộ lọc nhanh</b><small>Vài giây, không tốn lượt AI</small></span></label>
+        <label><input type="radio" name="mode" id="mFull" value="full"><span><b>Rà đủ bằng AI, kèm bản sửa đầy đủ</b><small>20–60 giây, sửa tối thiểu, giữ giọng người viết</small></span></label>
       </div>
       <div class="acts">
         <button class="btn-ma" id="run" type="button">Rà soát</button>
@@ -240,28 +259,37 @@ const ICON = { 'Đạt':'✓', 'Không đạt':'✗', 'Lưu ý':'!', 'Gợi ý':
 const k1 = s => String(s).split(/[ ,]/)[0];
 function renderChecklist(list){
   if(!list || !list.length) return '';
-  const n = st => list.filter(c => c.trang_thai === st).length;
-  let h = '<div class="sec"><h3>Checklist tiêu chí</h3><div class="ckh">' +
-    [['Không đạt'],['Lưu ý'],['Gợi ý'],['Đạt'],['Chưa rà']].filter(x => n(x[0])).map(x => lvTag(x[0] + ': ' + n(x[0]))).join('') + '</div>';
-  const groups = [...new Set(list.map(c => c.nhom))];
-  groups.forEach(g => {
-    const items = list.filter(c => c.nhom === g && c.trang_thai !== 'Không áp dụng');
-    if(!items.length) return;
-    const ok = items.filter(c => c.trang_thai === 'Đạt').length;
-    h += '<div class="ckg"><b><span>' + esc(g) + '</span><span>' + ok + '/' + items.length + ' đạt</span></b><ul>' +
-      items.map(c => '<li><i class="i-' + esc(k1(c.trang_thai)) + '">' + (ICON[c.trang_thai] || '·') + '</i><div>' + esc(c.tieu_chi) +
-        (c.ghi_chu ? '<small>' + esc(c.ghi_chu) + '</small>' : '') + '</div>' + (c.trang_thai === 'Đạt' ? '' : lvTag(c.trang_thai)) + '</li>').join('') + '</ul></div>';
-  });
+  const use = list.filter(c => c.trang_thai !== 'Không áp dụng');
+  const n = st => use.filter(c => c.trang_thai === st).length;
+  const bad = use.filter(c => c.trang_thai !== 'Đạt').sort((x, y) => rank(x.trang_thai) - rank(y.trang_thai));
+  let h = '<div class="sec"><h3>Checklist tiêu chí ' + [['Không đạt'],['Lưu ý'],['Gợi ý'],['Chưa rà']].filter(x => n(x[0])).map(x => lvTag(x[0] + ': ' + n(x[0]))).join(' ') + '</h3>';
+  if(bad.length) h += '<ul class="ls">' + bad.map(c => item(lvTag(c.trang_thai), esc(c.tieu_chi), esc(c.nhom),
+    { title: c.tieu_chi, rows: [['Nhóm', esc(c.nhom)], ['Trạng thái', lvTag(c.trang_thai)], ['Ghi chú', esc(c.ghi_chu || 'Không có ghi chú.')]] })).join('') + '</ul>';
+  h += '<p class="okline">✓ ' + n('Đạt') + '/' + use.length + ' tiêu chí đạt' + (n('Đạt') ? ' (ẩn cho gọn).' : '.') + '</p>';
   return h + '</div>';
 }
 function renderAdvanced(r){
   const a = r.nang_cao || [];
   if(!a.length) return '';
   return '<div class="sec"><h3>Gợi ý nâng cao' + (r.kenh && r.kenh.ten ? ' <span class="tag">' + esc(r.kenh.ten) + '</span>' : '') +
-    ' <span class="tag" style="background:#EEF1F8;color:var(--muted)">' + esc(r.nang_cao_nguon || '') + '</span></h3><ul class="adv">' +
-    a.map(x => '<li><span class="tag">' + esc(x.nhom) + '</span>' + esc(x.goi_y) + (x.vi_du ? '<em>' + esc(x.vi_du) + '</em>' : '') + '</li>').join('') + '</ul>' +
+    ' <span class="tag" style="background:#EEF1F8;color:var(--muted)">' + esc(r.nang_cao_nguon || '') + '</span></h3><ul class="ls">' +
+    a.map(x => item('<span class="tag">' + esc(x.nhom) + '</span>', esc(x.goi_y), '',
+      { title: 'Gợi ý nâng cao · ' + x.nhom, rows: [['Gợi ý', esc(x.goi_y)]].concat(x.vi_du ? [['Ví dụ', '<span style="white-space:pre-wrap">' + esc(x.vi_du) + '</span>']] : []) })).join('') + '</ul>' +
     (r.kenh && !r.kenh.key ? '<p class="note" style="margin-top:4px">Ghi rõ kênh phát hành để có gợi ý đúng chuẩn kênh.</p>' : '') + '</div>';
 }
+/* Mỗi mục là một dòng; chi tiết để trong popup. */
+let POP = [];
+const RANK = { 'Không đạt':0, 'Lưu ý':1, 'Gợi ý':2, 'Chưa rà':3, 'Đạt':4 };
+const rank = l => (RANK[l] == null ? 5 : RANK[l]);
+function item(tagHtml, textHtml, groupHtml, pop){
+  POP.push(pop);
+  return '<li tabindex="0" role="button" data-p="' + (POP.length - 1) + '">' + tagHtml + '<span class="t">' + textHtml + '</span>' + (groupHtml ? '<span class="g">' + groupHtml + '</span>' : '') + '</li>';
+}
+function openPop(p){
+  const html = p.html || '<div class="dt">' + p.rows.map(r => '<b>' + esc(r[0]) + '</b><div>' + r[1] + '</div>').join('') + '</div>';
+  SHS.modal({ title: p.title, html, onOpen: bg => { if(p.wide) bg.querySelector('.ui-modal').style.maxWidth = '820px'; } });
+}
+function popBtn(label, pop){ POP.push(pop); return '<button class="ui-btn" type="button" data-p="' + (POP.length - 1) + '">' + esc(label) + '</button>'; }
 function lvTag(l){ return '<span class="lv lv-' + esc(String(l).split(/[ ,:]/)[0]) + '">' + esc(l) + '</span>'; }
 const td = (l, v) => '<td data-l="' + esc(l) + '">' + v + '</td>';
 
@@ -305,37 +333,42 @@ function startWait(quick){
 function stopWait(){ if(TIMER){ clearInterval(TIMER); TIMER = null; } }
 
 function render(r, text){
-  stopWait();
+  stopWait(); POP = [];
   const v = verdictOf(r), cls = v === 'Đạt' ? 'v-ok' : v === 'Đạt, có lưu ý' ? 'v-fix' : 'v-no';
   const mood = v === 'Đạt' ? 2 : v === 'Đạt, có lưu ý' ? 0 : 1;
   let h = '<div class="verdict ' + cls + '"><div class="ma">' + MA(mood) + '</div><div><div class="v">' + esc(v) + '</div><small>' +
     esc(r.ket_luan_tam || VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small></div></div>';
-  h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định.</p>';
+  h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định. Bấm từng dòng để xem chi tiết.</p>';
   if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
-  h += renderChecklist(r.checklist);
 
+  // Cần xử lý: kết quả chính, luôn ở đầu. Có AI thì dùng phát hiện của AI, không thì dùng bộ lọc nhanh.
   const rows = r.ai ? (r.ai.phat_hien || []) : [];
-  if(rows.length){
-    h += '<div class="sec"><h3>Chi tiết từng chỗ cần sửa</h3><table class="st"><thead><tr><th>#</th><th>Mức</th><th>Cụm gốc</th><th>Vấn đề</th><th>Đề xuất sửa</th></tr></thead><tbody>' +
-      rows.map((x,i) => '<tr>' + td('#', String(i+1)) + td('Mức · lớp', lvTag(x.muc_do) + ' <small>' + esc(x.lop) + '</small>') + td('Cụm gốc', '<q>' + esc(x.trich_goc) + '</q>') + td('Vấn đề', esc(x.van_de)) + td('Đề xuất sửa', esc(x.de_xuat_sua)) + '</tr>').join('') +
-      '</tbody></table></div>';
-  }
+  const fix = r.ai ? rows.map(x => ({ lv:x.muc_do, tu:x.trich_goc, vd:x.van_de, sua:x.de_xuat_sua, lop:x.lop, n:1 }))
+                   : r.rules.map(x => ({ lv:x.muc_do, tu:x.tu, vd:x.van_de, sua:x.de_xuat, lop:x.nhom || '', n:x.so_lan || 1 }));
+  fix.sort((x, y) => rank(x.lv) - rank(y.lv));
+  h += '<div class="sec" style="margin-top:4px"><h3>Cần xử lý (' + fix.length + ')' + (r.ai ? '' : ' <span class="tag" style="background:#EEF1F8;color:var(--muted)">Bộ lọc nhanh</span>') + '</h3>';
+  h += fix.length ? '<ul class="ls">' + fix.map(x => item(lvTag(x.lv), (x.tu ? '<q>' + esc(x.tu) + '</q> ' : '') + esc(x.vd), x.n > 1 ? '×' + x.n : '',
+      { title: 'Chi tiết', rows: [['Mức', lvTag(x.lv) + (x.lop ? ' <small>' + esc(x.lop) + '</small>' : '')], ['Cụm gốc', '<q>' + esc(x.tu) + '</q>' + (x.n > 1 ? ' ×' + x.n : '')], ['Vấn đề', esc(x.vd)], ['Đề xuất sửa', esc(x.sua || '')]] })).join('') + '</ul>'
+    : '<p class="okline">✓ Không có chỗ nào cần sửa.</p>';
+  h += '</div>';
   if(r.ai && r.ai.ban_sua){
     h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><div class="fix" id="fix">' + esc(r.ai.ban_sua) + '</div></div>';
   }
-  h += renderPurpose(r);
-  h += renderAdvanced(r);
   if(r.ai){
     const fl = r.ai.co_phap_ly || [];
     if(fl.length) h += '<div class="sec"><h3>Lưu ý pháp lý cho người duyệt</h3><ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
   }
-  if(r.rules.length){
-    h += '<div class="sec"><details class="raw"' + (r.ai ? '' : ' open') + '><summary>Bộ lọc nhanh bắt được ' + r.rules.length + ' chỗ' + (r.ai ? ' (đã đưa ' + esc(r.aiName || 'AI') + ' xác minh)' : '') + '</summary><table class="st" style="margin-top:8px"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
-      r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') +
-      '</tbody></table></details></div>';
-  }
+  h += renderChecklist(r.checklist);
+  h += renderPurpose(r);
+  h += renderAdvanced(r);
+
+  // Phần tham khảo: để trong popup cho trang ngắn.
   const terms = r.rules.map(x => x.tu).concat(rows.map(x => x.trich_goc));
-  h += '<div class="sec"><h3>Bản gốc (tô các cụm bị bắt)</h3><div class="fix">' + highlight(text, terms) + '</div></div>';
+  let more = popBtn('Xem bản gốc (tô cụm bị bắt)', { title:'Bản gốc', wide:true, html:'<div class="fix">' + highlight(text, terms) + '</div>' });
+  if(r.ai && r.rules.length) more += popBtn('Bộ lọc nhanh bắt ' + r.rules.length + ' chỗ', { title:'Bộ lọc nhanh (đã đưa ' + (r.aiName || 'AI') + ' xác minh)', wide:true,
+    html:'<table class="st"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
+      r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') + '</tbody></table>' });
+  h += '<div class="more">' + more + '</div>';
   $('res').innerHTML = h; $('empty').style.display = 'none';
   const cp = $('cp'); if(cp) cp.onclick = () => navigator.clipboard.writeText(r.ai.ban_sua).then(() => SHS.toast('Đã sao chép bản sửa.', 'ok'));
 }
@@ -349,7 +382,13 @@ function renderPurpose(r){
   if(m && m.nhan_xet) h += '<p style="margin:4px 0 6px">' + esc(m.nhan_xet) + '</p>';
   if(m && m.toi_uu && m.toi_uu.length) h += '<ul class="flags">' + m.toi_uu.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
   if(!m) h += '<p class="note" style="margin:2px 0 0">Kiểm tra theo mục đích nằm trong Checklist, nhóm Mục đích.</p>';
+  const sh = renderStyle(r, m);
+  if(sh) h += '<div class="more" style="margin-top:8px">' + popBtn('Đối chiếu bài đã đăng', { title:'Đối chiếu bài đã đăng', wide:true, html:sh }) + '</div>';
   h += '</div>';
+  return h;
+}
+function renderStyle(r, m){
+  let h = '';
   const st = r.style;
   if(st && st.err) h += '<p class="note">' + esc(st.err) + '</p>';
   else if(st && st.so_sanh && st.so_sanh.length){
@@ -405,11 +444,11 @@ async function run(){
   if(text.length < 20){ SHS.toast('Nội dung quá ngắn để rà.', 'err'); return; }
   if(META && text.length > META.maxChars){ SHS.toast('Nội dung dài quá ' + META.maxChars.toLocaleString('vi-VN') + ' ký tự. Chia nhỏ để rà.', 'err'); return; }
   $('run').disabled = true;
-  const quick = $('rulesOnly').checked;
+  const quick = $('mQuick').checked;
   startWait(quick);
-  if(window.innerWidth <= 980) $('out').scrollIntoView({ behavior:'smooth', block:'start' });
+  $('out').scrollIntoView({ behavior:'smooth', block:'start' });
   try{
-    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, purpose:$('purpose').value, channel:$('channel').value, keyword:$('keyword').value, audience:$('audience').value, wantFix:$('wantFix').checked, rulesOnly:quick });
+    const r = await SHS.api('mabut.review', { text, kind:$('kind').value, purpose:$('purpose').value, channel:$('channel').value, keyword:$('keyword').value, audience:$('audience').value, wantFix:!quick, rulesOnly:quick });
     LAST = text; render(r, text); loadMeta();
   }catch(e){
     stopWait(); $('res').innerHTML = ''; $('empty').style.display = '';
@@ -425,7 +464,7 @@ async function loadMeta(){
     if($('purpose').options.length < 2) $('purpose').innerHTML = '<option value="">Để Ma Bút đoán</option>' + (META.purposes || []).map(k => '<option>' + esc(k) + '</option>').join('');
     $('tipsActs').style.display = META.canTips && META.ai ? '' : 'none';
     $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt ' + (META.aiName || 'AI') + ' trong 6 giờ') : 'Chưa cấu hình ' + (META.aiName || 'AI') + ': chỉ có bộ lọc nhanh';
-    if(!META.ai){ $('rulesOnly').checked = true; $('rulesOnly').disabled = true; }
+    if(!META.ai){ $('mQuick').checked = true; $('mFull').disabled = true; }
   }catch(e){ $('quota').textContent = ''; }
 }
 
@@ -443,6 +482,9 @@ async function loadMeta(){
     $('cnt').classList.toggle('over', !!META && n > META.maxChars);
   });
   $('run').onclick = run;
+  const pick = e => { const el = e.target.closest('[data-p]'); if(el && POP[+el.dataset.p]) openPop(POP[+el.dataset.p]); };
+  $('res').addEventListener('click', pick);
+  $('res').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ if(e.target.matches('li[data-p]')){ e.preventDefault(); pick(e); } } });
   $('purpose').addEventListener('change', () => { $('phint').textContent = PHINT[$('purpose').value] || ''; });
   $('tipsRun').onclick = runTips;
   loadTips();
