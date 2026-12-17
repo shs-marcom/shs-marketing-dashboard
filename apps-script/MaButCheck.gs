@@ -255,7 +255,7 @@ function mbRuleChecklist_(hits, purposeChecks, chChecks, hasAi) {
     return { id: c[0], nhom: c[1], tieu_chi: c[2], trang_thai: st, ghi_chu: note, nguon: hs.length ? 'Bộ lọc' : '' };
   });
   (purposeChecks || []).forEach(function (p, i) {
-    var lenItem = /độ dài|dòng mở đầu/i.test(p.tieu_chi);
+    var lenItem = /độ dài|dòng mở đầu|nền tảng SHS/i.test(p.tieu_chi);   // tiêu chí mềm: chỉ là Gợi ý
     list.push({ id: 'md_' + (i + 1), nhom: 'Mục đích', tieu_chi: p.tieu_chi, trang_thai: p.ok ? MB_LV.OK : (lenItem ? MB_LV.TIP : MB_LV.WARN), ghi_chu: p.ghi_chu, nguon: 'Bộ lọc' });
   });
   (chChecks || []).forEach(function (p, i) {

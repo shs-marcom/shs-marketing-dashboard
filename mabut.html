@@ -309,7 +309,7 @@ function render(r, text){
   const v = verdictOf(r), cls = v === 'Đạt' ? 'v-ok' : v === 'Đạt, có lưu ý' ? 'v-fix' : 'v-no';
   const mood = v === 'Đạt' ? 2 : v === 'Đạt, có lưu ý' ? 0 : 1;
   let h = '<div class="verdict ' + cls + '"><div class="ma">' + MA(mood) + '</div><div><div class="v">' + esc(v) + '</div><small>' +
-    esc(VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small></div></div>';
+    esc(r.ket_luan_tam || VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small></div></div>';
   h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định.</p>';
   if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
   h += renderChecklist(r.checklist);
@@ -362,6 +362,12 @@ function renderPurpose(r){
         '<li>' + esc(v.d) + (v.views != null ? ' · ' + Number(v.views).toLocaleString('vi-VN') + ' xem' : '') + (v.eng != null ? ' · ' + Number(v.eng).toLocaleString('vi-VN') + ' tương tác' : '') +
         ': ' + (v.url ? '<a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.trich) + '</a>' : esc(v.trich)) + '</li>').join('') + '</ol>';
     }
+    h += '</div>';
+  } else if(st && st.titlesOnly && st.vi_du && st.vi_du.length){
+    h += '<div class="sec"><h3>Bài ' + esc(st.kenh) + ' cùng mục đích tương tác tốt</h3><p class="note">Sheet Số liệu kênh hiện chỉ lưu tiêu đề bài, chưa có nội dung đầy đủ, nên Ma Bút chưa so được độ dài, hashtag, cấu trúc. Dưới đây là tiêu đề để tham khảo cách mở bài.</p><ol class="ex">' +
+      st.vi_du.map(v => '<li>' + esc(v.d) + (v.views != null ? ' · ' + Number(v.views).toLocaleString('vi-VN') + ' xem' : '') + (v.eng != null ? ' · ' + Number(v.eng).toLocaleString('vi-VN') + ' tương tác' : '') +
+        ': ' + (v.url ? '<a href="' + esc(v.url) + '" target="_blank" rel="noopener">' + esc(v.trich) + '</a>' : esc(v.trich)) + '</li>').join('') + '</ol>';
+    if(m && m.doi_chieu_bai_da_dang) h += '<p style="margin:8px 0 0">' + esc(m.doi_chieu_bai_da_dang) + '</p>';
     h += '</div>';
   } else if(st && st.n === 0){
     h += '<p class="note">Chưa có bài ' + esc(st.kenh) + ' nào cùng mục đích "' + esc(st.muc_dich) + '" trong dữ liệu để đối chiếu.</p>';
