@@ -292,7 +292,7 @@ function maButReview_(s, b) {
     text,
     '</ban_nhap>'
   ].join('\n');
-  out.ai = mbAI_(conf, effort, user, MB_SYSTEM, MB_SCHEMA);
+  out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
   if (!wantFix) out.ai.ban_sua = '';
   return finish(out.ai);
 }

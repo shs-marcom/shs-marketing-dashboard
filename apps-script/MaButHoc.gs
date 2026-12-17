@@ -334,7 +334,7 @@ function mbhRunTips_(who) {
   var prevFrom = Utilities.formatDate(new Date(now - 2 * MBH.TIPS_DAYS * day), TZ, 'yyyy-MM-dd');
   var data = mbhTipsData_(mbhPosts_(prevFrom), from, to, prevFrom);
   if (!data.n) throw apiError_('Không có bài Fanpage / YouTube nào trong ' + MBH.TIPS_DAYS + ' ngày gần nhất để phân tích.', 'empty');
-  var res = mbAI_(conf, 'medium', data.text, MBH_TIPS_SYSTEM, MBH_TIPS_SCHEMA);
+  var res = mbAI_(conf, 'medium', data.text, MBH_TIPS_SYSTEM + '\n\n' + mbSoTay_(), MBH_TIPS_SCHEMA);
   var row = { at: Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'), from: from, to: to, by: who, n: data.n, json: JSON.stringify(res).slice(0, 49000) };
   var sh = sheet_(MBH.TIPS_TAB, MBH_TIPS_COLS);
   sh.appendRow(MBH_TIPS_COLS.map(function (c) { return row[c[0]]; }));
