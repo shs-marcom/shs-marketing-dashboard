@@ -8,7 +8,7 @@
  * lãnh đạo; ưu đãi đang chạy) để ở Script property MABUT_SO_TAY_THEM (tối đa ~9.000 ký tự), sửa không cần triển khai lại.
  */
 
-var MB_SO_TAY_PHIEN_BAN = 'v2 – 17/12/2026';
+var MB_SO_TAY_PHIEN_BAN = 'v2.1 – 17/12/2026';
 
 var MB_SO_TAY = [
   '<so_tay_shs phien_ban="' + MB_SO_TAY_PHIEN_BAN + '">',
@@ -16,7 +16,7 @@ var MB_SO_TAY = [
   '',
   '## 1. SHS là ai',
   '- Tên đầy đủ: Công ty Cổ phần Chứng khoán Sài Gòn – Hà Nội. Viết tắt: SHS. Trong bài dùng "SHS" hoặc "Chứng khoán SHS"; văn bản trang trọng dùng tên đầy đủ ở lần nhắc đầu.',
-  '- Sứ mệnh, cũng là tagline: "Kiến tạo Tài chính Thịnh vượng". Viết đúng chữ hoa K, T, T (hoặc viết hoa toàn bộ trên ấn phẩm). Viết thường "tài chính thịnh vượng" khi đứng như tagline là lỗi Cơ bản. Dùng như cụm từ thường trong câu ("hướng tới sự thịnh vượng tài chính") thì không phải tagline, không bắt.',
+  '- Sứ mệnh, cũng là tagline: "Kiến tạo Tài chính Thịnh vượng". Chữ hoa linh hoạt: "Kiến tạo Tài chính Thịnh vượng", "Kiến tạo tài chính thịnh vượng" hay viết hoa toàn bộ đều được, KHÔNG bắt lỗi viết hoa/viết thường (Hiệp chốt 17/12/2026). Chỉ bắt khi sai chữ hoặc đổi từ (vd "Kiến tạo tương lai thịnh vượng") → Lưu ý | Thương hiệu.',
   '- Tầm nhìn: Trở thành định chế quản lý tài sản toàn diện dẫn đầu Việt Nam, cung cấp giải pháp tài chính tích hợp, trọn vòng đời tài sản cho khách hàng cá nhân, doanh nghiệp và tổ chức. Chữ "dẫn đầu" khi trích đúng tầm nhìn là được, không bắt lỗi tính từ tuyệt đối. Diễn đạt lại tầm nhìn thành khẳng định hiện tại ("SHS là định chế dẫn đầu…") thì là Lưu ý (Tuân thủ).',
   '- Định vị: người đồng hành tận tâm, cá nhân hóa và quản lý gia sản trọn vòng đời tài sản. Chiến lược Full-Service Wealth Management (FSWM), cạnh tranh bằng khác biệt hóa.',
   '- Hình mẫu thương hiệu: "Người Kiến Tạo" – tận tâm, chuyên sâu, điềm đạm, chăm lo cho thành công của khách hàng. Sổ tay văn hóa nội bộ cũng tên "Người Kiến Tạo". KHÔNG dùng "Người đồng hành" làm tên hình mẫu, khẩu hiệu hay tên chương trình (gắn với đối thủ); chữ "đồng hành" trong câu văn bình thường thì được. Không mô tả SHS bằng hình ảnh kẻ thống trị, "ông vua", "bá chủ".',
@@ -108,7 +108,7 @@ var MB_VI_DU = [
   '- "Ưu đãi S-Margin chỉ 9.9%/năm" → Không đạt | Cơ bản (tên "sMargin") ; Không đạt | Cơ bản (số "9,9%/năm") ; Lưu ý | Tuân thủ (margin thiếu cảnh báo rủi ro, chèn câu chuẩn).',
   '- "Tải ngay app SHSmart" → Không đạt | Cơ bản | "Tải ứng dụng SH Smart".',
   '- "Sản phẩm S-Bond của SHS" → Không đạt | Cơ bản | "sBond" (S-Bond là tên sản phẩm công ty khác).',
-  '- "Kiến tạo tài chính thịnh vượng" (đứng như tagline) → Không đạt | Cơ bản | "Kiến tạo Tài chính Thịnh vượng".',
+  '- "Kiến tạo tài chính thịnh vượng" (viết thường) → KHÔNG bắt, chữ hoa tagline linh hoạt. "Kiến tạo tương lai thịnh vượng" (đổi chữ) → Lưu ý | Thương hiệu | "Kiến tạo Tài chính Thịnh vượng".',
   '- "5 giá trị cốt lõi SHSER: Serve – Honor – Solve – Excel – Rise as one" → Lưu ý | Thương hiệu | thay bằng SHSERS 6 giá trị.',
   '- "Ngày 31/11/2026" hoặc "Thứ Hai, 17/12/2026" (17/12/2026 là thứ Năm) → Không đạt | Cơ bản | ghi [ngày: xác nhận].',
   '- "doanh thu tăng 15% so với cùng kỳ" mà bảng trong bài ghi 12% → Không đạt | Cơ bản | số mâu thuẫn, ghi [số liệu: xác nhận].',

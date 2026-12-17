@@ -86,10 +86,7 @@ function mbRuleHits_(text) {
       if (n) hits.push({ tu: term, nhom: r[1], muc_do: r[2], van_de: r[3], de_xuat: r[4], so_lan: n, trich: mbSnippet_(text, first, term.length), ck: r[5] });
     });
   });
-  // Tagline sai chữ hoa: lỗi cơ bản về tên riêng
-  var tg = /kiến tạo tài chính thịnh vượng/i.exec(String(text).normalize('NFC'));
-  if (tg && tg[0] !== 'Kiến tạo Tài chính Thịnh vượng' && tg[0] !== 'KIẾN TẠO TÀI CHÍNH THỊNH VƯỢNG')
-    hits.push({ tu: tg[0], nhom: 'Cơ bản', muc_do: 'Không đạt', van_de: 'Tagline sai chữ hoa', de_xuat: 'Viết đúng nguyên văn: "Kiến tạo Tài chính Thịnh vượng"', so_lan: 1, trich: tg[0], ck: 'cb_ten_rieng' });
+  // Tagline: không bắt chữ hoa (Hiệp chốt 17/12: viết hoa K-T-T hay viết thường đều được, linh hoạt theo ngữ cảnh).
   // Sản phẩm cần cảnh báo đi kèm
   if (/(margin|ký quỹ|giao dịch ký quỹ|đòn bẩy)/.test(t) && !/rủi ro/.test(t))
     hits.push({ tu: 'margin / ký quỹ', nhom: 'Tuân thủ', muc_do: 'Lưu ý', van_de: 'Nhắc sản phẩm ký quỹ nhưng chưa có cảnh báo rủi ro', de_xuat: 'Thêm cảnh báo rủi ro đòn bẩy, rủi ro bị xử lý tài sản đảm bảo', so_lan: 1, trich: '', ck: 'tt_canh_bao' });
@@ -117,7 +114,7 @@ var MB_SYSTEM = [
   '',
   'Rà theo 5 lớp, theo thứ tự:',
   'Lớp 1 Tuân thủ (luôn rà): tính từ tuyệt đối theo Thông tư 12/2026 ("số 1", "tốt nhất", "đột phá", "dẫn đầu", "chưa từng có", "duy nhất", "hàng đầu", "nhanh nhất"... khi không kèm nguồn xếp hạng); ngôn ngữ khuyến nghị đầu tư (gọi tên mã kèm hành động mua/bán, "điểm vào đẹp", "cơ hội vàng"); cam kết hoặc dự báo lợi nhuận ("đảm bảo", "không rủi ro", lãi X% không kèm điều kiện); sản phẩm margin thiếu cảnh báo rủi ro đòn bẩy; trái phiếu doanh nghiệp riêng lẻ thiếu disclaimer nhà đầu tư chứng khoán chuyên nghiệp; số liệu quá khứ đặt như cam kết tương lai hoặc thiếu mốc, thiếu nguồn; so sánh đích danh công ty chứng khoán khác; thông tin chưa công bố (kết quả kinh doanh, kế hoạch phát hành); trích lời lãnh đạo/khách hàng chưa rõ đã xác nhận; khuyến mãi gắn khối lượng giao dịch; bản quyền ảnh, nhạc, nội dung.',
-  'Lớp 2 Nền tảng & thông điệp: tagline đúng nguyên văn "Kiến tạo Tài chính Thịnh vượng"; giá trị cốt lõi SHSERS gồm 6 giá trị Synergy–Hợp lực, Honor–Chính trực, Speed–Tốc độ, Excellence–Vượt trội, Resilience–Kiên cường, Sophistication–Chuyên sâu (bắt bản cũ 5 giá trị); kiến trúc thương hiệu Branded House: SHS, SHS + phân khúc (SHS Prestige), SH + nền tảng (SH Smart, SH Bond), s + sản phẩm (sMargin, sBond); không dùng "SHSer" (dùng "CBNV"); không dùng "Người đồng hành" làm tên hình mẫu/định vị; tuyên ngôn định vị không nêu đích danh cổ đông, đối tác.',
+  'Lớp 2 Nền tảng & thông điệp: tagline đúng chữ "Kiến tạo Tài chính Thịnh vượng" (chữ hoa linh hoạt, không bắt lỗi viết hoa/viết thường); giá trị cốt lõi SHSERS gồm 6 giá trị Synergy–Hợp lực, Honor–Chính trực, Speed–Tốc độ, Excellence–Vượt trội, Resilience–Kiên cường, Sophistication–Chuyên sâu (bắt bản cũ 5 giá trị); kiến trúc thương hiệu Branded House: SHS, SHS + phân khúc (SHS Prestige), SH + nền tảng (SH Smart, SH Bond), s + sản phẩm (sMargin, sBond); không dùng "SHSer" (dùng "CBNV"); không dùng "Người đồng hành" làm tên hình mẫu/định vị; tuyên ngôn định vị không nêu đích danh cổ đông, đối tác.',
   'Lớp 3 Giọng văn theo kênh: không FOMO, giật gân, viết hoa cả câu; không văn mẫu sáo rỗng. PR/báo chí: dữ kiện + trích lời, không giống quảng cáo. Nội dung lãnh đạo: điềm đạm, có tầm nhìn. Truyền thông nội bộ: ấm, gắn kết, không hô hào rỗng. Mạng xã hội: ngắn, rõ, có lý do để đọc tiếp.',
   'Lớp 4 Nhận diện hình ảnh: chỉ nhận xét nếu người gửi mô tả thiết kế (màu SHS Blue #0A2762, SHS Orange #F35700, font Inter, logo đúng nền).',
   'Lớp 5 Hình thức: số thập phân kiểu Việt Nam (28,04%), chính tả, dấu câu, viết hoa tên riêng, ngày giờ địa điểm khớp nhau; tên đơn vị là TT.Marcom.',
@@ -292,7 +289,16 @@ function maButReview_(s, b) {
     text,
     '</ban_nhap>'
   ].join('\n');
-  out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
+  try {
+    out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
+  } catch (e) {
+    // AI lỗi (quá tải, hết hạn mức…): hoàn lượt và vẫn trả kết quả bộ lọc nhanh thay vì báo lỗi trắng.
+    c.put(mbQuotaKey_(s), String(used), MB.QUOTA_TTL);
+    out.ai = null;
+    out.aiNote = String(e && e.message || e) + ' Dưới đây là kết quả bộ lọc nhanh, không tính lượt.';
+    return finish(null);
+  }
+  if (conf.modelUsed) out.aiNote = 'Model chính đang quá tải nên Ma Bút dùng model dự phòng ' + conf.modelUsed + '.';
   if (!wantFix) out.ai.ban_sua = '';
   return finish(out.ai);
 }
@@ -336,7 +342,7 @@ function mbClaude_(key, model, effort, userText, system, schema) {
     throw apiError_('Claude báo lỗi: ' + String(m).slice(0, 300), 'claude_error');
   }
   if (json.stop_reason === 'refusal') throw apiError_('Claude từ chối rà nội dung này. Thử lại hoặc rà tay.', 'claude_error');
-  if (json.stop_reason === 'max_tokens') throw apiError_('Kết quả quá dài và bị cắt. Bỏ chọn "Kèm bản sửa đầy đủ" hoặc chia nhỏ bài rồi thử lại.', 'claude_error');
+  if (json.stop_reason === 'max_tokens') throw apiError_('Kết quả quá dài và bị cắt. Chọn chỉ bộ lọc nhanh hoặc chia nhỏ bài rồi thử lại.', 'claude_error');
   var txt = (json.content || []).filter(function (c) { return c.type === 'text'; }).map(function (c) { return c.text; }).join('');
   try { return JSON.parse(txt); }
   catch (e) { throw apiError_('Không đọc được kết quả của Claude, vui lòng thử lại.', 'claude_error'); }

@@ -8,6 +8,7 @@
  *  - GEMINI_API_KEY : key lấy ở Google AI Studio (aistudio.google.com → Get API key).
  *  - MABUT_AI       : 'gemini' hoặc 'claude'. Bỏ trống: có GEMINI_API_KEY thì dùng Gemini, không thì Claude.
  *  - GEMINI_MODEL   : mặc định MB_GEMINI.MODEL. Đổi được, không cần sửa code.
+ *  - GEMINI_FALLBACK: model dự phòng khi model chính quá tải (cách nhau dấu phẩy). Bỏ trống: tự chọn model Flash khác của key.
  *
  * Lưu ý dữ liệu: ở gói Gemini miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm và người của Google
  * có thể đọc (điều khoản Gemini API). Bật thanh toán cho project AI Studio thì không còn điều này.
@@ -19,7 +20,8 @@
 var MB_GEMINI = {
   MODEL: 'gemini-3.8-flash',
   URL: 'https://generativelanguage.googleapis.com/v1beta/models/',
-  MAX_TOKENS: 16000
+  MAX_TOKENS: 16000,
+  RETRY: [3000, 8000] // chờ trước mỗi lần thử lại khi máy chủ quá tải (ms)
 };
 
 /** Cấu hình AI của Ma Bút cho lượt này: {ok, provider, name, key, model}. */
@@ -39,16 +41,34 @@ function mbAIConf_() {
 
 /** Gọi AI đã chọn, trả về object JSON theo schema. effort chỉ dùng cho Claude. */
 function mbAI_(conf, effort, userText, system, schema) {
-  if (conf.provider === 'gemini') return mbGemini_(conf.key, conf.model, userText, system, schema);
+  if (conf.provider === 'gemini') return mbGemini_(conf.key, conf.model, userText, system, schema, conf);
   return mbClaude_(conf.key, conf.model, effort, userText, system, schema);
 }
 
-/** Gemini generateContent, đầu ra JSON theo schema. Thử dạng responseFormat trước, máy chủ không nhận thì dùng responseJsonSchema. */
-function mbGemini_(key, model, userText, system, schema) {
+/** Gemini generateContent, đầu ra JSON theo schema.
+ *  Máy chủ quá tải (500/503) thì chờ rồi thử lại; vẫn lỗi, hoặc hết hạn mức (429), thì chuyển sang model Flash dự phòng.
+ *  Model dự phòng: Script property GEMINI_FALLBACK (vd "model-a,model-b"); bỏ trống thì tự lấy từ danh sách model của key. */
+function mbGemini_(key, model, userText, system, schema, conf) {
   var base = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: 'user', parts: [{ text: userText }] }]
   };
+  var models = [model], r = null, fb = null;
+  for (var m = 0; m < models.length; m++) {
+    for (var t = 0; t < MB_GEMINI.RETRY.length + 1; t++) {
+      if (t > 0) Utilities.sleep(MB_GEMINI.RETRY[t - 1]);
+      r = mbGeminiCall_(key, models[m], base, schema);
+      if (r.code !== 500 && r.code !== 503) break;
+    }
+    if (r.code === 200 && r.json) { if (conf && m > 0) conf.modelUsed = models[m]; return mbGeminiParse_(r.json); }
+    if (r.code !== 500 && r.code !== 503 && r.code !== 429) break;
+    if (fb === null) { fb = mbGeminiFallbacks_(key, model); models = models.concat(fb); }
+  }
+  mbGeminiFail_(r, models[Math.min(m, models.length - 1)]);
+}
+
+/** Một lần gọi. Thử dạng responseFormat trước, máy chủ không nhận thì dùng responseJsonSchema. */
+function mbGeminiCall_(key, model, base, schema) {
   var forms = [
     { maxOutputTokens: MB_GEMINI.MAX_TOKENS, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: schema } } },
     { maxOutputTokens: MB_GEMINI.MAX_TOKENS, responseMimeType: 'application/json', responseJsonSchema: schema }
@@ -70,19 +90,50 @@ function mbGemini_(key, model, userText, system, schema) {
     if (code === 400 && i === 0 && /responseFormat|Unknown name|Invalid JSON payload/i.test(msg)) continue;
     break;
   }
-  if (code !== 200 || !json) {
-    var m = (json && json.error && json.error.message ? json.error.message : 'không rõ nguyên nhân') + ' (HTTP ' + code + ')';
-    if (code === 400 && /API key/i.test(m)) m = 'API key không hợp lệ. Kiểm tra lại GEMINI_API_KEY.';
-    if (code === 401 || code === 403) m = 'API key không hợp lệ hoặc chưa bật Gemini API (' + code + '). Kiểm tra lại GEMINI_API_KEY.';
-    if (code === 404) m = 'Không có model "' + model + '" (404). Sửa Script property GEMINI_MODEL.';
-    if (code === 429) m = 'hết hạn mức (429). Gói miễn phí có giới hạn lượt mỗi phút và mỗi ngày: thử lại sau, hoặc bật thanh toán trong AI Studio.';
-    if (code === 500 || code === 503) m = 'máy chủ Gemini đang quá tải (' + code + '). Thử lại sau ít phút.';
-    throw apiError_('Gemini báo lỗi: ' + String(m).slice(0, 300), 'claude_error');
+  return { code: code, json: json };
+}
+
+/** Model Flash dự phòng: từ GEMINI_FALLBACK, hoặc tự chọn từ danh sách model của key (lưu cache 6 giờ). */
+function mbGeminiFallbacks_(key, primary) {
+  var p = String(PropertiesService.getScriptProperties().getProperty('GEMINI_FALLBACK') || '').trim();
+  if (p) return p.split(/[,;\s]+/).filter(function (x) { return x && x !== primary; }).slice(0, 3);
+  var c = CacheService.getScriptCache(), hit = c.get('mb_gemini_fb');
+  var names = null;
+  if (hit) { try { names = JSON.parse(hit); } catch (e) { } }
+  if (!names) {
+    names = [];
+    try {
+      var res = UrlFetchApp.fetch(MB_GEMINI.URL + '?pageSize=200', { muteHttpExceptions: true, headers: { 'x-goog-api-key': key } });
+      if (res.getResponseCode() === 200) {
+        (JSON.parse(res.getContentText()).models || []).forEach(function (m) {
+          var id = String(m.name || '').replace(/^models\//, '');
+          if ((m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /^gemini-[\d.]+-flash(-lite)?$/.test(id)) names.push(id);
+        });
+      }
+    } catch (e) { }
+    var ver = function (id) { return parseFloat((id.match(/^gemini-([\d.]+)/) || [0, 0])[1]) || 0; };
+    names.sort(function (a, b) { return (ver(b) - ver(a)) || ((/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0)); });
+    c.put('mb_gemini_fb', JSON.stringify(names), 21600);
   }
+  return names.filter(function (x) { return x !== primary; }).slice(0, 2);
+}
+
+function mbGeminiFail_(r, model) {
+  var code = r ? r.code : 0, json = r ? r.json : null;
+  var m = (json && json.error && json.error.message ? json.error.message : 'không rõ nguyên nhân') + ' (HTTP ' + code + ')';
+  if (code === 400 && /API key/i.test(m)) m = 'API key không hợp lệ. Kiểm tra lại GEMINI_API_KEY.';
+  if (code === 401 || code === 403) m = 'API key không hợp lệ hoặc chưa bật Gemini API (' + code + '). Kiểm tra lại GEMINI_API_KEY.';
+  if (code === 404) m = 'Không có model "' + model + '" (404). Sửa Script property GEMINI_MODEL hoặc GEMINI_FALLBACK.';
+  if (code === 429) m = 'hết hạn mức (429), kể cả model dự phòng. Gói miễn phí có giới hạn lượt mỗi phút và mỗi ngày: thử lại sau, hoặc bật thanh toán trong AI Studio.';
+  if (code === 500 || code === 503) m = 'máy chủ Gemini đang quá tải (' + code + '), đã tự thử lại và thử model dự phòng. Thử lại sau ít phút.';
+  throw apiError_('Gemini báo lỗi: ' + String(m).slice(0, 300), 'claude_error');
+}
+
+function mbGeminiParse_(json) {
   if (json.promptFeedback && json.promptFeedback.blockReason) throw apiError_('Gemini từ chối rà nội dung này (' + json.promptFeedback.blockReason + '). Thử lại hoặc rà tay.', 'claude_error');
   var cand = (json.candidates || [])[0];
   if (!cand) throw apiError_('Gemini không trả kết quả, vui lòng thử lại.', 'claude_error');
-  if (cand.finishReason === 'MAX_TOKENS') throw apiError_('Kết quả quá dài và bị cắt. Bỏ chọn "Kèm bản sửa đầy đủ" hoặc chia nhỏ bài rồi thử lại.', 'claude_error');
+  if (cand.finishReason === 'MAX_TOKENS') throw apiError_('Kết quả quá dài và bị cắt. Chia nhỏ bài rồi thử lại.', 'claude_error');
   if (cand.finishReason && cand.finishReason !== 'STOP') throw apiError_('Gemini dừng giữa chừng (' + cand.finishReason + '). Thử lại hoặc rà tay.', 'claude_error');
   var txt = ((cand.content || {}).parts || []).filter(function (p) { return !p.thought && typeof p.text === 'string'; })
     .map(function (p) { return p.text; }).join('').trim();

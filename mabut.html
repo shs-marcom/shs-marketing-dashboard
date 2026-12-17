@@ -121,6 +121,7 @@ details.raw summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--na
 .flags li{margin-bottom:4px}
 .fix{white-space:pre-wrap;background:#FAFBFD;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13.5px;overflow-wrap:anywhere}
 mark{background:#ffd9c2;color:inherit;border-radius:2px}
+mark.chg{background:#ffe866}
 .copy{font-size:12px}
 .pu{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
 .pu b{color:var(--navy)}
@@ -305,6 +306,40 @@ function highlight(text, terms){
 }
 
 
+/* Bôi vàng chỗ đã sửa: so từng dòng, rồi so từng từ trong dòng bị đổi. */
+function lcsPairs(a, b){
+  const n = a.length, m = b.length;
+  if(n * m > 4e6) return null;
+  const W = m + 1, L = new Uint16Array((n + 1) * W);
+  for(let i = n - 1; i >= 0; i--) for(let j = m - 1; j >= 0; j--)
+    L[i*W+j] = a[i] === b[j] ? L[(i+1)*W+j+1] + 1 : Math.max(L[(i+1)*W+j], L[i*W+j+1]);
+  const out = []; let i = 0, j = 0;
+  while(i < n && j < m){ if(a[i] === b[j]){ out.push([i, j]); i++; j++; } else if(L[(i+1)*W+j] >= L[i*W+j+1]) i++; else j++; }
+  return out;
+}
+const hl = s => s.trim() ? '<mark class="chg">' + esc(s) + '</mark>' : esc(s);
+function diffWords(o, f){
+  const ta = o.match(/\s+|[^\s]+/g) || [], tb = f.match(/\s+|[^\s]+/g) || [];
+  const pr = lcsPairs(ta, tb); if(!pr) return hl(f);
+  const same = new Set(pr.map(p => p[1]));
+  // Khoảng trắng nằm giữa hai chỗ sửa thì gộp vào vùng bôi cho liền mạch.
+  const chg = tb.map((t, j) => !same.has(j));
+  tb.forEach((t, j) => { if(!chg[j] && /^\s+$/.test(t) && chg[j-1] && chg[j+1]) chg[j] = true; });
+  let h = '', buf = '';
+  tb.forEach((t, j) => { if(chg[j]) buf += t; else { if(buf){ h += hl(buf); buf = ''; } h += esc(t); } });
+  if(buf) h += hl(buf);
+  return h;
+}
+function diffMark(orig, fixed){
+  const a = String(orig).split('\n'), b = String(fixed).split('\n');
+  const pr = lcsPairs(a, b); if(!pr) return esc(fixed);
+  const out = []; let i = 0, j = 0;
+  const gap = (ie, je) => { while(j < je) out.push(i < ie ? diffWords(a[i++], b[j++]) : hl(b[j++])); i = ie; };
+  pr.forEach(p => { gap(p[0], p[1]); out.push(esc(b[j])); i++; j++; });
+  gap(a.length, b.length);
+  return out.join('\n');
+}
+
 /* Trạng thái chờ: Ma Bút "đang đọc bài", đếm giây và các bước dự kiến. */
 const STEPS = [[0,'Lọc lỗi cơ bản và từ khóa tuân thủ'],[3,'Chấm checklist: cơ bản, tuân thủ, thương hiệu, giọng văn'],[15,'Đối chiếu mục đích, chuẩn kênh và bài đã đăng'],[30,'Viết gợi ý nâng cao: kênh, SEO, AI search']];
 function startWait(quick){
@@ -352,7 +387,7 @@ function render(r, text){
     : '<p class="okline">✓ Không có chỗ nào cần sửa.</p>';
   h += '</div>';
   if(r.ai && r.ai.ban_sua){
-    h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><div class="fix" id="fix">' + esc(r.ai.ban_sua) + '</div></div>';
+    h += '<div class="sec"><h3>Bản sửa đề xuất <button class="ui-btn copy" type="button" id="cp">Sao chép</button></h3><p class="note" style="margin:-2px 0 6px">Chỗ bôi vàng là chỗ Ma Bút đã sửa so với bản gốc.</p><div class="fix" id="fix">' + diffMark(text, r.ai.ban_sua) + '</div></div>';
   }
   if(r.ai){
     const fl = r.ai.co_phap_ly || [];
