@@ -187,7 +187,7 @@ mark{background:#ffd9c2;color:inherit;border-radius:2px}
       <div class="cnt" id="cnt">0 ký tự</div>
       <div class="opts">
         <label><input type="checkbox" id="wantFix"> Kèm bản sửa đầy đủ (sửa tối thiểu, giữ giọng người viết)</label>
-        <label><input type="checkbox" id="rulesOnly"> Chỉ chạy bộ lọc nhanh (vài giây, không tốn lượt Claude)</label>
+        <label><input type="checkbox" id="rulesOnly"> Chỉ chạy bộ lọc nhanh (vài giây, không tốn lượt AI)</label>
       </div>
       <div class="acts">
         <button class="btn-ma" id="run" type="button">Rà soát</button>
@@ -204,7 +204,7 @@ mark{background:#ffd9c2;color:inherit;border-radius:2px}
   <section>
     <div class="card" id="out">
       <div class="err" id="err"></div>
-      <div class="empty" id="empty"><div id="emptyMa"></div><b>Kết quả rà sẽ hiện ở đây</b><span>Bộ lọc nhanh chạy trong vài giây. Rà đủ với Claude mất khoảng 20–60 giây.</span></div>
+      <div class="empty" id="empty"><div id="emptyMa"></div><b>Kết quả rà sẽ hiện ở đây</b><span>Bộ lọc nhanh chạy trong vài giây. Rà đủ bằng AI mất khoảng 20–60 giây.</span></div>
       <div id="res"></div>
     </div>
   </section>
@@ -330,7 +330,7 @@ function render(r, text){
     if(fl.length) h += '<div class="sec"><h3>Lưu ý pháp lý cho người duyệt</h3><ul class="flags">' + fl.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
   }
   if(r.rules.length){
-    h += '<div class="sec"><details class="raw"' + (r.ai ? '' : ' open') + '><summary>Bộ lọc nhanh bắt được ' + r.rules.length + ' chỗ' + (r.ai ? ' (đã đưa Claude xác minh)' : '') + '</summary><table class="st" style="margin-top:8px"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
+    h += '<div class="sec"><details class="raw"' + (r.ai ? '' : ' open') + '><summary>Bộ lọc nhanh bắt được ' + r.rules.length + ' chỗ' + (r.ai ? ' (đã đưa ' + esc(r.aiName || 'AI') + ' xác minh)' : '') + '</summary><table class="st" style="margin-top:8px"><thead><tr><th>Mức</th><th>Từ/cụm</th><th>Vấn đề</th><th>Gợi ý</th></tr></thead><tbody>' +
       r.rules.map(x => '<tr>' + td('Mức', lvTag(x.muc_do)) + td('Từ/cụm', '<q>' + esc(x.tu) + '</q>' + (x.so_lan > 1 ? ' ×' + x.so_lan : '')) + td('Vấn đề', esc(x.van_de)) + td('Gợi ý', esc(x.de_xuat)) + '</tr>').join('') +
       '</tbody></table></details></div>';
   }
@@ -424,7 +424,7 @@ async function loadMeta(){
     if(!$('chList').options.length) $('chList').innerHTML = (META.channels || []).map(k => '<option value="' + esc(k) + '">').join('');
     if($('purpose').options.length < 2) $('purpose').innerHTML = '<option value="">Để Ma Bút đoán</option>' + (META.purposes || []).map(k => '<option>' + esc(k) + '</option>').join('');
     $('tipsActs').style.display = META.canTips && META.ai ? '' : 'none';
-    $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt Claude trong 6 giờ') : 'Chưa cấu hình Claude: chỉ có bộ lọc nhanh';
+    $('quota').textContent = META.ai ? ('Đã dùng ' + META.used + '/' + META.quota + ' lượt ' + (META.aiName || 'AI') + ' trong 6 giờ') : 'Chưa cấu hình ' + (META.aiName || 'AI') + ': chỉ có bộ lọc nhanh';
     if(!META.ai){ $('rulesOnly').checked = true; $('rulesOnly').disabled = true; }
   }catch(e){ $('quota').textContent = ''; }
 }
