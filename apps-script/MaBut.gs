@@ -23,8 +23,9 @@ var MB = {
   QUOTA_TTL: 21600,          // 6 giờ, mức tối đa của CacheService
   EFFORT: 'medium',
   MAX_TOKENS: 16000,
-  KINDS: ['Post mạng xã hội', 'Bài PR / báo chí', 'Email / tin nhắn gửi khách hàng', 'Banner / ấn phẩm (chữ trên thiết kế)',
-    'Kịch bản video / livestream / MC', 'Slide / tài liệu đối ngoại', 'Truyền thông nội bộ', 'Khác'],
+  // Ma Bút chỉ rà nội dung ngắn, cần nhanh (Hiệp chốt 17/12/2026). Bài PR/báo chí, kịch bản/livestream là nội dung chuyên sâu: không đưa vào.
+  KINDS: ['Post mạng xã hội', 'Email gửi khách hàng', 'Noti gửi khách hàng', 'Post truyền thông nội bộ', 'Tin Zalo TTNB',
+    'Banner / ấn phẩm', 'Khác'],
   // Mục đích chính của nội dung (anh Hiệp yêu cầu 16/12/2026): mỗi mục đích tối ưu khác nhau, cùng nền tảng SHS
   PURPOSES: ['Nhận diện thương hiệu', 'Thông báo', 'Chuyển đổi']
 };
