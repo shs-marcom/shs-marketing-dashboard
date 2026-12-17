@@ -21,6 +21,7 @@ var MB_GEMINI = {
   MODEL: 'gemini-3.8-flash',
   URL: 'https://generativelanguage.googleapis.com/v1beta/models/',
   MAX_TOKENS: 16000,
+  THINKING: 'low',   // mức suy nghĩ mặc định (Script property GEMINI_THINKING: low | medium | high | off)
   RETRY: [3000, 8000] // chờ trước mỗi lần thử lại khi máy chủ quá tải (ms)
 };
 
@@ -69,10 +70,14 @@ function mbGemini_(key, model, userText, system, schema, conf) {
 
 /** Một lần gọi. Thử dạng responseFormat trước, máy chủ không nhận thì dùng responseJsonSchema. */
 function mbGeminiCall_(key, model, base, schema) {
-  var forms = [
-    { maxOutputTokens: MB_GEMINI.MAX_TOKENS, responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: schema } } },
-    { maxOutputTokens: MB_GEMINI.MAX_TOKENS, responseMimeType: 'application/json', responseJsonSchema: schema }
-  ];
+  // Mức suy nghĩ: rà bài ngắn không cần suy nghĩ sâu; 'low' nhanh hơn nhiều. Đổi bằng Script property GEMINI_THINKING.
+  var lv = String(PropertiesService.getScriptProperties().getProperty('GEMINI_THINKING') || MB_GEMINI.THINKING).trim().toLowerCase();
+  var th = lv && lv !== 'off' ? { thinkingConfig: { thinkingLevel: lv } } : {};
+  var mk = function (o, withTh) { var g = { maxOutputTokens: MB_GEMINI.MAX_TOKENS }; Object.keys(o).forEach(function (k) { g[k] = o[k]; }); if (withTh) Object.keys(th).forEach(function (k) { g[k] = th[k]; }); return g; };
+  var A = { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: schema } } };
+  var B = { responseMimeType: 'application/json', responseJsonSchema: schema };
+  // Thử lần lượt; máy chủ không nhận trường nào (400) thì bỏ trường đó.
+  var forms = th.thinkingConfig ? [mk(A, true), mk(B, true), mk(A, false), mk(B, false)] : [mk(A, false), mk(B, false)];
   var res, code, json;
   for (var i = 0; i < forms.length; i++) {
     var body = JSON.parse(JSON.stringify(base)); body.generationConfig = forms[i];
@@ -87,7 +92,7 @@ function mbGeminiCall_(key, model, base, schema) {
     code = res.getResponseCode(); json = null;
     try { json = JSON.parse(res.getContentText()); } catch (e) { }
     var msg = json && json.error && json.error.message ? String(json.error.message) : '';
-    if (code === 400 && i === 0 && /responseFormat|Unknown name|Invalid JSON payload/i.test(msg)) continue;
+    if (code === 400 && i < forms.length - 1 && /responseFormat|Unknown name|Invalid JSON payload|thinking/i.test(msg)) continue;
     break;
   }
   return { code: code, json: json };

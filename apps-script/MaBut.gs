@@ -134,7 +134,8 @@ var MB_SYSTEM = [
   '',
   'Kết luận: "Không đạt" khi còn lỗi Không đạt; "Đạt, có lưu ý" khi còn Lưu ý; "Đạt" khi chỉ còn Gợi ý hoặc không có gì.',
   '',
-  'Checklist: đầu vào có <checklist> gồm id, nhóm, tiêu chí và trạng thái bộ lọc. Trả lại checklist với ĐÚNG các id đó, mỗi id một trạng thái: "Đạt", "Lưu ý", "Không đạt", "Gợi ý" hoặc "Không áp dụng", kèm ghi chú ngắn khi không Đạt (nêu cụm gốc). Nhóm Cơ bản được "Không đạt"; nhóm Tuân thủ, Thương hiệu & giọng văn, Mục đích tối đa "Lưu ý"; nhóm Kênh, SEO & AI search tối đa "Gợi ý". Lỗi cơ bản bộ lọc đã bắt (lặp từ, số, ngày) chỉ bỏ khi chắc chắn bắt nhầm, ghi lý do.',
+  'Checklist: đầu vào có <checklist> gồm id, nhóm, tiêu chí và trạng thái bộ lọc. Chỉ trả lại các id KHÔNG Đạt (id không trả về được hiểu là Đạt), mỗi id một trạng thái: "Lưu ý", "Không đạt", "Gợi ý" hoặc "Không áp dụng", kèm ghi chú ngắn (nêu cụm gốc). Nhóm Cơ bản được "Không đạt"; nhóm Tuân thủ, Thương hiệu & giọng văn, Mục đích tối đa "Lưu ý"; nhóm Kênh, SEO & AI search tối đa "Gợi ý". Lỗi cơ bản bộ lọc đã bắt (lặp từ, số, ngày) chỉ bỏ khi chắc chắn bắt nhầm: khi đó trả id đó với "Đạt" và ghi lý do.',
+  'Viết ngắn để trả kết quả nhanh: mỗi vấn đề, ghi chú, gợi ý tối đa 1–2 câu; gợi ý nâng cao tối đa 3 mục; không lặp cùng một vấn đề ở nhiều chỗ.',
   '',
   'Gợi ý nâng cao (nang_cao): 3 đến 6 gợi ý giúp bài TỐT HƠN chứ không chỉ đúng hơn, dựa trên chuẩn kênh trong <chuan_kenh>, mục đích và đối tượng: cách mở bài, cấu trúc, định dạng (carousel, video ngắn, bảng), SEO (từ khóa, tiêu đề, tiêu đề phụ), AI search (tóm tắt đầu bài, ý tự đứng, nguồn và mốc thời gian, hỏi đáp), phân phối (giờ đăng, bình luận ghim). Mỗi gợi ý cụ thể, làm được với bài này, kèm ví dụ viết lại ngắn khi có thể. Không lặp lại lỗi đã nêu ở phat_hien. Không đề xuất gì trái tuân thủ.',
   '',
@@ -255,7 +256,7 @@ function maButReview_(s, b) {
     if (aiRes) { aiRes.ket_luan = out.ket_luan; delete aiRes.checklist; }
     out.nang_cao = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? aiRes.nang_cao : mbStaticAdvanced_(chKey);
     out.nang_cao_nguon = aiRes && aiRes.nang_cao && aiRes.nang_cao.length ? AIN : 'Chuẩn chung của kênh';
-    mbLog_(s, kind, text, hits, aiRes, out.ket_luan, AIN);
+    mbLog_(s, kind, text, hits, aiRes, out.ket_luan, AIN + (out.aiMs ? ' ' + Math.round(out.aiMs / 1000) + 's' : ''));
     return out;
   };
 
@@ -290,8 +291,10 @@ function maButReview_(s, b) {
     text,
     '</ban_nhap>'
   ].join('\n');
+  var t0 = Date.now();
   try {
     out.ai = mbAI_(conf, effort, user, mbSystemFull_(conf.provider), MB_SCHEMA);
+    out.aiMs = Date.now() - t0;
   } catch (e) {
     // AI lỗi (quá tải, hết hạn mức…): hoàn lượt và vẫn trả kết quả bộ lọc nhanh thay vì báo lỗi trắng.
     c.put(mbQuotaKey_(s), String(used), MB.QUOTA_TTL);

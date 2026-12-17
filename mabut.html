@@ -372,7 +372,7 @@ function render(r, text){
   const v = verdictOf(r), cls = v === 'Đạt' ? 'v-ok' : v === 'Đạt, có lưu ý' ? 'v-fix' : 'v-no';
   const mood = v === 'Đạt' ? 2 : v === 'Đạt, có lưu ý' ? 0 : 1;
   let h = '<div class="verdict ' + cls + '"><div class="ma">' + MA(mood) + '</div><div><div class="v">' + esc(v) + '</div><small>' +
-    esc(r.ket_luan_tam || VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small></div></div>';
+    esc(r.ket_luan_tam || VSUB[v] || '') + ' ' + esc(r.ai ? r.ai.tom_tat : '') + '</small>' + (r.aiMs ? '<small style="opacity:.7">' + esc(r.aiName || 'AI') + ' rà trong ' + Math.round(r.aiMs / 1000) + ' giây.</small>' : '') + '</div></div>';
   h += '<p class="remind">Kết quả là gợi ý của Ma Bút. Người duyệt quyết định. Bấm từng dòng để xem chi tiết.</p>';
   if(r.aiNote) h += '<p class="note">' + esc(r.aiNote) + '</p>';
 

@@ -291,6 +291,10 @@ function mbMergeChecklist_(list, aiList, aiName) {
     var o = { id: c.id, nhom: c.nhom, tieu_chi: c.tieu_chi, trang_thai: c.trang_thai, ghi_chu: c.ghi_chu, nguon: c.nguon };
     if (a && a.trang_thai) {
       o.trang_thai = a.trang_thai; o.ghi_chu = a.ghi_chu || ''; o.nguon = aiName || 'AI';
+    } else if (aiList) {
+      // AI chỉ trả các tiêu chí chưa đạt (cho nhanh): tiêu chí không có trong danh sách là Đạt.
+      o.trang_thai = MB_LV.OK; o.ghi_chu = ''; o.nguon = aiName || 'AI';
+      if (c.nguon === 'Bộ lọc' && c.trang_thai === MB_LV.NO && c.nhom === 'Cơ bản') { o.trang_thai = MB_LV.NO; o.ghi_chu = c.ghi_chu; o.nguon = 'Bộ lọc'; }
       // Lỗi cơ bản bộ lọc đã bắt chắc chắn (lặp từ, số, ngày) thì Claude không được hạ
       if (c.nguon === 'Bộ lọc' && c.trang_thai === MB_LV.NO && c.nhom === 'Cơ bản' && a.trang_thai === MB_LV.OK) { o.trang_thai = MB_LV.NO; o.ghi_chu = c.ghi_chu; o.nguon = 'Bộ lọc'; }
     }
