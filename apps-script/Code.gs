@@ -82,8 +82,8 @@ var MODULES = [
   { id: 'kanban', name: 'Bảng việc', levels: { xem: 'Chỉ xem', lam: 'Tạo, sửa, giao, bình luận', quanly: 'Thêm lưu trữ, khôi phục, xóa thẻ; Ma Lôm Côm xem trước' } },
   { id: 'listening', name: 'Trạm lắng nghe', levels: { xem: 'Xem', quanly: 'Đọc lại ngay từ Sheet SHS Listening' } },
   { id: 'product', name: 'Product marketing', levels: { xem: 'Xem báo cáo', lam: 'Nhập liệu, duyệt bài (vào Quản trị dữ liệu)' } },
-  // superOnly: tạm chỉ Chủ hệ thống, Super Admin thấy và dùng (anh Hiệp test 16/12/2026). Mở cho mọi người: bỏ superOnly.
-  { id: 'mabut', name: 'Ma Bút (rà nội dung)', superOnly: true, levels: { lam: 'Rà nội dung bằng bộ lọc và Claude', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
+  // Ma Bút mở cho mọi key được cấp quyền (anh Hiệp chốt 17/12/2026). Muốn khóa lại cho riêng Super Admin: thêm superOnly: true.
+  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và AI', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
 ];
 var ROLES = { super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
 /* Nhãn quyền dùng trong thông báo lỗi; dựng từ MODULES. */

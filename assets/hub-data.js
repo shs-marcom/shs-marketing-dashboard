@@ -27,7 +27,7 @@ window.HUB_DATA = {
     people: 'Ms Ngọc | nhập số marketing sản phẩm, đối chiếu phân loại bài | ảnh: A6',
     sys: 'MARCOM OVERVIEW\nHàng Chờ duyệt bài đăng: quản trị viên dashboard duyệt\nSố chuyển đổi từ CSV của TT.Digital, CNTT (nhập tay)', next: 'Ma Số chạy thử từ tháng 12/2026' },
   { id: 'noidung', name: 'Nội dung', state: 'Đang chạy', label: 'Ma Bút chạy thử',
-    agent: 'Ma Bút | rà thương hiệu và tuân thủ bản nháp trước khi phát hành (bộ lọc từ khóa + Claude), không đăng, không lưu bài | chạy',
+    agent: 'Ma Bút | rà thương hiệu và tuân thủ bản nháp trước khi phát hành (bộ lọc từ khóa + AI Gemini), không đăng, không lưu bài | chạy',
     people: 'Ms Huệ | duyệt bài phân tích, đăng lại báo chí | ảnh: A7\nMs Ngọc | duyệt bài sản phẩm | ảnh: A6',
     sys: 'Trang Ma Bút trên dashboard (cần quyền Ma Bút)\nBộ lọc từ khóa: TT 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, tên sản phẩm\nNhật ký chỉ ghi ai rà, loại bài, kết luận',
     next: 'Bước 2: Ma Bút soạn nháp bài PR, social theo brief (chờ anh chốt)' },
