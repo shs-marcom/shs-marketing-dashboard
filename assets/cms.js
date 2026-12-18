@@ -1376,7 +1376,7 @@
         '<td>' + sel('cap3', validChildren('cap3', ed), '—') + '</td>' +
         '<td>' + sel('item', validChildren('item', ed), '—') + '</td>' +
         '<td>' + sel('pic', pics, 'Chọn PIC') + '</td>' +
-        '<td><span class="pill wait">Chờ duyệt</span>' + (r.conf ? '<div class="muted">Máy đoán: độ chắc ' + esc(r.conf) + '</div>' : '') +
+        '<td><span class="pill wait">Chờ duyệt</span>' + (r.conf ? '<div class="muted">' + (r.conf === 'AI' ? 'AI đoán nhóm' : 'Máy đoán: độ chắc ' + esc(r.conf)) + '</div>' : '') +
         (r.note ? '<div class="muted">' + esc(r.note) + '</div>' : '') + '</td>' +
         '<td class="acts-cell"><button data-act="ok">Duyệt</button><button data-act="no" class="danger">Không đưa lên</button></td></tr>';
     }).join('') || '<tr><td colspan="13">Không có bài nào ở mục này.</td></tr>';

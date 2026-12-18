@@ -10,6 +10,9 @@
  *       (tên phải khớp một key Admin đang dùng, nếu không bài vẫn ở trạng thái chờ).
  *     Bài được duyệt thì thêm 1 dòng vào Checklist (chỉ thêm, không sửa dòng có sẵn).
  *  3. Cập nhật Hiển thị / Tương tác cho mọi dòng Checklist Facebook / YouTube có link khớp.
+ *  4. Bài máy đoán độ chắc chưa "Cao" (từ khóa không khớp, tiêu đề viết thường, tiêu đề ngắn...) được AI đoán lại
+ *     Cấp 1/2/3 theo Danh mục chương trình (dùng AI của Ma Bút: GEMINI_API_KEY hoặc ANTHROPIC_API_KEY).
+ *     Mỗi bài chỉ hỏi AI một lần. AI lỗi thì giữ máy đoán, đồng bộ vẫn chạy.
  *
  * Chỉ ĐỌC Sheet Số liệu kênh, không ghi gì vào đó.
  * Chạy tự động mỗi sáng (menu SHS Dashboard → Bật đồng bộ số liệu kênh mỗi sáng),
@@ -30,6 +33,8 @@ var AUTO = {
   PIC_DEFAULT: 'Marcom',     // PIC khi duyệt trên Sheet (trên trang quản trị thì người duyệt tự chọn)
   STATUS_DONE: 'Hoàn thành',
   TITLE_KEY_CHARS: 25,
+  AI_MAX: 25,                // tối đa số bài nhờ AI đoán mỗi lần đồng bộ
+  AI_CONF: 'AI',             // giá trị cột "Độ chắc" khi nhóm do AI đoán
   TRIGGER_HOUR: 8            // Sheet Số liệu kênh chạy lúc 7h, dashboard lấy lúc 8h
 };
 
@@ -40,7 +45,7 @@ var Q_COLS = [
   ['content', 'Nội dung'], ['url', 'Link'], ['views', 'Lượt xem'], ['eng', 'Tương tác'],
   ['cap1', 'Cấp 1 gợi ý'], ['cap2', 'Cấp 2 gợi ý'], ['cap3', 'Cấp 3 gợi ý'], ['conf', 'Độ chắc'], ['item', 'Hạng mục gợi ý'],
   ['state', 'Trạng thái'], ['reviewer', 'Người duyệt'], ['reviewedAt', 'Duyệt lúc'], ['via', 'Cách duyệt'],
-  ['ckId', 'ID dòng Checklist'], ['note', 'Ghi chú'], ['seenAt', 'Cập nhật lúc']
+  ['ckId', 'ID dòng Checklist'], ['note', 'Ghi chú'], ['seenAt', 'Cập nhật lúc'], ['ai', 'AI đoán']
 ];
 var Q_NUM = { views: 1, eng: 1 };
 
@@ -160,9 +165,11 @@ function menuTatDongBo() {
 
 function autoSync_(who) {
   var src = autoReadSource_();
+  var warnings = [];
+  var ai = autoAIGuess_(src.posts, warnings); // gọi AI ngoài khóa để không giữ khóa lâu
   var lock = lock_();
   try {
-    var now = nowIso_(), warnings = [];
+    var now = nowIso_();
     var q = readQueue_(), byKey = {};
     q.forEach(function (r) { byKey[r.key] = r; });
 
@@ -174,24 +181,32 @@ function autoSync_(who) {
     var cat = autoCatalog_();
 
     // 1) Hàng chờ: thêm bài mới, cập nhật gợi ý cho bài còn chờ
-    var newPending = 0;
+    var added = [];
     src.posts.forEach(function (p) {
       var r = byKey[p.key];
       if (!r) {
         if (!p.date || p.date < AUTO.FROM) return;
-        r = { key: p.key, src: p.src, postId: p.postId, state: Q_STATE.WAIT, reviewer: '', reviewedAt: '', via: '', ckId: '', note: '' };
+        r = { key: p.key, src: p.src, postId: p.postId, state: Q_STATE.WAIT, reviewer: '', reviewedAt: '', via: '', ckId: '', note: '', ai: '' };
         var dup = autoIsDupe_(seen, p);
         if (dup) { r.state = Q_STATE.DUP; r.note = 'Đã có trên Checklist (' + dup + ')'; }
-        else if (p.cap1 === AUTO.PM) newPending++;
+        else added.push(r);
         q.push(r); byKey[p.key] = r;
+      } else if (r.state === Q_STATE.DUP && !autoIsDupe_(seen, p)) {
+        // Bản cũ so link YouTube / Facebook dạng ?v= ?fbid= bỏ mất mã bài nên báo trùng nhầm: kiểm lại, không trùng thì đưa về chờ duyệt
+        r.state = Q_STATE.WAIT; r.note = 'Mở lại: lần trước hệ thống nhận nhầm là trùng';
+        added.push(r);
       }
       r.date = p.date; r.url = p.url; r.views = p.views; r.eng = p.eng;
+      if (ai[p.key]) r.ai = ai[p.key].text; // lưu cả với bài trùng để không hỏi AI lại
       if (r.state === Q_STATE.WAIT) {
         r.content = p.content; r.cap1 = p.cap1; r.cap2 = p.cap2; r.cap3 = p.cap3; r.conf = p.conf;
         r.item = autoItem_(p.src, p.url, p.content);
+        // Người duyệt đã chọn chương trình trên Sheet thì giữ lựa chọn đó; chưa chọn thì AI (nếu có) thay máy đoán
+        if (!p.picked && r.ai) autoApplyAI_(r);
       }
       r.seenAt = now;
     });
+    var newPending = added.filter(function (r) { return r.state === Q_STATE.WAIT && r.cap1 === AUTO.PM; }).length;
 
     // 2) Duyệt trên Sheet: tick "Đã duyệt" + tên người duyệt khớp key Admin
     var fresh = [];
@@ -284,6 +299,8 @@ function autoReadSource_() {
       views: m.views !== undefined ? m.views : autoNumOrNull_(r['Lượt xem']), eng: m.eng !== undefined ? m.eng : null,
       cap1: String(r['Cấp 1 chốt'] || '').trim(), cap2: String(r['Cấp 2 chốt'] || '').trim(), cap3: String(r['Cấp 3 chốt'] || '').trim(),
       conf: String(r['Độ chắc'] || ''),
+      kw: String(r['Từ khóa khớp'] || '').trim(),
+      picked: String(r['Chương trình người duyệt chọn'] || '').trim(),
       sheetOk: r['Đã duyệt'] === true || String(r['Đã duyệt']).toUpperCase() === 'TRUE',
       sheetBy: String(r['Người duyệt'] || '').trim(), sheetNote: String(r['Ghi chú'] || '').trim()
     };
@@ -410,8 +427,22 @@ function autoRemember_(seen, p) {
   if (tk) seen.titles[tk] = 1;
 }
 
+/** Tham số giữ lại khi so link: mã bài nằm trong tham số (youtube.com/watch?v=, facebook.com/photo?fbid=, permalink.php?story_fbid=&id=).
+ *  Bản cũ bỏ hết phần sau "?" nên mọi video YouTube /watch bị coi là một link: báo trùng nhầm và lấy nhầm số của video khác. */
+var AUTO_LINK_KEYS = { v: 1, fbid: 1, story_fbid: 1, id: 1 };
+
 function autoNormLink_(u) {
-  return String(u).trim().toLowerCase().replace(/^https?:\/\/(www\.|m\.)?/, '').split(/[?#]/)[0].replace(/\/+$/, '');
+  var s = String(u).trim().replace(/^https?:\/\/(www\.|m\.|mobile\.|web\.)?/i, '').split('#')[0];
+  var cut = s.indexOf('?');
+  var path = (cut < 0 ? s : s.slice(0, cut)).toLowerCase().replace(/\/+$/, '');
+  if (cut < 0) return path;
+  var keep = [];
+  s.slice(cut + 1).split('&').forEach(function (kv) {
+    var i = kv.indexOf('='), k = (i < 0 ? kv : kv.slice(0, i)).toLowerCase();
+    if (AUTO_LINK_KEYS[k] && i > 0 && kv.slice(i + 1)) keep.push(k + '=' + kv.slice(i + 1));
+  });
+  keep.sort();
+  return keep.length ? path + '?' + keep.join('&') : path;
 }
 
 /** Mã bài / video trong link: mã 11 ký tự của YouTube, số dài hoặc pfbid của Facebook. */
@@ -460,6 +491,74 @@ function autoMatchAdmin_(admins, typed) {
 }
 
 /* =========================================================================
+ * AI đoán nhóm nội dung cho bài máy đoán chưa chắc
+ * ========================================================================= */
+
+/** Trả { key: { cap1, cap2, cap3, why, text } } cho các bài cần hỏi AI. Lỗi thì ghi vào warnings và trả {}. */
+function autoAIGuess_(posts, warnings) {
+  var out = {};
+  var conf;
+  try { conf = mbAIConf_(); } catch (e) { return out; }
+  if (!conf.ok) return out;
+  var q = {};
+  try { readQueue_().forEach(function (r) { q[r.key] = r; }); } catch (e) { return out; }
+  var need = posts.filter(function (p) {
+    if (!p.date || p.date < AUTO.FROM || p.picked || p.conf === 'Cao') return false;
+    var r = q[p.key];
+    if (!r) return true;                                    // bài mới (nếu trùng Checklist thì kết quả không dùng tới, chấp nhận)
+    return (r.state === Q_STATE.WAIT || r.state === Q_STATE.DUP) && !r.ai;
+  }).slice(0, AUTO.AI_MAX);
+  if (!need.length) return out;
+
+  var L = catalogLists_().P.filter(function (x) { return x.cap1; });
+  var cat = uniqList_(L.map(function (x) { return [x.cap1, x.cap2, x.cap3].join(' | '); }));
+  var system = [
+    'Bạn phân loại bài đăng Fanpage và video YouTube của Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS) vào Danh mục chương trình của TT.Marcom.',
+    'Chỉ chọn đúng một dòng có trong danh mục (chép nguyên văn Cấp 1, Cấp 2, Cấp 3; Cấp 2/Cấp 3 để trống nếu dòng danh mục để trống).',
+    'Hiểu theo nghĩa của tiêu đề, không phụ thuộc chữ hoa hay chữ thường, có dấu hay không dấu, có emoji hay không.',
+    'Product Marketing: bài giới thiệu, quảng bá sản phẩm, dịch vụ, nền tảng, công cụ, nội dung phân tích, nhận định thị trường, báo cáo, chương trình video của SHS (Market Navigator, Stock Stories...), ưu đãi, hướng dẫn khách hàng.',
+    'Brand: tin về doanh nghiệp SHS (giải thưởng, lãnh đạo, kết quả kinh doanh, cổ tức, thông báo doanh nghiệp, văn phòng, tài trợ, talkshow đối tác, ngày lễ, văn hóa).',
+    '"Máy đoán" là kết quả dò từ khóa, chỉ để tham khảo, có thể sai.',
+    'Lý do: tối đa 15 từ, tiếng Việt.'
+  ].join('\n');
+  var user = 'DANH MỤC (Cấp 1 | Cấp 2 | Cấp 3):\n' + cat.join('\n') + '\n\nBÀI CẦN PHÂN LOẠI:\n' +
+    need.map(function (p, i) {
+      return (i + 1) + '. [' + p.src + (p.src === 'YouTube' && /\/shorts\//i.test(p.url) ? ' Shorts' : '') + '] ' + p.content.replace(/\s+/g, ' ').slice(0, 300) +
+        ' (máy đoán: ' + [p.cap1, p.cap2, p.cap3].filter(Boolean).join(' / ') + (p.kw ? '; từ khóa: ' + p.kw : '') + ')';
+    }).join('\n');
+  var schema = {
+    type: 'object',
+    properties: { items: { type: 'array', items: { type: 'object',
+      properties: { i: { type: 'integer' }, cap1: { type: 'string' }, cap2: { type: 'string' }, cap3: { type: 'string' }, why: { type: 'string' } },
+      required: ['i', 'cap1', 'cap2', 'cap3', 'why'] } } },
+    required: ['items']
+  };
+  var res;
+  try { res = mbAI_(conf, 'low', user, system, schema); }
+  catch (e) { warnings.push('AI chưa đoán được nhóm nội dung (' + String(e && e.message || e).slice(0, 160) + '), tạm giữ máy đoán'); return out; }
+  (res && res.items || []).forEach(function (it) {
+    var p = need[(+it.i || 0) - 1];
+    if (!p) return;
+    var g = { cap1: String(it.cap1 || '').trim(), cap2: String(it.cap2 || '').trim(), cap3: String(it.cap3 || '').trim(), why: String(it.why || '').trim() };
+    var ok = L.some(function (x) { return x.cap1 === g.cap1 && x.cap2 === g.cap2 && x.cap3 === g.cap3; }) ||
+      (!g.cap3 && L.some(function (x) { return x.cap1 === g.cap1 && (!g.cap2 || x.cap2 === g.cap2); }));
+    if (!ok) return;
+    g.text = JSON.stringify(g);
+    out[p.key] = g;
+  });
+  return out;
+}
+
+/** Đưa kết quả AI (cột "AI đoán") vào gợi ý của bài đang chờ. */
+function autoApplyAI_(r) {
+  var g;
+  try { g = JSON.parse(r.ai); } catch (e) { return; }
+  if (!g || !g.cap1) return;
+  r.cap1 = g.cap1; r.cap2 = g.cap2 || ''; r.cap3 = g.cap3 || ''; r.conf = AUTO.AI_CONF;
+  if (!/^Mở lại/.test(r.note || '')) r.note = g.why ? 'AI: ' + g.why : '';
+}
+
+/* =========================================================================
  * Tab "Chờ duyệt"
  * ========================================================================= */
 
@@ -468,7 +567,7 @@ function readQueue_() {
     r.key = String(r.key); r.src = String(r.src || ''); r.postId = String(r.postId || '');
     r.date = toDateStr_(r.date);
     r.views = toNumOrNull_(r.views); r.eng = toNumOrNull_(r.eng);
-    ['content', 'url', 'cap1', 'cap2', 'cap3', 'conf', 'item', 'state', 'reviewer', 'via', 'ckId', 'note'].forEach(function (k) {
+    ['content', 'url', 'cap1', 'cap2', 'cap3', 'conf', 'item', 'state', 'reviewer', 'via', 'ckId', 'note', 'ai'].forEach(function (k) {
       r[k] = r[k] === null || r[k] === undefined ? '' : String(r[k]);
     });
     r.reviewedAt = toIsoStr_(r.reviewedAt); r.seenAt = toIsoStr_(r.seenAt);
