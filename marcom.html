@@ -110,7 +110,7 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .tile.empty{background:repeating-linear-gradient(135deg,#F4F6FB 0 10px,#EBEEF6 10px 20px);color:var(--navy);border:1.5px dashed #C5CDE0}
 
 /* ===== Thẻ kênh ===== */
-.chans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.chans{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
 .chan{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;cursor:pointer;transition:.15s;text-align:left;font-family:inherit;color:inherit}
 .chan{border-top:4px solid var(--cc,var(--navy))}
 .chan:hover{border-color:var(--orange);border-top-color:var(--cc,var(--navy));box-shadow:0 6px 18px rgba(10,45,92,.10)}
@@ -310,6 +310,7 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
     <button data-t="web">Website</button>
     <button data-t="fb">Fanpage</button>
     <button data-t="yt">YouTube</button>
+    <button data-t="li">LinkedIn</button>
     <button data-t="ct">Nhóm nội dung</button>
     <button data-t="pr">PR &amp; báo chí</button>
     <button data-t="kh">Khách hàng &amp; tài sản</button>
@@ -409,6 +410,20 @@ footer{max-width:1440px;margin:0 auto;padding:0 28px 30px;font-size:11.5px;color
       <div class="card"><h3>Cơ cấu tương tác</h3><div class="bars" id="ytEng"></div><div class="note" id="noteYtEng"></div></div>
     </div>
     <div class="card" style="margin-top:14px" data-plist="yt"></div>
+  </section>
+
+  <!-- ================= LINKEDIN ================= -->
+  <section class="tab" id="tab-li">
+    <div class="h2"><b>Trang LinkedIn SHS</b><span>Số theo ngày từ Windsor.ai, có từ 01/01/2026</span></div>
+    <div class="tiles" id="liTiles"></div>
+    <div class="grid2">
+      <div class="card"><h3>Hiển thị &amp; tương tác <span class="r" id="liGrain"></span></h3><div class="chart"><canvas id="chLi"></canvas></div></div>
+      <div class="card"><h3>Cơ cấu tương tác</h3><div class="bars" id="liEng"></div><div class="note" id="noteLiEng"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Người theo dõi mới</h3><div class="chart sm"><canvas id="chLiFol"></canvas></div></div>
+      <div class="card"><h3>Lượt xem trang &amp; người xem trang</h3><div class="chart sm"><canvas id="chLiPage"></canvas></div></div>
+    </div>
   </section>
 
   <!-- ================= NHÓM NỘI DUNG ================= -->
@@ -561,7 +576,7 @@ const insSel = {};
 const charts = {};
 // Bảng màu theo nhận diện SHS (navy, cam, vàng và các sắc xanh); xanh lá / đỏ chỉ để báo tăng / giảm.
 const C = { navy:'#0B2D5B', navy2:'#13377A', blue:'#1A56C4', sky:'#2F7FE6', light:'#6FA8F0', orange:'#F7941D', peach:'#FF7A45', yellow:'#FBB829',
-            green:'#1E9E55', red:'#E53935', yt:'#E62117', gray:'#8C98AC' };
+            green:'#1E9E55', red:'#E53935', yt:'#E62117', li:'#0A66C2', gray:'#8C98AC' };
 const PAL = [C.navy, C.orange, C.sky, C.yellow, C.blue, C.peach, C.navy2, C.light, C.gray];
 const DOW = ['Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7','Chủ nhật'];
 const dow = s => (toUTC(s).getUTCDay()+6)%7;
@@ -679,7 +694,7 @@ function series(rows, i, r, B, filter){
  * rồi lặng lẽ tải bản mới từ máy chủ và vẽ lại khi có. */
 // Người không vào được Trạm lắng nghe nhận bản số liệu đã bỏ tin tiêu cực, nên lưu riêng một chỗ.
 const canListen = () => !!(USER && SHS.can(USER, 'listening'));
-const LOCAL_KEY = () => 'shs_marcom_overview_v5';
+const LOCAL_KEY = () => 'shs_marcom_overview_v6';
 try{ ['shs_marcom_overview_v1','shs_marcom_overview_v2','shs_marcom_overview_v2_r','shs_marcom_overview_v3'].forEach(k => localStorage.removeItem(k)); }catch(e){}
 function localGet(){
   try{
@@ -740,6 +755,10 @@ function fbFollowersAt(d){
   if(a && b) return a.at >= b.at ? a : b;
   return a || b;
 }
+function liFollowersAt(d){
+  const li = D.li || {};
+  return lastUpTo(li.days, col(li,'followers'), d);
+}
 function ytSubsAt(d){
   const tots = ((D.yt||{}).totals||[]).filter(t => t.d <= d && t.subs != null);
   return tots.length ? { v: tots[tots.length-1].subs, at: tots[tots.length-1].d } : null;
@@ -766,6 +785,13 @@ function calc(r){
           pageViews: sumIn(web.days, W('pageViews'), r, onlyWeb), keyEvents: sumIn(web.days, W('keyEvents'), r, onlyWeb),
           dur: ws ? sumIn(ws.days, S('dur'), r) : null, srcSessions: ws ? sumIn(ws.days, S('sessions'), r) : null }
   };
+  const li = D.li || {}, L_ = n => col(li,n);
+  o.li = { impr: sumIn(li.days, L_('impr'), r), pageViews: sumIn(li.days, L_('pageViews'), r), viewers: sumIn(li.days, L_('viewers'), r),
+           clicks: sumIn(li.days, L_('clicks'), r), eng: sumIn(li.days, L_('eng'), r), likes: sumIn(li.days, L_('likes'), r),
+           comments: sumIn(li.days, L_('comments'), r), shares: sumIn(li.days, L_('shares'), r), newF: sumIn(li.days, L_('newF'), r),
+           followers: liFollowersAt(r.to) };
+  o.li.rate = pct(o.li.eng, o.li.impr);
+  o.li.ctr = pct(o.li.clicks, o.li.impr);
   o.fb.rate = pct(o.fb.eng, o.fb.views);
   o.yt.avgMin = o.yt.views ? o.yt.minutes / o.yt.views : null;
   o.web.bounce = o.web.sessions ? 100 - pct(o.web.engaged, o.web.sessions) : null;
@@ -788,6 +814,7 @@ function calcPrev(r, pr){
   const wpr = webPostRows();
   const ok = {
     fb: cov(firstCol((D.fb||{}).days)), yt: cov(firstCol((D.yt||{}).days)), web: cov(firstCol((D.web||{}).days)),
+    li: cov(firstCol((D.li||{}).days)),
     ws: D.webSrc ? cov(firstCol(D.webSrc.days)) : false,
     posts: cov(((D.posts||{}).rows||[]).map(x => x[1])), pr: cov(firstCol((D.pr||{}).days)),
     cv: cov((D.conv||[]).map(x => x.date)), wp: wpr ? cov(wpr.filter(x => !x[7]).map(x => x[1])) : false
@@ -796,6 +823,7 @@ function calcPrev(r, pr){
   if(!ok.fb){ const f = p.fb.followers; p.fb = nul(p.fb); p.fb.followers = f; }
   if(!ok.yt){ const s = p.yt.subs; p.yt = nul(p.yt); p.yt.subs = s; }
   if(!ok.web) p.web = nul(p.web);
+  if(!ok.li){ const f = p.li.followers; p.li = nul(p.li); p.li.followers = f; }
   if(!ok.ws) p.web.avgDur = null;
   if(!ok.posts){ p.fb.posts = null; p.yt.posts = null; }
   if(!ok.pr) p.pr = null;
@@ -917,7 +945,7 @@ function renderOverview(c, p){
     stageEmpty('06','Gắn bó','Duy trì khách hàng') +
     stageEmpty('07','Giới thiệu','Khách hàng giới thiệu');
 
-  // Thẻ kênh (LinkedIn tạm ẩn khỏi tổng quan vì chưa có dữ liệu)
+  // Thẻ kênh
   const wpr = webPostRows();
   const wCur = wpr ? wpr.filter(x => x[1] && inR(x[1], R)) : null;
   const wPrev = wpr && p.ok.wp ? wpr.filter(x => x[1] && inR(x[1], P)).length : null;
@@ -939,6 +967,9 @@ function renderOverview(c, p){
     chan('yt', C.yt, 'YouTube', fmtK(c.yt.views), 'lượt xem ' + deltaTxt(c.yt.views, p.yt.views),
       mi('đăng ký', fmtK(c.yt.subs && c.yt.subs.v)) + mi('giờ xem', fmtK(c.yt.minutes == null ? null : c.yt.minutes/60)),
       ct('video mới', c.yt.posts, p.yt.posts, 'xem TB / video', fmt(c.yt.posts ? postViews('yt') / c.yt.posts : null)), 'spYt') +
+    chan('li', C.li, 'LinkedIn', D.li ? fmtK(c.li.impr) : '–', D.li ? 'lượt hiển thị ' + deltaTxt(c.li.impr, p.li.impr) : 'chưa có dữ liệu',
+      mi('theo dõi', fmtK(c.li.followers && c.li.followers.v)) + mi('tương tác', fmtK(c.li.eng)) + mi('tỷ lệ TT', pctS(c.li.rate)),
+      '<div class="ct"><div><b>' + fmt(c.li.newF) + ' ' + deltaMini(c.li.newF, p.li.newF) + '</b>theo dõi mới</div><div><b>' + fmt(c.li.pageViews) + '</b>lượt xem trang</div></div>', 'spLi') +
     chan('pr', C.orange, 'PR &amp; báo chí', fmt(c.pr && c.pr.n), 'tin về SHS ' + deltaTxt(c.pr && c.pr.n, p.pr && p.pr.n),
       mi('tích cực', pctS(prPos)) + (noNeg() ? '' : mi('tiêu cực', pctS(prNeg))),
       ct('nguồn trọng điểm', c.pr && c.pr.key, p.pr && p.pr.key, 'tin quan trọng', fmt(c.pr ? prImp : null)), 'spPr');
@@ -947,6 +978,7 @@ function renderOverview(c, p){
   spark('spWeb', series((D.web||{}).days, W('users'), R, B, x => x[W('prop')] === wp), C.sky);
   spark('spFb', series((D.fb||{}).days, col(D.fb,'views'), R, B), C.navy);
   spark('spYt', series((D.yt||{}).days, col(D.yt,'views'), R, B), C.yt);
+  spark('spLi', series((D.li||{}).days, col(D.li,'impr'), R, B), C.li);
   spark('spPr', series((D.pr||{}).days, col(D.pr,'n'), R, B), C.orange);
 
   // Nội dung nổi bật theo kênh
@@ -989,6 +1021,7 @@ function renderSignals(c, p){
   push('Tương tác mạng xã hội', c.aw.eng, p.aw.eng, fmt);
   push('Lượt xem Fanpage', c.fb.views, p.fb.views, fmt);
   push('Lượt xem YouTube', c.yt.views, p.yt.views, fmt);
+  push('Hiển thị LinkedIn', c.li.impr, p.li.impr, fmt);
   push('Người dùng website', c.web.users, p.web.users, fmt);
   push('Tin về SHS', c.pr && c.pr.n, p.pr && p.pr.n, fmt);
   if(!noNeg()) push('Tin tiêu cực về SHS', c.pr && c.pr.neg, p.pr && p.pr.neg, fmt, true);
@@ -1189,10 +1222,16 @@ function insightData(per){
   if(c.pr){ line('  Số tin', c.pr.n, p.pr && p.pr.n); line('  Tích cực', c.pr.pos, p.pr && p.pr.pos); if(!noNeg()) line('  Tiêu cực', c.pr.neg, p.pr && p.pr.neg);
     line('  Nguồn trọng điểm', c.pr.key, p.pr && p.pr.key); line('  Tin tập trung vào SHS', c.pr.focus, p.pr && p.pr.focus); }
   else L.push('  Chưa có số liệu PR');
-  L.push('LinkedIn: chưa có dữ liệu');
+  if(D.li){
+    L.push('LinkedIn (trang SHS)');
+    line('  Hiển thị', c.li.impr, p.li.impr); line('  Tương tác', c.li.eng, p.li.eng); line('  Click', c.li.clicks, p.li.clicks);
+    L.push('  Tỷ lệ tương tác / hiển thị: ' + pt(c.li.rate) + (p.li.rate != null ? ' | kỳ trước: ' + pt(p.li.rate) : ''));
+    line('  Lượt xem trang', c.li.pageViews, p.li.pageViews); line('  Người theo dõi mới', c.li.newF, p.li.newF);
+    line('  Người theo dõi cuối kỳ', c.li.followers && c.li.followers.v, null);
+  } else L.push('LinkedIn: chưa có dữ liệu');
 
   const gaps = Object.keys(p.ok).filter(k => !p.ok[k]);
-  const nm = { fb:'Fanpage', yt:'YouTube', web:'Website', ws:'Nguồn truy cập website', posts:'Bài Fanpage/YouTube', pr:'PR', cv:'Chuyển đổi', wp:'Bài website' };
+  const nm = { fb:'Fanpage', yt:'YouTube', li:'LinkedIn', web:'Website', ws:'Nguồn truy cập website', posts:'Bài Fanpage/YouTube', pr:'PR', cv:'Chuyển đổi', wp:'Bài website' };
   L.push('', '5. GHI CHÚ DỮ LIỆU');
   L.push('- Kỳ trước chưa đủ số để so: ' + (gaps.length ? gaps.map(k => nm[k] || k).join(', ') : 'không có'));
   (D.warnings || []).forEach(w => L.push('- Cảnh báo khi đọc số: ' + cut(w, 160)));
@@ -1413,6 +1452,41 @@ function renderYt(c, p){
   $('ytEng').innerHTML = parts.length ? parts.map((x,i) => bar(x[0], x[1], mx, [C.navy, C.orange, C.sky][i])).join('') : '<div class="empty-note">Chưa có số.</div>';
   $('noteYtEng').textContent = y.views ? 'Tương tác trên 1.000 lượt xem: ' + fmt1(y.eng / y.views * 1000) + '.' : '';
   renderPostList('yt');
+}
+function renderLi(c, p){
+  const l = c.li, q = p.li;
+  if(!D.li){
+    $('liTiles').innerHTML = emptyTile('Hiển thị') + emptyTile('Người theo dõi') + emptyTile('Tương tác');
+    ['chLi','chLiFol','chLiPage'].forEach(destroy); $('liEng').innerHTML = '<div class="empty-note">Chưa có tab LI_Trang_Ngay.</div>'; $('noteLiEng').textContent = ''; $('liGrain').textContent = '';
+    return;
+  }
+  const fol = l.followers, folP = p.ok.li ? liFollowersAt(P.to) : null;
+  $('liTiles').innerHTML =
+    tile('c1', 'Người theo dõi', fmt(fol && fol.v), fol ? 'ngày ' + vnDate(fol.at) : '', delta(fol && fol.v, folP && folP.v), 'users') +
+    tile('c2', 'Theo dõi mới', fmt(l.newF), 'cộng theo ngày', delta(l.newF, q.newF), 'plus') +
+    tile('c3', 'Hiển thị', fmt(l.impr), 'số lần bài của trang hiện ra', delta(l.impr, q.impr), 'eye') +
+    tile('c6', 'Tương tác', fmt(l.eng), 'thích, bình luận, chia sẻ, click', delta(l.eng, q.eng), 'heart') +
+    tile('c7', 'Tỷ lệ tương tác', pctS(l.rate), 'tương tác / hiển thị', deltaPt(l.rate, q.rate), 'target') +
+    tile('c4', 'Click', fmt(l.clicks), 'tỷ lệ click ' + pctS(l.ctr), delta(l.clicks, q.clicks), 'chart') +
+    tile('c8', 'Lượt xem trang', fmt(l.pageViews), 'người vào trang LinkedIn SHS', delta(l.pageViews, q.pageViews), 'page') +
+    tile('c2', 'Người xem trang', fmt(l.viewers), 'cộng theo ngày', delta(l.viewers, q.viewers), 'user');
+  const li = D.li, B = buckets(R); $('liGrain').textContent = 'theo ' + (B.week ? 'tuần' : 'ngày');
+  const ds = [], im = series(li.days, col(li,'impr'), R, B), e = series(li.days, col(li,'eng'), R, B);
+  if(im) ds.push({ type:'bar', label:'Hiển thị', data:im, backgroundColor: C.li, borderRadius:4, yAxisID:'y' });
+  if(e) ds.push({ type:'line', label:'Tương tác', data:e, borderColor: C.orange, backgroundColor: C.orange, tension:.3, pointRadius:0, borderWidth:2, yAxisID:'y1' });
+  drawChart('chLi', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
+  const nf = series(li.days, col(li,'newF'), R, B);
+  if(nf) drawChart('chLiFol', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:[{ label:'Theo dõi mới', data:nf, backgroundColor:C.blue, borderRadius:3 }] },
+    options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ callback: v => fmtK(v) } } } } });
+  else destroy('chLiFol');
+  const pv = series(li.days, col(li,'pageViews'), R, B), vw = series(li.days, col(li,'viewers'), R, B), ds2 = [];
+  if(pv) ds2.push({ type:'line', label:'Lượt xem trang', data:pv, borderColor: C.li, backgroundColor: C.li + '30', fill:true, tension:.3, pointRadius:0, borderWidth:2 });
+  if(vw) ds2.push({ type:'line', label:'Người xem trang', data:vw, borderColor: C.orange, backgroundColor: C.orange, tension:.3, pointRadius:0, borderWidth:2 });
+  if(ds2.length) drawChart('chLiPage', { data:{ labels:B.keys.map(B.label), datasets:ds2 }, options: lineOpts(false) }); else destroy('chLiPage');
+  const parts = [['Thích', l.likes], ['Bình luận', l.comments], ['Chia sẻ', l.shares], ['Click', l.clicks]].filter(x => x[1] != null);
+  const mx = Math.max(1, ...parts.map(x => x[1]));
+  $('liEng').innerHTML = parts.length ? parts.map((x,i) => bar(x[0], x[1], mx, [C.li, C.orange, C.sky, C.navy][i])).join('') : '<div class="empty-note">Chưa có số.</div>';
+  $('noteLiEng').textContent = l.impr ? 'Tương tác trên 1.000 lượt hiển thị: ' + fmt1(l.eng / l.impr * 1000) + '.' : '';
 }
 /* ---------- Danh sách bài trong kỳ (Tổng quan, Fanpage, YouTube) ---------- */
 const CH_NAME = { fb:'Fanpage', yt:'YouTube', web:'Website' };
@@ -1814,6 +1888,7 @@ function renderAll(){
   if(curTab === 'web') renderWeb(c, p);
   if(curTab === 'fb') renderFb(c, p);
   if(curTab === 'yt') renderYt(c, p);
+  if(curTab === 'li') renderLi(c, p);
   if(curTab === 'ct') renderGroups(c, p);
   if(curTab === 'pr') renderPr(c, p);
   if(curTab === 'kh') renderKh(c, p);

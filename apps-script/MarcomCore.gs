@@ -61,6 +61,7 @@ var MarcomCore = (function () {
     if(invert) cls = cls === 'up' ? 'down' : 'up';
     return { cls, p, txt: (p>=0?'▲ ':'▼ ') + __vn(Math.abs(p), 1) + '%' };
   }
+  const noNeg = () => !!(D && D.pr && D.pr.noNeg);
   function webPropIndex(){
     const props = (D.web && D.web.props) || [];
     const i = props.findIndex(p => /website/i.test(p));
@@ -73,6 +74,10 @@ var MarcomCore = (function () {
     const b = tots.length ? { v: tots[tots.length-1].followers, at: tots[tots.length-1].d } : null;
     if(a && b) return a.at >= b.at ? a : b;
     return a || b;
+  }
+  function liFollowersAt(d){
+    const li = D.li || {};
+    return lastUpTo(li.days, col(li,'followers'), d);
   }
   function ytSubsAt(d){
     const tots = ((D.yt||{}).totals||[]).filter(t => t.d <= d && t.subs != null);
@@ -99,6 +104,13 @@ var MarcomCore = (function () {
             pageViews: sumIn(web.days, W('pageViews'), r, onlyWeb), keyEvents: sumIn(web.days, W('keyEvents'), r, onlyWeb),
             dur: ws ? sumIn(ws.days, S('dur'), r) : null, srcSessions: ws ? sumIn(ws.days, S('sessions'), r) : null }
     };
+    const li = D.li || {}, L_ = n => col(li,n);
+    o.li = { impr: sumIn(li.days, L_('impr'), r), pageViews: sumIn(li.days, L_('pageViews'), r), viewers: sumIn(li.days, L_('viewers'), r),
+             clicks: sumIn(li.days, L_('clicks'), r), eng: sumIn(li.days, L_('eng'), r), likes: sumIn(li.days, L_('likes'), r),
+             comments: sumIn(li.days, L_('comments'), r), shares: sumIn(li.days, L_('shares'), r), newF: sumIn(li.days, L_('newF'), r),
+             followers: liFollowersAt(r.to) };
+    o.li.rate = pct(o.li.eng, o.li.impr);
+    o.li.ctr = pct(o.li.clicks, o.li.impr);
     o.fb.rate = pct(o.fb.eng, o.fb.views);
     o.yt.avgMin = o.yt.views ? o.yt.minutes / o.yt.views : null;
     o.web.bounce = o.web.sessions ? 100 - pct(o.web.engaged, o.web.sessions) : null;
@@ -120,6 +132,7 @@ var MarcomCore = (function () {
     const wpr = webPostRows();
     const ok = {
       fb: cov(firstCol((D.fb||{}).days)), yt: cov(firstCol((D.yt||{}).days)), web: cov(firstCol((D.web||{}).days)),
+      li: cov(firstCol((D.li||{}).days)),
       ws: D.webSrc ? cov(firstCol(D.webSrc.days)) : false,
       posts: cov(((D.posts||{}).rows||[]).map(x => x[1])), pr: cov(firstCol((D.pr||{}).days)),
       cv: cov((D.conv||[]).map(x => x.date)), wp: wpr ? cov(wpr.filter(x => !x[7]).map(x => x[1])) : false
@@ -128,6 +141,7 @@ var MarcomCore = (function () {
     if(!ok.fb){ const f = p.fb.followers; p.fb = nul(p.fb); p.fb.followers = f; }
     if(!ok.yt){ const s = p.yt.subs; p.yt = nul(p.yt); p.yt.subs = s; }
     if(!ok.web) p.web = nul(p.web);
+    if(!ok.li){ const f = p.li.followers; p.li = nul(p.li); p.li.followers = f; }
     if(!ok.ws) p.web.avgDur = null;
     if(!ok.posts){ p.fb.posts = null; p.yt.posts = null; }
     if(!ok.pr) p.pr = null;
@@ -145,14 +159,17 @@ var MarcomCore = (function () {
     const I = n => col(pr, n);
     const days = pr.days.filter(x => inR(x[0], r));
     const s = i => days.reduce((t,x) => t + (+x[i]||0), 0);
-    return { n: s(I('n')), pos: s(I('pos')), neu: s(I('neu')), neg: s(I('neg')), key: s(I('keySrc')), focus: s(I('focus')) };
+    const nn = !!pr.noNeg;
+    return { n: s(I('n')), pos: s(I('pos')), neu: s(I('neu')), neg: nn ? null : s(I('neg')), key: s(I('keySrc')), focus: s(I('focus')) };
   }
   function convSum(r){
     const rows = (D.conv || []).filter(c => inR(c.date, r));
     if(!rows.length) return null;
     const s = k => rows.some(c => c[k] != null) ? rows.reduce((t,c) => t + (c[k]||0), 0) : null;
     const last = k => { for(let i = rows.length-1; i >= 0; i--) if(rows[i][k] != null) return { v: rows[i][k], at: rows[i].date }; return null; };
-    return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'),
+    return { tot:s('tot'), mkt:s('mkt'), tvdt:s('tvdt'), counter:s('counter'), paid:s('paid'), act:s('act'),
+             paidMkt:s('paidMkt'), paidTvdt:s('paidTvdt'), paidQuay:s('paidQuay'),
+             navMkt:s('navMkt'), navTvdt:s('navTvdt'), navQuay:s('navQuay'),
              navNew:s('navNew'), nav:last('nav'), debt:last('debt') };
   }
   function webPostRows(){ return (D.webPosts && D.webPosts.rows) || null; }
@@ -248,9 +265,8 @@ var MarcomCore = (function () {
     top('YouTube, xem nhiều nhất', ytC, postRow, 5);
     if(ytC.length > 6) top('YouTube, xem ít nhất', ytC.slice(-2).reverse(), postRow, 2);
     const prIt = ((D.pr && D.pr.items) || []).filter(x => inR(x.d, r));
-    const rank = { 'Rất quan trọng':3, 'Quan trọng':2 };
-    top('PR, tin đáng chú ý về SHS', prIt.slice().sort((a,b) => (rank[b.imp]||0) - (rank[a.imp]||0)),
-      x => '"' + cut(x.t, 110) + '" | ' + (x.src || '') + ' | ' + vnDate(x.d) + ' | ' + (x.s || 'chưa rõ sắc thái') + (x.imp ? ' | ' + x.imp : ''), 6);
+    top('PR, tin đáng chú ý về SHS (tin trùng tiêu đề đã gộp)', prSort(prIt),
+      x => '"' + cut(x.t, 110) + '" | ' + (x.g || '') + ' | ' + x.srcs.length + ' báo (' + x.keySrcs.length + ' nguồn trọng điểm) | ' + vnDate(x.d) + ' | ' + (x.s || 'chưa rõ sắc thái') + (x.imp ? ' | ' + x.imp : ''), 6);
 
     L.push('', '3. NHÓM SẢN PHẨM, DỊCH VỤ (bài Fanpage + YouTube, nhóm Cấp 2; người duyệt chốt hoặc máy đoán)');
     const gC = groupAgg(r), gP = p.ok.posts ? groupAgg(pr) : [];
@@ -276,17 +292,54 @@ var MarcomCore = (function () {
     line('  Lượt xem', c.yt.views, p.yt.views); line('  Phút xem', c.yt.minutes, p.yt.minutes); line('  Tương tác', c.yt.eng, p.yt.eng);
     line('  Tăng ròng người đăng ký', c.yt.net, p.yt.net); line('  Người đăng ký cuối kỳ', c.yt.subs && c.yt.subs.v, null);
     L.push('PR & báo chí (chỉ tin về SHS)');
-    if(c.pr){ line('  Số tin', c.pr.n, p.pr && p.pr.n); line('  Tích cực', c.pr.pos, p.pr && p.pr.pos); line('  Tiêu cực', c.pr.neg, p.pr && p.pr.neg);
+    if(c.pr){ line('  Số tin', c.pr.n, p.pr && p.pr.n); line('  Tích cực', c.pr.pos, p.pr && p.pr.pos); if(!noNeg()) line('  Tiêu cực', c.pr.neg, p.pr && p.pr.neg);
       line('  Nguồn trọng điểm', c.pr.key, p.pr && p.pr.key); line('  Tin tập trung vào SHS', c.pr.focus, p.pr && p.pr.focus); }
     else L.push('  Chưa có số liệu PR');
-    L.push('LinkedIn: chưa có dữ liệu');
+    if(D.li){
+      L.push('LinkedIn (trang SHS)');
+      line('  Hiển thị', c.li.impr, p.li.impr); line('  Tương tác', c.li.eng, p.li.eng); line('  Click', c.li.clicks, p.li.clicks);
+      L.push('  Tỷ lệ tương tác / hiển thị: ' + pt(c.li.rate) + (p.li.rate != null ? ' | kỳ trước: ' + pt(p.li.rate) : ''));
+      line('  Lượt xem trang', c.li.pageViews, p.li.pageViews); line('  Người theo dõi mới', c.li.newF, p.li.newF);
+      line('  Người theo dõi cuối kỳ', c.li.followers && c.li.followers.v, null);
+    } else L.push('LinkedIn: chưa có dữ liệu');
 
     const gaps = Object.keys(p.ok).filter(k => !p.ok[k]);
-    const nm = { fb:'Fanpage', yt:'YouTube', web:'Website', ws:'Nguồn truy cập website', posts:'Bài Fanpage/YouTube', pr:'PR', cv:'Chuyển đổi', wp:'Bài website' };
+    const nm = { fb:'Fanpage', yt:'YouTube', li:'LinkedIn', web:'Website', ws:'Nguồn truy cập website', posts:'Bài Fanpage/YouTube', pr:'PR', cv:'Chuyển đổi', wp:'Bài website' };
     L.push('', '5. GHI CHÚ DỮ LIỆU');
     L.push('- Kỳ trước chưa đủ số để so: ' + (gaps.length ? gaps.map(k => nm[k] || k).join(', ') : 'không có'));
     (D.warnings || []).forEach(w => L.push('- Cảnh báo khi đọc số: ' + cut(w, 160)));
     return L.join('\n').slice(0, 28000);
+  }
+  const prKey = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  function prGroup(items){
+    const m = new Map();
+    items.forEach(x => {
+      const k = prKey(x.t) || x.url || Math.random();
+      let a = m.get(k);
+      if(!a){ a = { t:x.t, url:'', g:x.g, d:x.d, d0:x.d, imp:'', f:0, n:0, keyN:0, srcs:[], keySrcs:[], sent:{} }; m.set(k, a); }
+      a.n++;
+      if(x.src && a.srcs.indexOf(x.src) < 0) a.srcs.push(x.src);
+      if(x.key){ a.keyN++; if(x.src && a.keySrcs.indexOf(x.src) < 0) a.keySrcs.push(x.src); }
+      if(x.d > a.d) a.d = x.d; if(x.d < a.d0) a.d0 = x.d;
+      if((PR_IMP[x.imp]||0) > (PR_IMP[a.imp]||0)) a.imp = x.imp;
+      if(x.f) a.f = 1;
+      if(PR_GW[x.g] > (PR_GW[a.g]||0)) a.g = x.g;
+      if(x.url && (!a.url || (x.key && !a.urlKey))){ a.url = x.url; a.urlKey = !!x.key; }
+      const sv = x.s || 'Chưa rõ'; a.sent[sv] = (a.sent[sv]||0) + 1;
+    });
+    return [...m.values()].map(a => {
+      a.s = a.sent['Tiêu cực'] ? 'Tiêu cực' : ((a.sent['Tích cực']||0) >= (a.sent['Trung lập']||0) && a.sent['Tích cực'] ? 'Tích cực' : (a.sent['Trung lập'] ? 'Trung lập' : 'Chưa rõ'));
+      a.score = prScore(a); return a;
+    });
+  }
+  const PR_GW = { 'Lãnh đạo SHS':30, 'Tin về SHS':18, 'Nhận định chuyên gia SHS':10, 'Nhận định cổ phiếu SHS':6 };
+  const PR_IMP = { 'Rất quan trọng':3, 'Quan trọng':2 };
+  function prScore(a){
+    return (PR_GW[a.g] || 0) + (a.g === 'Tin về SHS' && a.f ? 8 : 0) + (PR_IMP[a.imp] || 0) * 4
+      + Math.min(a.keySrcs.length, 5) * 6 + Math.min(a.srcs.length || a.n, 10) * 2 + (a.s === 'Tiêu cực' ? 25 : 0);
+  }
+  function prSort(items){
+    return prGroup(items).sort((a,b) => (b.score - a.score) || (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
   }
   function groupAgg(r){
     const m = {};

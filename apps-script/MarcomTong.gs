@@ -13,7 +13,7 @@
  *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard. Admin bấm "Tạo nhận định"
  *    để Claude (API Anthropic) viết từ số liệu kỳ, hoặc sửa tay. Key API đặt ở Script properties: ANTHROPIC_API_KEY.
  *  - Chuyển đổi — tab "Chuyển đổi" của chính Sheet dashboard.
- *  - LinkedIn: chưa có dữ liệu, giao diện để sẵn ô.
+ *  - LinkedIn: trang SHS theo ngày — tab LI_Trang_Ngay (Windsor.ai, NapLichSu.gs của Sheet nguồn ghi 7h sáng, có số từ 01/01/2026).
  *
  * Chỉ ĐỌC hai Sheet nguồn, không ghi gì vào đó. Kết quả được giữ 10 phút cho nhanh;
  * nút "Làm mới" trên trang (key Admin) đọc lại ngay.
@@ -25,13 +25,14 @@ var MT = {
   SL_TAB: 'Dữ liệu',
   FB_DAY: 'FB_Trang_Ngay', FB_TOTAL: 'FB_TongQuan',
   YT_DAY: 'YT_Kenh_Ngay', YT_TOTAL: 'YT_Kenh_TongQuan',
+  LI_DAY: 'LI_Trang_Ngay',
   GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', GA4_EV: 'GA4_Su_kien_Ngay', WEB_POSTS: 'Web_Bai_viet',
   INSIGHT_TAB: 'Nhận định',
   INS_MAX: 8000,                // số ký tự tối đa mỗi ô Nhận định / Đề xuất
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v4',
+  CACHE_KEY: 'marcom_overview_v5',
   CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại',
@@ -110,6 +111,7 @@ function mtBuild_() {
   if (ch) {
     mtTry_(out, 'Fanpage', function () { out.fb = mtFacebook_(ch); });
     mtTry_(out, 'YouTube', function () { out.yt = mtYouTube_(ch); });
+    mtTry_(out, 'LinkedIn', function () { out.li = mtLinkedIn_(ch); });
     mtTry_(out, 'Website', function () { out.web = mtGa4_(ch); });
     mtTry_(out, 'Nguồn truy cập website', function () { out.webSrc = mtGa4Src_(ch); });
     mtTry_(out, 'Sự kiện website', function () { out.webEv = mtGa4Ev_(ch); });
@@ -121,7 +123,7 @@ function mtBuild_() {
   mtTry_(out, 'Nhận định', function () { out.insights = mtInsights_(); });
   // Có API key Claude chưa (chỉ trả đúng/sai, không bao giờ trả key)
   mtTry_(out, 'Claude', function () { out.ai = { ready: !!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') }; });
-  out.li = null; // LinkedIn: chờ dữ liệu
+  if (out.li === undefined) out.li = null;
   return out;
 }
 
@@ -156,6 +158,18 @@ function mtYouTube_(ss) {
   }).filter(function (r) { return r.d; });
   tot.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
   return { cols: ['d', 'views', 'minutes', 'likes', 'comments', 'shares', 'subsGained', 'subsLost'], days: days, totals: tot };
+}
+
+/** LinkedIn trang SHS theo ngày (tab LI_Trang_Ngay). Chưa có tab thì trả null, trang hiện ô chờ dữ liệu. */
+function mtLinkedIn_(ss) {
+  if (!ss.getSheetByName(MT.LI_DAY)) return null;
+  var days = autoRows_(ss, MT.LI_DAY).map(function (r) {
+    return [toDateStr_(r['Ngày']), mtN_(r['Lượt xem trang']), mtN_(r['Người xem trang']), mtN_(r['Hiển thị']),
+      mtN_(r['Hiển thị duy nhất']), mtN_(r['Click']), mtN_(r['Thích']), mtN_(r['Bình luận']), mtN_(r['Chia sẻ']),
+      mtN_(r['Tương tác']), mtN_(r['Người theo dõi mới']), mtN_(r['Tổng người theo dõi'])];
+  }).filter(function (r) { return r[0]; });
+  days.sort(mtByDate_);
+  return { cols: ['d', 'pageViews', 'viewers', 'impr', 'imprU', 'clicks', 'likes', 'comments', 'shares', 'eng', 'newF', 'followers'], days: days };
 }
 
 function mtGa4_(ss) {
