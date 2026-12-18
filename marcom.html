@@ -709,8 +709,16 @@ function localPut(o){
 }
 /** Bản số liệu không có tin tiêu cực (người không được vào Trạm lắng nghe). */
 const noNeg = () => !!(D && D.pr && D.pr.noNeg);
+/* Link bài Fanpage dạng facebook.com/<mã trang cũ>/posts/<mã bài> bị app Facebook báo "This isn't available"
+ * (anh Hiệp, 19/12/2026). Đổi sang facebook.com/ChungKhoanSHSOfficial/posts/<mã bài>, dạng đã thử mở được. */
+const FB_PAGE_SLUG = 'ChungKhoanSHSOfficial';
+function fbLink(u){
+  const m = String(u || '').match(/^https:\/\/(?:www\.|m\.)?facebook\.com\/(?:\d+\/posts\/|\d+_)(\d+)\/?(?:[?#].*)?$/i);
+  return m ? 'https://www.facebook.com/' + FB_PAGE_SLUG + '/posts/' + m[1] : u;
+}
 function applyData(d){
   D = d;
+  ((D.posts && D.posts.rows) || []).forEach(x => { if(x[0] === 'fb') x[3] = fbLink(x[3]); });
   $('dataStatus').style.display = '';
   $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '–';
   const w = (D.warnings||[]);
