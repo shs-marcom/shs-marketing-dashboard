@@ -8,7 +8,7 @@
  *  - Bài đăng FB / YouTube theo nhóm nội dung — tab Phan_loai_noi_dung (cột "chốt": người duyệt chọn, chưa chọn thì máy đoán).
  *  - Website: thêm nguồn truy cập + thời gian tương tác theo ngày — tab GA4_Nguon_Ngay (Website.gs ghi).
  *  - Website: hành động của người xem (7 sự kiện GTM nhóm P1, có số từ 16/12/2026) — tab GA4_Su_kien_Ngay (Sukien.gs ghi).
- *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu". Chỉ lấy tin về SHS (4 nhóm trong MT.SHS_GROUPS),
+ *  - PR / báo chí — đọc Sheet "SHS SOCIAL LISTENING", tab "Dữ liệu". Chỉ lấy tin về SHS (3 nhóm trong MT.SHS_GROUPS),
  *    bỏ tin có Nhóm / Trạng thái = "Loại"; cột "(duyệt)" ghi đè cột máy phân loại.
  *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard. Admin bấm "Tạo nhận định"
  *    để Claude (API Anthropic) viết từ số liệu kỳ, hoặc sửa tay. Key API đặt ở Script properties: ANTHROPIC_API_KEY.
@@ -36,7 +36,8 @@ var MT = {
   CACHE_KEY: 'marcom_overview_v6',
   CACHE_SEC: 21600, // tối đa của CacheService (6 tiếng); lịch mtDocSan làm mới mỗi giờ
   WARM_FROM: 6, WARM_TO: 22, // giờ VN lịch đọc sẵn chạy (ngoài khung này bỏ qua cho đỡ hạn mức)
-  SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
+  // Anh Hiệp 19/12: bỏ nhóm "Nhận định cổ phiếu SHS" (tin phân tích mã SHS), không hiện, không đếm trên Overview.
+  SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS'],
   DROP: 'Loại',
   // Không tính tin khai thác đời tư / lifestyle của Chủ tịch HĐQT và gia đình (anh Hiệp yêu cầu 14/12/2026).
   // 1) Tag phụ "Đời sống cá nhân" (máy hoặc người duyệt gắn). 2) Lưới an toàn: tiêu đề nhắc Chủ tịch + từ khóa đời tư.
