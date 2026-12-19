@@ -727,12 +727,14 @@ function applyData(d){
   if(!R) preset('month'); else renderAll();
 }
 async function load(fresh){
-  const cached = fresh ? null : localGet();
+  // Làm mới: giữ nguyên số đang xem trên trang, đọc lại ở nền rồi thay số khi xong (không che màn hình chờ).
+  const cached = fresh ? (D || localGet()) : localGet();
   if(cached){
-    try{ applyData(cached); }catch(e){ D = null; }
-    $('dataAt').textContent = (cached.at ? SHS.fmtDateTimeVN(cached.at) : '–') + ' · đang cập nhật…';
+    if(cached !== D){ try{ applyData(cached); }catch(e){ D = null; } }
+    $('dataAt').textContent = (cached.at ? SHS.fmtDateTimeVN(cached.at) : '–') + (fresh ? ' · đang đọc lại từ Sheet nguồn (có thể mất 1–2 phút)…' : ' · đang cập nhật…');
   }
   const quiet = !!(cached && D);
+  if(fresh) $('btnRefresh').disabled = true;
   if(!quiet) SHS.loading(true, fresh ? 'Đang đọc lại số liệu từ các Sheet nguồn…' : 'Đang tải số liệu…');
   try{
     const d = await SHS.api('marcom.overview', fresh ? { fresh:true } : {});
@@ -744,6 +746,7 @@ async function load(fresh){
     SHS.toast(e.message || 'Không tải được số liệu.', 'err');
   }finally{
     if(!quiet) SHS.loading(false);
+    if(fresh) $('btnRefresh').disabled = false;
   }
 }
 
@@ -2006,7 +2009,7 @@ $('btnInsSave').addEventListener('click', async () => {
   if(!SHS.guard(USER,'marcom')) return;
   if(SHS.can(USER,'marcom.admin')){
     $('insTools').style.display = 'flex';
-    $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (mất vài giây)';
+    $('btnRefresh').title = 'Đọc lại ngay từ các Sheet nguồn (có thể mất 1–2 phút, số cũ vẫn hiện trong lúc chờ)';
   }
   $('btnRefresh').addEventListener('click', () => load(SHS.can(USER,'marcom.admin')));
   await load(false);

@@ -15,8 +15,9 @@
  *  - Chuyển đổi — tab "Chuyển đổi" của chính Sheet dashboard.
  *  - LinkedIn: trang SHS theo ngày — tab LI_Trang_Ngay (Windsor.ai, NapLichSu.gs của Sheet nguồn ghi 7h sáng, có số từ 01/01/2026).
  *
- * Chỉ ĐỌC hai Sheet nguồn, không ghi gì vào đó. Kết quả được giữ 10 phút cho nhanh;
- * nút "Làm mới" trên trang (key Admin) đọc lại ngay.
+ * Chỉ ĐỌC hai Sheet nguồn, không ghi gì vào đó. Kết quả được nén và giữ sẵn tối đa 6 tiếng;
+ * lịch mtDocSan đọc lại mỗi giờ (6h–22h) nên người mở trang luôn có bản sẵn, không phải chờ.
+ * Nút "Làm mới" trên trang (key Admin) đọc lại ngay. Bật lịch: chạy mtBatDocSan một lần trong Apps Script.
  */
 
 var MT = {
@@ -32,8 +33,9 @@ var MT = {
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
   PR_ITEMS: 400,                // số tin về SHS gửi chi tiết lên trang
-  CACHE_KEY: 'marcom_overview_v5',
-  CACHE_SEC: 3600, // số liệu nguồn chỉ cập nhật mỗi sáng; quản trị viên có nút Đọc lại
+  CACHE_KEY: 'marcom_overview_v6',
+  CACHE_SEC: 21600, // tối đa của CacheService (6 tiếng); lịch mtDocSan làm mới mỗi giờ
+  WARM_FROM: 6, WARM_TO: 22, // giờ VN lịch đọc sẵn chạy (ngoài khung này bỏ qua cho đỡ hạn mức)
   SHS_GROUPS: ['Tin về SHS', 'Lãnh đạo SHS', 'Nhận định chuyên gia SHS', 'Nhận định cổ phiếu SHS'],
   DROP: 'Loại',
   // Không tính tin khai thác đời tư / lifestyle của Chủ tịch HĐQT và gia đình (anh Hiệp yêu cầu 14/12/2026).
@@ -128,7 +130,35 @@ function mtBuild_() {
 }
 
 function mtTry_(out, label, fn) {
+  var t0 = Date.now();
   try { fn(); } catch (e) { out.warnings.push(label + ': ' + (e && e.message ? e.message : e)); }
+  // Thời gian đọc từng phần (mili giây) để biết phần nào chậm; chỉ là số, không có nội dung nhạy cảm.
+  (out.ms = out.ms || {})[label] = Date.now() - t0;
+}
+
+/** Lịch chạy mỗi giờ: đọc sẵn số liệu và giữ trong bộ nhớ đệm để người mở trang không phải chờ. */
+function mtDocSan() {
+  var h = +Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'H');
+  if (h < MT.WARM_FROM || h > MT.WARM_TO) return;
+  var t0 = Date.now(), out = mtBuild_();
+  var ok = mtCachePut_(out);
+  console.log('mtDocSan: ' + (Date.now() - t0) + ' ms, bộ nhớ đệm ' + (ok ? 'đã lưu' : 'KHÔNG lưu được') + ', từng phần: ' + JSON.stringify(out.ms));
+}
+
+/** Chạy một lần trong Apps Script để bật lịch đọc sẵn mỗi giờ (chạy lại không tạo trùng). */
+function mtBatDocSan() {
+  mtTatDocSan();
+  ScriptApp.newTrigger('mtDocSan').timeBased().everyHours(1).create();
+  mtDocSan();
+  return 'Đã bật đọc sẵn mỗi giờ (' + MT.WARM_FROM + 'h–' + MT.WARM_TO + 'h).';
+}
+
+function mtTatDocSan() {
+  var n = 0;
+  ScriptApp.getProjectTriggers().forEach(function (tr) {
+    if (tr.getHandlerFunction() === 'mtDocSan') { ScriptApp.deleteTrigger(tr); n++; }
+  });
+  return n;
 }
 
 /* ============================ Kênh sở hữu ============================ */
@@ -503,18 +533,21 @@ function mtClaudeCall_(key, model, effort, userText) {
 function mtN_(v) { return toNumOrNull_(v); }
 function mtByDate_(a, b) { return a[0] < b[0] ? -1 : (a[0] > b[0] ? 1 : 0); }
 
-/** CacheService giới hạn 100KB mỗi khóa (tính theo byte). Chữ tiếng Việt có dấu tốn 2-3 byte,
- *  nên mỗi phần chỉ 30.000 ký tự để không bị từ chối (trước đây 90.000 ký tự có thể vượt giới hạn và bộ nhớ đệm không giữ được). */
+/** CacheService giới hạn 100KB mỗi khóa. Số liệu cả năm khá lớn nên nén gzip rồi chuyển base64 (toàn ký tự ASCII,
+ *  1 byte/ký tự), chia phần 90.000 ký tự. Trước đây lưu chữ thô 30.000 ký tự/phần và bỏ qua nếu quá 60 phần,
+ *  nên khi số liệu lớn lên, bộ nhớ đệm không giữ được và lần mở nào cũng phải đọc lại từ đầu. Trả true nếu lưu được. */
 function mtCachePut_(obj) {
   try {
     var c = CacheService.getScriptCache();
-    var s = JSON.stringify(obj), size = 30000, parts = {};
+    var gz = Utilities.gzip(Utilities.newBlob(JSON.stringify(obj), 'application/json'));
+    var s = Utilities.base64Encode(gz.getBytes()), size = 90000, parts = {};
     var n = Math.ceil(s.length / size);
-    if (n > 60) return;
+    if (n > 200) return false;
     for (var i = 0; i < n; i++) parts[MT.CACHE_KEY + '_' + i] = s.substr(i * size, size);
     parts[MT.CACHE_KEY] = String(n);
     c.putAll(parts, MT.CACHE_SEC);
-  } catch (e) { /* không giữ được thì lần sau đọc lại */ }
+    return true;
+  } catch (e) { console.log('mtCachePut_: ' + e); return false; }
 }
 
 function mtCacheClear_() {
@@ -535,7 +568,8 @@ function mtCacheGet_() {
     for (var i = 0; i < n; i++) keys.push(MT.CACHE_KEY + '_' + i);
     var got = c.getAll(keys), s = '';
     for (var j = 0; j < n; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
-    return JSON.parse(s);
+    var bytes = Utilities.base64Decode(s);
+    return JSON.parse(Utilities.ungzip(Utilities.newBlob(bytes, 'application/x-gzip')).getDataAsString());
   } catch (e) { return null; }
 }
 
