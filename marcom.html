@@ -766,13 +766,32 @@ function fbFollowersAt(d){
   if(a && b) return a.at >= b.at ? a : b;
   return a || b;
 }
+/** Chưa có số tổng tại ngày d: lấy số tổng gần nhất SAU d trừ dần số tăng ròng theo ngày (d, ngày đó].
+ *  Chỉ tính khi bảng theo ngày có đủ mọi ngày ở giữa; số này đánh dấu est (ước tính). */
+function backFill(rows, net, d, snap){
+  if(!snap) return null;
+  let s = 0, n = 0;
+  for(const x of (rows||[])){
+    if(x[0] > d && x[0] <= snap.at){ const v = net(x); if(v == null) return null; s += v; n++; }
+  }
+  const need = Math.round((new Date(snap.at) - new Date(d)) / 864e5);
+  if(n < need) return null;
+  return { v: snap.v - s, at: d, est: true };
+}
 function liFollowersAt(d){
-  const li = D.li || {};
-  return lastUpTo(li.days, col(li,'followers'), d);
+  const li = D.li || {}, iF = col(li,'followers'), iN = col(li,'newF');
+  const a = lastUpTo(li.days, iF, d);
+  if(a) return a;
+  const nx = (li.days||[]).find(x => x[0] > d && x[iF] != null && x[iF] !== '');
+  return nx ? backFill(li.days, x => x[iN] == null || x[iN] === '' ? null : +x[iN], d, { v: +nx[iF], at: nx[0] }) : null;
 }
 function ytSubsAt(d){
-  const tots = ((D.yt||{}).totals||[]).filter(t => t.d <= d && t.subs != null);
-  return tots.length ? { v: tots[tots.length-1].subs, at: tots[tots.length-1].d } : null;
+  const yt = D.yt || {}, all = (yt.totals||[]).filter(t => t.subs != null);
+  const tots = all.filter(t => t.d <= d);
+  if(tots.length) return { v: tots[tots.length-1].subs, at: tots[tots.length-1].d };
+  const nx = all.find(t => t.d > d);
+  const iG = col(yt,'subsGained'), iL = col(yt,'subsLost');
+  return nx ? backFill(yt.days, x => x[iG] == null || x[iG] === '' ? null : (+x[iG]) - (+x[iL]||0), d, { v: nx.subs, at: nx.d }) : null;
 }
 /** Số của mọi kênh trong kỳ r. */
 function calc(r){
@@ -1903,7 +1922,7 @@ function renderAll(){
   if(curTab === 'ct') renderGroups(c, p);
   if(curTab === 'pr') renderPr(c, p);
   if(curTab === 'kh') renderKh(c, p);
-  $('foot').textContent = 'Số liệu tổng hợp lúc ' + (D.at ? SHS.fmtDateTimeVN(D.at) : '–') + '. Trang giữ số liệu 10 phút; key Admin bấm "Làm mới" để đọc lại ngay.';
+  $('foot').textContent = 'Số liệu tổng hợp lúc ' + (D.at ? SHS.fmtDateTimeVN(D.at) : '–') + '. Máy chủ đọc sẵn số liệu mỗi giờ (6h–22h); key Admin bấm "Làm mới" để đọc lại ngay.';
 }
 
 if(window.Chart){ Chart.defaults.font.family = "'Inter',Arial,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = '#3F4D66'; Chart.defaults.borderColor = '#E3E8F0'; }
