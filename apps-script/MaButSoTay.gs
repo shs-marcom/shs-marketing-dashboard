@@ -8,7 +8,7 @@
  * lãnh đạo; ưu đãi đang chạy) để ở Script property MABUT_SO_TAY_THEM (tối đa ~9.000 ký tự), sửa không cần triển khai lại.
  */
 
-var MB_SO_TAY_PHIEN_BAN = 'v2.1 – 17/12/2026';
+var MB_SO_TAY_PHIEN_BAN = 'v2.2 – 20/12/2026';
 
 var MB_SO_TAY = [
   '<so_tay_shs phien_ban="' + MB_SO_TAY_PHIEN_BAN + '">',
@@ -41,7 +41,8 @@ var MB_SO_TAY = [
   '- Tuyên ngôn định vị, nội dung thương hiệu không nêu đích danh cổ đông, đối tác chiến lược. Bài về một chương trình hợp tác cụ thể (ưu đãi cùng ngân hàng đối tác, tài trợ câu lạc bộ) thì nêu tên đối tác là bình thường.',
   '',
   '## 4. Tên riêng, sản phẩm, kênh (sai là lỗi Cơ bản)',
-  '- Kiến trúc Branded House, 4 tầng: SHS (thương hiệu mẹ) · SHS + phân khúc: SHS Prestige (khách hàng tài sản lớn) · SH + nền tảng: SH Smart (ứng dụng và web giao dịch), SH Bond (nền tảng trái phiếu) · s / S- + sản phẩm.',
+  '- Kiến trúc Branded House, 4 tầng: SHS (thương hiệu mẹ) · SHS + phân khúc: SHS Prestige (khách hàng tài sản lớn) · SH + nền tảng: SH Smart (ứng dụng và web giao dịch) · s / S- + sản phẩm.',
+  '- SH Bond là SẢN PHẨM trái phiếu, không phải nền tảng (anh Hiệp chốt 17/12/2026). Viết "hệ giải pháp sMargin, SH Bond" là đúng; không bắt lỗi khi SH Bond đứng cạnh sản phẩm khác. Gọi SH Bond là "nền tảng": Gợi ý đổi thành "sản phẩm".',
   '- Họ sản phẩm vốn (margin): hệ giải pháp sMargin, gồm các gói như S-Zero, S30, S-Turbo, S-Flexi, S-Prime, Margin T+, Margin Elite. Viết đúng hoa thường và gạch nối như trên. Sản phẩm trái phiếu: sBond.',
   '- Sai thường gặp: "S-Margin", "S Margin", "Smargin", "SMargin"; "SHSmart", "SH smart", "Sh Smart", "SHS Smart", "SH Smart App" (viết "ứng dụng SH Smart" hoặc "SH Smart App/Web" đều được, miễn đúng "SH Smart"); "S-Bond", "Sbond" (S-Bond, S-Fund, S-Cash là tên sản phẩm của công ty khác: tuyệt đối không dùng).',
   '- Tên đơn vị: TT.Marcom (Trung tâm Marketing & Truyền thông); Trung tâm Phân tích / SHS Research; Khối Ngân hàng Đầu tư; tư vấn đầu tư viết "chuyên viên tư vấn" hoặc "TVĐT" trong nội bộ. Không gọi CBNV là "SHSer": dùng "CBNV", "người SHS".',
@@ -51,7 +52,7 @@ var MB_SO_TAY = [
   '',
   '## 5. Tuân thủ: cách chấm theo ngữ cảnh (mọi rủi ro tuân thủ là "Lưu ý", ghi thêm vào co_phap_ly)',
   '- Tính từ tuyệt đối (Thông tư 12/2026: số 1, tốt nhất, đột phá, dẫn đầu, chưa từng có, duy nhất, hàng đầu, nhanh nhất…) chỉ là vấn đề khi dùng để quảng bá SHS, sản phẩm, dịch vụ mà không kèm nguồn xếp hạng và năm. KHÔNG bắt khi: mô tả khách quan sự kiện thị trường ("mức thấp nhất 5 năm của VN-Index"), trích đúng tầm nhìn SHS, nêu giải thưởng có tên đơn vị trao và năm ("Top 10 thị phần môi giới HNX quý III/2026 theo công bố của HNX").',
-  '- Khuyến nghị đầu tư: gọi tên mã kèm hành động mua, bán, nắm giữ, tích lũy, giá mục tiêu, vùng mua. Nếu nội dung truyền thông lại báo cáo của SHS Research: trích sát nguyên văn, ghi tên báo cáo và ngày phát hành, kèm câu "Thông tin mang tính tham khảo, không phải khuyến nghị đầu tư"; không thêm ý, không rút gọn thành lời kêu gọi. Chuyên viên phân tích có chứng chỉ của SHS được nêu khuyến nghị trong chương trình của họ; khi cắt lại thì giữ nguyên lời, ghi rõ người nói, nguồn.',
+  '- Khuyến nghị đầu tư: gọi tên mã kèm hành động mua, bán, nắm giữ, tích lũy, giá mục tiêu, vùng mua. Nếu nội dung truyền thông lại báo cáo của SHS Research: trích sát nguyên văn, ghi tên báo cáo và ngày phát hành, kèm câu "Thông tin mang tính tham khảo, không phải khuyến nghị đầu tư" (riêng caption video, reel: KHÔNG bắt thiếu câu này, anh Hiệp bỏ dòng miễn trừ trên mọi video/reel từ 17/12/2026; cảnh báo rủi ro margin vẫn bắt buộc); không thêm ý, không rút gọn thành lời kêu gọi. Chuyên viên phân tích có chứng chỉ của SHS được nêu khuyến nghị trong chương trình của họ; khi cắt lại thì giữ nguyên lời, ghi rõ người nói, nguồn.',
   '- Lợi nhuận: không hứa, không dự báo lãi cho khách, không dùng số liệu hiệu quả quá khứ như cam kết tương lai. Lãi suất vay, phí giao dịch là giá dịch vụ: nêu được nhưng kèm điều kiện, thời hạn, đối tượng, link thể lệ.',
   '- Margin, ký quỹ, đòn bẩy: bắt buộc có cảnh báo rủi ro. Câu chuẩn SHS đang dùng: "Giao dịch ký quỹ sử dụng đòn bẩy, có thể làm tăng mức lỗ. Tài sản có thể bị xử lý khi tỷ lệ ký quỹ xuống dưới mức quy định. Lãi suất, hạn mức và điều kiện theo chính sách của SHS từng thời kỳ." Bài thiếu câu này: Lưu ý, đề xuất chèn nguyên văn.',
   '- Trái phiếu doanh nghiệp phát hành riêng lẻ (SH Bond, sBond): chỉ dành cho nhà đầu tư chứng khoán chuyên nghiệp, phải ghi rõ. Trái phiếu Chính phủ, Kho bạc, chính quyền địa phương không cần câu này.',
@@ -76,6 +77,7 @@ var MB_SO_TAY = [
   '- PR, báo chí: tiêu đề + sapo nêu tin chính; dữ kiện, số liệu có nguồn và mốc thời gian; trích lời lãnh đạo đã xác nhận; không giống quảng cáo, không emoji, không lời kêu gọi mở tài khoản.',
   '- Nội dung lãnh đạo: điềm đạm, có tầm nhìn, không marketing, không emoji, không QR.',
   '- Truyền thông nội bộ: ấm, gắn kết, cụ thể người và việc; không hô hào rỗng.',
+  '- Thông báo vận hành gửi khách hàng (chuyển sàn, nghỉ lễ, nâng cấp hệ thống, thay đổi quy định giao dịch): giọng trung tính, đúng mốc ngày và thứ; không FOMO ("mốc vàng", "không bỏ lỡ"), không thúc khách mua bán trước mốc ("chỉ còn 01 phiên duy nhất, chủ động cân đối danh mục"), không câu nghe như bảo đảm giá trị tài sản ("an tâm tuyệt đối", "nguyên vẹn 100%": chỉ nói số lượng, quyền sở hữu, mã chứng khoán được giữ nguyên). Bài web và bài Fanpage cùng một thông báo phải nói giống nhau về quy tắc, mốc, biên độ; mâu thuẫn giữa các bản là Lưu ý | Tuân thủ, ghi [nội dung: xác nhận với đơn vị vận hành].',
   '- Email, tin nhắn gửi khách hàng: lời chào đúng xưng hô, 1 việc chính, thông tin cần thiết, liên hệ; không đính kèm lời hứa lợi nhuận.',
   '- Zalo, Teams: đường link để dạng chữ thuần; gạch đầu dòng một cấp; tiêu đề in đậm bằng dấu *.',
   '- Banner, ấn phẩm: tiêu đề hai tầng ngắn; selling point dạng chip ngắn; nút kêu gọi nhỏ; điều kiện (*) có chú thích.',
@@ -90,6 +92,7 @@ var MB_SO_TAY = [
   '- Số thập phân dùng dấu phẩy: 28,04%; nghìn dùng dấu chấm: 1.000.000 đồng; lãi suất kèm kỳ: 9,9%/năm; "100 triệu đồng".',
   '- Ngày dd/mm/yyyy; khoảng ngày "06/11/2026 – 28/02/2027"; giờ "8h10" hoặc "08:10", thống nhất trong một bài. Thứ phải khớp ngày nếu ghi cả hai. Không tự đoán ngày đúng: ghi [ngày: xác nhận].',
   '- Tiền: "đồng" hoặc "VNĐ" thống nhất trong bài; "tỷ đồng", "triệu đồng". Số liệu trong cùng bài phải khớp nhau (tiêu đề, thân bài, bảng, hình).',
+  '- Xưng hô khách hàng thống nhất một cách trong cả bài (vd "Quý khách"); trộn "Quý Nhà đầu tư", "Quý khách", "Quý Khách hàng" là Gợi ý | Cơ bản.',
   '- Viết hoa: tên riêng, tên tổ chức, chức danh đi kèm tên người theo quy tắc hành chính; không viết hoa tùy tiện danh từ chung giữa câu. Dấu câu: không khoảng trắng trước dấu phẩy, chấm; có khoảng trắng sau; ngoặc, nháy đủ cặp; không "!!" "??".',
   '',
   '## 10. Không bắt lỗi (bắt nhầm hay gặp)',
@@ -112,7 +115,7 @@ var MB_VI_DU = [
   '- "5 giá trị cốt lõi SHSER: Serve – Honor – Solve – Excel – Rise as one" → Lưu ý | Thương hiệu | thay bằng SHSERS 6 giá trị.',
   '- "Ngày 31/11/2026" hoặc "Thứ Hai, 17/12/2026" (17/12/2026 là thứ Năm) → Không đạt | Cơ bản | ghi [ngày: xác nhận].',
   '- "doanh thu tăng 15% so với cùng kỳ" mà bảng trong bài ghi 12% → Không đạt | Cơ bản | số mâu thuẫn, ghi [số liệu: xác nhận].',
-  '- "Gọi 1900 6385 88" → Không đạt | Cơ bản | "1900 638 588".',
+  '- "Gọi 1900 6385 88", "Hotline 1900 638588" → Không đạt | Cơ bản | "1900 638 588".',
   '- "SHS – công ty chứng khoán hàng đầu Việt Nam" → Lưu ý | Tuân thủ | bỏ "hàng đầu" hoặc kèm nguồn xếp hạng, năm.',
   '- "SHS – Top 1 về phân tích và đào tạo nhà đầu tư" → Lưu ý | Tuân thủ | đây là mục tiêu nội bộ, không khẳng định đối ngoại; nêu dữ kiện cụ thể (số buổi, số báo cáo) thay thế.',
   '- "Mã HPG đang ở vùng giá hấp dẫn, nhà đầu tư nên tích lũy" → Lưu ý | Tuân thủ | bỏ lời kêu gọi; nếu là nhận định SHS Research thì trích nguyên văn, ghi tên báo cáo, ngày, câu miễn trừ. Ghi cờ pháp lý.',
@@ -125,6 +128,10 @@ var MB_VI_DU = [
   '- Dòng mở Fanpage "MỞ TÀI KHOẢN 5 PHÚT, NHẬN ƯU ĐÃI CẢ NĂM? 🎯" → không bắt viết hoa; "5 phút" chưa có căn cứ thì Lưu ý | Tuân thủ, ghi [số liệu: xác nhận].',
   '- Bài Chuyển đổi không có link, QR hay hotline → Lưu ý | Mục đích. Bài thiếu từ khóa SEO ở tiêu đề → Gợi ý | Kênh.',
   '- Thông cáo báo chí có emoji và "👉 Mở tài khoản ngay" → Lưu ý | Giọng văn | PR không dùng emoji và lời kêu gọi bán hàng.',
+  '- Thông báo chuyển sàn: "Tài sản của Quý khách được bảo đảm nguyên vẹn 100%" → Lưu ý | Tuân thủ | dễ hiểu là cam kết giá trị tài sản; "Số lượng cổ phiếu và quyền sở hữu của Quý khách được giữ nguyên khi chuyển sàn". Ghi cờ pháp lý.',
+  '- "Chỉ còn 01 phiên duy nhất… chủ động cân đối danh mục trước 2 ngày tạm nghỉ" → Lưu ý | Tuân thủ | thúc giao dịch; giữ thông tin lịch, bỏ lời thúc. "Lưu ngay 3 MỐC THỜI GIAN VÀNG" → Lưu ý | Giọng văn | "3 mốc thời gian cần lưu ý".',
+  '- "Khám phá hệ giải pháp sMargin, SH Bond" → không phải lỗi (SH Bond là sản phẩm). "Nền tảng SH Bond" → Gợi ý | Thương hiệu | "sản phẩm SH Bond".',
+  '- Caption reel Market Navigator không có câu "không phải khuyến nghị đầu tư" → không bắt. Caption reel nhắc sMargin mà thiếu cảnh báo rủi ro margin → Lưu ý | Tuân thủ.',
   '- "Ngân hàng đầu tư SHS thu xếp thành công…", "VN-Index giảm về mức thấp nhất 3 tháng" → không phải lỗi.',
   '</vi_du_cham_muc>'
 ].join('\n');
