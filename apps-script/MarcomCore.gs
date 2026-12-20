@@ -75,13 +75,30 @@ var MarcomCore = (function () {
     if(a && b) return a.at >= b.at ? a : b;
     return a || b;
   }
+  function backFill(rows, net, d, snap){
+    if(!snap) return null;
+    let s = 0, n = 0;
+    for(const x of (rows||[])){
+      if(x[0] > d && x[0] <= snap.at){ const v = net(x); if(v == null) return null; s += v; n++; }
+    }
+    const need = Math.round((new Date(snap.at) - new Date(d)) / 864e5);
+    if(n < need) return null;
+    return { v: snap.v - s, at: d, est: true };
+  }
   function liFollowersAt(d){
-    const li = D.li || {};
-    return lastUpTo(li.days, col(li,'followers'), d);
+    const li = D.li || {}, iF = col(li,'followers'), iN = col(li,'newF');
+    const a = lastUpTo(li.days, iF, d);
+    if(a) return a;
+    const nx = (li.days||[]).find(x => x[0] > d && x[iF] != null && x[iF] !== '');
+    return nx ? backFill(li.days, x => x[iN] == null || x[iN] === '' ? null : +x[iN], d, { v: +nx[iF], at: nx[0] }) : null;
   }
   function ytSubsAt(d){
-    const tots = ((D.yt||{}).totals||[]).filter(t => t.d <= d && t.subs != null);
-    return tots.length ? { v: tots[tots.length-1].subs, at: tots[tots.length-1].d } : null;
+    const yt = D.yt || {}, all = (yt.totals||[]).filter(t => t.subs != null);
+    const tots = all.filter(t => t.d <= d);
+    if(tots.length) return { v: tots[tots.length-1].subs, at: tots[tots.length-1].d };
+    const nx = all.find(t => t.d > d);
+    const iG = col(yt,'subsGained'), iL = col(yt,'subsLost');
+    return nx ? backFill(yt.days, x => x[iG] == null || x[iG] === '' ? null : (+x[iG]) - (+x[iL]||0), d, { v: nx.subs, at: nx.d }) : null;
   }
   function calc(r){
     const fb = D.fb || {}, yt = D.yt || {}, web = D.web || {}, ws = D.webSrc || null;
