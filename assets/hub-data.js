@@ -38,7 +38,7 @@ window.HUB_DATA = {
     agent: 'Ma Lịch | lịch nội dung, hẹn giờ đăng Fanpage, YouTube sau khi duyệt | đề xuất', people: '',
     sys: 'Nguyên tắc: không bài nào lên kênh khi chưa có người duyệt đúng bài đó', next: 'Anh chọn có làm mảng này trước không' },
   { id: 'noibo', name: 'Truyền thông nội bộ', state: 'Đang chạy', label: 'Ma Xó đang làm việc',
-    agent: 'Ma Xó | tự quét bài mới ở kênh nội bộ và trang của SHS, biên tập, hẹn giờ đăng lên trang nội bộ (anh Hiệp và Ms Nhi hậu kiểm); chỉ gửi email khi có bài lên; khoảng 11h, 14h, 17h hằng ngày | chạy\nMa Loa | soạn sẵn tin chia sẻ bài mới cho Zalo, Teams | đề xuất', people: 'Ms Nhi | VHDN & TTNB | ảnh: A4\nMs Phương | hỗ trợ chung | ảnh: A8', sys: '',
+    agent: 'Ma Xó | tự quét bài mới ở kênh nội bộ và trang của SHS, biên tập, hẹn giờ đăng lên trang nội bộ (anh Hiệp và Ms Nhi hậu kiểm); chỉ gửi email khi có bài lên; khoảng 11h, 14h, 17h hằng ngày | chạy\nMa Loa | soạn sẵn tin chia sẻ bài mới cho Zalo, Teams | đề xuất', people: 'Ms Nhi | VHDN & TTNB | ảnh: A4\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Trang Ma Xó trên dashboard (cần quyền Ma Xó)\nGửi bài Ma Xó bỏ sót, yêu cầu gỡ bài hẹn: Ma Xó làm ở lượt quét kế tiếp\nTạm dừng, danh sách loại trừ, nhật ký từng lượt quét',
     next: 'Ma Xó tự đăng, anh Hiệp và Ms Nhi hậu kiểm' },
   { id: 'sukien', name: 'Sự kiện', state: 'Còn trống', label: 'Còn trống', agent: '', people: '', sys: '',
     next: 'Anh bổ sung người phụ trách và việc' },

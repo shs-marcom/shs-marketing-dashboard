@@ -17,7 +17,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.7.4';
+var API_VERSION = '2.8.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -83,7 +83,9 @@ var MODULES = [
   { id: 'listening', name: 'Trạm lắng nghe', levels: { xem: 'Xem', quanly: 'Đọc lại ngay từ Sheet SHS Listening' } },
   { id: 'product', name: 'Product marketing', levels: { xem: 'Xem báo cáo', lam: 'Nhập liệu, duyệt bài (vào Quản trị dữ liệu)' } },
   // Ma Bút mở cho mọi key được cấp quyền (anh Hiệp chốt 17/12/2026). Muốn khóa lại cho riêng Super Admin: thêm superOnly: true.
-  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và AI', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } }
+  { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và AI', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } },
+  // Ma Xó: bàn điều khiển agent đăng bài nội bộ (MaXo.gs, 23/12/2026).
+  { id: 'maxo', name: 'Ma Xó (đăng bài nội bộ)', levels: { xem: 'Xem hàng chờ, nhật ký', lam: 'Gửi bài bị sót, yêu cầu gỡ bài hẹn', quanly: 'Tạm dừng, danh sách loại trừ, cấp phiên cho Ma Xó' } }
 ];
 var ROLES = { super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
 /* Nhãn quyền dùng trong thông báo lỗi; dựng từ MODULES. */
@@ -131,7 +133,10 @@ function route_(b) {
   if (action === 'login') return login_(b);
   if (action === 'ping') return { ok: true, version: API_VERSION };
 
+  if (action.indexOf('maxo.bot.') === 0 && b.botToken) return maXoBotRoute_(action, b); // Ma Xó tự gọi bằng phiên riêng (MaXo.gs)
+
   var s = requireSession_(b.token);
+  if (action.indexOf('maxo.') === 0) { requirePerm_(s, 'maxo'); return maXoRoute_(action, s, b); } // trang Ma Xó
   if (action.indexOf('kanban.') === 0) { requirePerm_(s, 'kanban'); return kanbanRoute_(action, s, b); } // Bảng việc Marcom + Ma Lôm Côm (Kanban.gs, MaLomCom.gs)
   if (action.indexOf('mabut.') === 0) { requirePerm_(s, 'mabut.edit'); return maButRoute_(action, s, b); } // Ma Bút rà nội dung (MaBut.gs)
   switch (action) {

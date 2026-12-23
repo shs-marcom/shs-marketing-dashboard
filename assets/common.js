@@ -138,9 +138,9 @@
   /* ---------------- Phân quyền theo phần ----------------
    * Máy chủ quyết định quyền; trang chỉ ẩn lối vào và báo khi key chưa được cấp. */
   var PAGE_PERM = { 'index.html': 'hub', 'marcom.html': 'marcom', 'product.html': 'product', 'listening.html': 'listening',
-    'kanban.html': 'kanban', 'mabut.html': 'mabut.edit', 'cms.html': 'product.edit' };
+    'kanban.html': 'kanban', 'mabut.html': 'mabut.edit', 'maxo.html': 'maxo', 'cms.html': 'product.edit' };
   var PAGE_NAME = { 'index.html': 'Trang chủ (Tàu Marcom)', 'marcom.html': 'MARCOM OVERVIEW', 'product.html': 'Product marketing',
-    'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'mabut.html': 'Ma Bút rà nội dung', 'cms.html': 'Nhập liệu' };
+    'listening.html': 'Trạm lắng nghe', 'kanban.html': 'Bảng việc', 'mabut.html': 'Ma Bút rà nội dung', 'maxo.html': 'Ma Xó đăng bài nội bộ', 'cms.html': 'Nhập liệu' };
   function can(user, perm) {
     if (!user) return false;
     if (user.owner || user.super) return true;
@@ -205,6 +205,7 @@
     ['listening.html', 'Trạm lắng nghe', 'listening'],
     ['product.html', 'Product marketing', 'product'],
     ['mabut.html', 'Ma Bút', 'mabut.edit'],
+    ['maxo.html', 'Ma Xó', 'maxo'],
     ['cms.html', 'Nhập liệu', 'product.edit']
   ];
   function isAdmin(user) {

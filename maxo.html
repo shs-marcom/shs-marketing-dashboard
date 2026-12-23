@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Xó – Đăng bài nội bộ</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+:root{ --muted:#5A6780; --panel:#fff; --xo:#8fa9d6; --xodk:#33507f; --xolt:#e2eaf8; --xobg:#f4f7fd;
+  --redtx:#C62A1E; --redbg:#FFEDEA; --ambtx:#A86A00; --ambbg:#FFF6E0; --grntx:#0E8A52; --grnbg:#E6F7EE; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+a{color:var(--xodk)}
+.wrap{display:none;max-width:1280px;margin:0 auto;padding:16px 20px 40px}
+.wrap.on{display:block}
+.shell{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:15px;color:var(--navy);margin:0 0 10px;font-weight:800}
+.card h2 small{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
+
+.hero{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#0A2762 0%,#1f3d73 55%,#33507f 100%);color:#fff;border-radius:14px;padding:14px 20px;margin-bottom:16px}
+.hero .ma{flex:none;width:92px;height:96px}
+.hero .ma svg{width:100%;height:100%}
+.hero h2{margin:0;font-size:20px;font-weight:800}
+.hero h2 span{color:var(--xolt)}
+.hero p{margin:4px 0 0;font-size:13px;opacity:.92;max-width:760px}
+.flt{animation:xoFloat 3.2s ease-in-out infinite}
+@keyframes xoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+
+.status{display:flex;gap:10px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;border-radius:20px;padding:3px 11px;background:var(--grnbg);color:var(--grntx)}
+.pill.off{background:var(--ambbg);color:var(--ambtx)}
+.pill.err{background:var(--redbg);color:var(--redtx)}
+.pill.mut{background:var(--xobg);color:var(--xodk)}
+.kv{font-size:13px;color:var(--muted);margin-top:8px}
+.kv b{color:var(--ink);font-weight:600}
+
+label.f{display:block;font-size:11px;font-weight:700;color:var(--navy);text-transform:uppercase;letter-spacing:.5px;margin:12px 0 5px}
+select,input[type=text],input[type=date],input[type=number],textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink);background:#fff}
+textarea{min-height:90px;resize:vertical}
+select:focus,input:focus,textarea:focus{border-color:var(--xodk);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--xodk);background:var(--xobg);border-radius:6px;padding:6px 9px;margin-top:8px}
+.acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn-xo{border:0;border-radius:9px;background:var(--xodk);color:#fff;font:inherit;font-weight:700;padding:9px 16px;cursor:pointer}
+.btn-xo:hover{background:#26406a}
+.btn-xo:disabled{opacity:.55;cursor:wait}
+.lnk{background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:var(--redtx);cursor:pointer;text-decoration:underline}
+
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 12px;font:inherit;font-size:12.5px;cursor:pointer}
+.tabs button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+table.t th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);text-align:left;font-weight:700;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td .sub{display:block;font-size:12px;color:var(--muted)}
+table.t a{word-break:break-all}
+.st{display:inline-block;font-size:11.5px;font-weight:700;border-radius:12px;padding:1px 8px;white-space:nowrap}
+.st.wait{background:var(--ambbg);color:var(--ambtx)}
+.st.ok{background:var(--grnbg);color:var(--grntx)}
+.st.no{background:var(--xobg);color:var(--muted)}
+.st.warn{background:var(--redbg);color:var(--redtx)}
+.empty{color:var(--muted);font-size:13px;padding:10px 2px}
+.err{display:none;background:var(--redbg);color:var(--redtx);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:12px}
+
+/* Bàn làm việc của Ma Xó (maxo.html?ma=1) */
+.bot .job{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.bot .job .h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.bot .job .row3{display:grid;grid-template-columns:180px 1fr 1fr auto;gap:8px;margin-top:8px}
+.bot pre{white-space:pre-wrap;font:inherit;font-size:13px;background:var(--xobg);border-radius:8px;padding:8px 10px;margin:6px 0 0}
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .row2,.bot .job .row3{grid-template-columns:1fr}
+  .hero{flex-direction:column;text-align:center}
+  table.t thead{display:none}
+  table.t,table.t tbody,table.t tr,table.t td{display:block;width:100%}
+  table.t tr{border:1px solid var(--line);border-radius:8px;padding:4px 6px;margin-bottom:8px}
+  table.t td{border:0;padding:3px 2px}
+}
+@media (prefers-reduced-motion:reduce){.flt{animation:none}}
+</style>
+</head>
+<body>
+<header class="shs-top">
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div>
+    <h1>MA XÓ – ĐĂNG BÀI NỘI BỘ</h1>
+    <div class="sub">Bàn điều khiển agent đăng bài lên trang nội bộ – TT.Marcom SHS</div>
+  </div>
+  <div class="spacer"></div>
+  <div id="userSlot"></div>
+</header>
+
+<!-- Trang dành cho người dùng -->
+<div class="wrap" id="wrap">
+  <div class="hero">
+    <div class="ma flt" id="heroMa"></div>
+    <div>
+      <h2><span>Ma Xó</span> quét, biên tập và hẹn giờ đăng bài nội bộ</h2>
+      <p>Ma Xó chạy khoảng 11h, 14h, 17h mỗi ngày, tự đăng và chỉ gửi email khi có bài lên; bộ phận Truyền thông nội bộ hậu kiểm. Ở đây anh/chị gửi bài Ma Xó bỏ sót, yêu cầu gỡ bài đã hẹn, xem nhật ký từng lượt quét.</p>
+    </div>
+  </div>
+  <div class="err" id="err"></div>
+
+  <div class="shell">
+  <section>
+    <div class="card">
+      <h2>Tình trạng</h2>
+      <div class="status" id="status"><span class="pill mut">Đang tải…</span></div>
+      <div class="kv" id="statusKv"></div>
+    </div>
+
+    <div class="card" id="sendCard" style="display:none">
+      <h2>Gửi việc cho Ma Xó</h2>
+      <label class="f" for="rType">Loại</label>
+      <select id="rType"><option>Đăng thêm</option><option>Gỡ bài hẹn</option></select>
+      <label class="f" for="rLink">Link bài</label>
+      <input type="text" id="rLink" placeholder="Dán link bài trong nhóm nội bộ hoặc trên Trang SHS">
+      <label class="f" for="rNote">Ghi chú cho Ma Xó (không bắt buộc)</label>
+      <textarea id="rNote" placeholder="VD: đăng kèm ảnh thứ 2–5; giờ đăng mong muốn; lý do gỡ"></textarea>
+      <div class="hint" id="rHint">Ma Xó làm ở lượt quét thành công kế tiếp, vẫn theo quy tắc biên tập và danh sách loại trừ. Bài có thông tin nhạy cảm Ma Xó sẽ hỏi lại trước khi đăng.</div>
+      <div class="acts"><button class="btn-xo" id="rSend" type="button">Gửi cho Ma Xó</button></div>
+    </div>
+
+    <div class="card" id="adminCard" style="display:none">
+      <h2>Quản lý Ma Xó</h2>
+      <label class="f">Tạm dừng đăng bài</label>
+      <div class="row2">
+        <div><input type="date" id="pUntil" aria-label="Chạy lại sau ngày"></div>
+        <div><input type="text" id="pReason" placeholder="Lý do (không bắt buộc)"></div>
+      </div>
+      <div class="hint">Để trống ngày = dừng tới khi bật lại. Khi tạm dừng, Ma Xó vẫn ghé để ghi nhật ký nhưng không đăng, không hẹn bài mới.</div>
+      <div class="acts"><button class="btn-xo" id="pBtn" type="button">Tạm dừng</button></div>
+
+      <label class="f" for="exText">Danh sách loại trừ <small style="text-transform:none;font-weight:500">(mỗi dòng một mục: từ khóa, chủ đề, link nhóm/bài không đăng)</small></label>
+      <textarea id="exText" placeholder="VD: tuyển dụng nội bộ&#10;thông báo lương thưởng"></textarea>
+      <div class="acts"><button class="ui-btn" id="exSave" type="button">Lưu danh sách loại trừ</button></div>
+
+      <label class="f">Phiên làm việc của Ma Xó</label>
+      <div class="kv" id="botKv"></div>
+      <div class="hint">Bấm cấp phiên trên đúng trình duyệt Ma Xó đang chạy. Phiên chỉ dùng được cho các việc của Ma Xó ở trang này, hết hạn sau 60 ngày, thu hồi được bất cứ lúc nào.</div>
+      <div class="acts"><button class="ui-btn" id="botGrant" type="button">Cấp phiên trên trình duyệt này</button><button class="lnk" id="botRevoke" type="button">Thu hồi phiên</button></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>Việc đã gửi cho Ma Xó</h2>
+      <div class="tabs" id="reqTabs"><button class="on" data-f="open" type="button">Đang chờ</button><button data-f="all" type="button">Tất cả</button></div>
+      <div id="reqs"><p class="empty">Đang tải…</p></div>
+    </div>
+    <div class="card">
+      <h2>Nhật ký các lượt quét <small>40 lượt gần nhất</small></h2>
+      <div id="logs"><p class="empty">Đang tải…</p></div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<!-- Bàn làm việc của Ma Xó: maxo.html?ma=1 -->
+<div class="wrap bot" id="botWrap">
+  <div class="card">
+    <h2>Bàn làm việc của Ma Xó</h2>
+    <div class="err" id="bErr"></div>
+    <div class="status" id="bStatus"></div>
+    <label class="f">Danh sách loại trừ</label>
+    <pre id="bEx">–</pre>
+  </div>
+  <div class="card">
+    <h2>Việc chờ <small>cũ trước, làm ở lượt này</small></h2>
+    <div id="bJobs"><p class="empty">Đang tải…</p></div>
+  </div>
+  <div class="card">
+    <h2>Ghi nhật ký lượt quét</h2>
+    <div class="row2">
+      <div><label class="f" for="lResult">Kết quả</label><select id="lResult"></select></div>
+      <div><label class="f" for="lCount">Số bài đã đăng / hẹn</label><input type="number" id="lCount" min="0" value="0"></div>
+    </div>
+    <label class="f" for="lDetail">Chi tiết</label>
+    <textarea id="lDetail" placeholder="Bài đã đăng/hẹn giờ, bài bỏ qua và lý do, bài chờ người xem"></textarea>
+    <label class="f" for="lLinks">Link bài trên trang nội bộ (mỗi dòng một link)</label>
+    <textarea id="lLinks" style="min-height:60px"></textarea>
+    <div class="acts"><button class="btn-xo" id="lSave" type="button">Ghi nhật ký</button></div>
+  </div>
+</div>
+
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/maagents.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = SHS.esc;
+const MA = i => window.MAG ? MAG.draw('Ma Xó', i) : '';
+const BOT_KEY = 'shs_maxo_bot';
+const fmt = s => s ? SHS.fmtDateTimeVN(s) : '';
+const fmtD = s => s ? SHS.fmtDateVN(s) : '';
+const stCls = s => /Chờ/.test(s) ? 'wait' : /Đã đăng|Đã hẹn|Đã gỡ|Có bài/.test(s) ? 'ok' : /Cần người|Lỗi/.test(s) ? 'warn' : 'no';
+const link = u => /^https?:\/\//i.test(u) ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(u.length > 70 ? u.slice(0, 67) + '…' : u) + '</a>' : esc(u);
+const showErr = (el, e) => { el.textContent = e ? (e.message || String(e)) : ''; el.style.display = e ? 'block' : 'none'; };
+const botToken = () => { try { return JSON.parse(localStorage.getItem(BOT_KEY) || 'null'); } catch(e){ return null; } };
+
+/* ================= Trang người dùng ================= */
+let S = null, FILTER = 'open';
+
+function renderStatus(){
+  const p = S.pause || {}, last = (S.log || [])[0];
+  let h = p.on ? '<span class="pill off">Đang tạm dừng' + (p.until ? ' tới hết ' + esc(fmtD(p.until)) : '') + '</span>' : '<span class="pill">Đang chạy</span>';
+  if(last) h += '<span class="pill ' + (last.result === 'Lỗi' ? 'err' : 'mut') + '">Lượt gần nhất: ' + esc(last.result) + '</span>';
+  $('status').innerHTML = h;
+  const kv = [];
+  if(p.on && p.reason) kv.push('Lý do tạm dừng: <b>' + esc(p.reason) + '</b> (' + esc(p.by || '') + ')');
+  if(last) kv.push('Quét lần cuối: <b>' + esc(fmt(last.at)) + '</b>');
+  kv.push('Việc đang chờ: <b>' + S.requests.filter(r => r.status === 'Chờ Ma Xó').length + '</b>');
+  kv.push('Mục loại trừ: <b>' + (S.excludeCount || 0) + '</b>');
+  if(S.bot && S.bot.lastSeen) kv.push('Ma Xó ghé lần cuối: <b>' + esc(fmt(S.bot.lastSeen)) + '</b>');
+  $('statusKv').innerHTML = kv.join(' · ');
+}
+
+function renderReqs(){
+  const list = FILTER === 'open' ? S.requests.filter(r => r.status === 'Chờ Ma Xó') : S.requests;
+  if(!list.length){ $('reqs').innerHTML = '<p class="empty">' + (FILTER === 'open' ? 'Không có việc nào đang chờ.' : 'Chưa có yêu cầu nào.') + '</p>'; return; }
+  $('reqs').innerHTML = '<table class="t"><thead><tr><th>Loại</th><th>Bài</th><th>Trạng thái</th></tr></thead><tbody>' + list.map(r => {
+    const mine = S.canEdit && r.status === 'Chờ Ma Xó' && (r.by === S.me || S.canAdmin);
+    return '<tr><td>' + esc(r.type) + '<span class="sub">' + esc(r.by) + ' · ' + esc(fmt(r.at)) + '</span></td>' +
+      '<td>' + link(r.link) + (r.note ? '<span class="sub">' + esc(r.note) + '</span>' : '') +
+      (r.postLink ? '<span class="sub">Trên trang nội bộ: ' + link(r.postLink) + '</span>' : '') + '</td>' +
+      '<td><span class="st ' + stCls(r.status) + '">' + esc(r.status) + '</span>' +
+      (r.result ? '<span class="sub">' + esc(r.result) + '</span>' : '') + (r.doneAt ? '<span class="sub">' + esc(fmt(r.doneAt)) + '</span>' : '') +
+      (mine ? '<br><button class="lnk" data-cancel="' + esc(r.id) + '" type="button">Hủy</button>' : '') + '</td></tr>';
+  }).join('') + '</tbody></table>';
+}
+
+function renderLogs(){
+  if(!S.log.length){ $('logs').innerHTML = '<p class="empty">Chưa có lượt quét nào được ghi.</p>'; return; }
+  $('logs').innerHTML = '<table class="t"><thead><tr><th>Lúc</th><th>Kết quả</th><th>Chi tiết</th></tr></thead><tbody>' + S.log.map(l =>
+    '<tr><td style="white-space:nowrap">' + esc(fmt(l.at)) + '</td><td><span class="st ' + stCls(l.result) + '">' + esc(l.result) + '</span>' +
+    (l.count ? '<span class="sub">' + l.count + ' bài</span>' : '') + '</td><td>' + esc(l.detail).replace(/\n/g, '<br>') +
+    (l.links ? '<span class="sub">' + l.links.split(/\s+/).filter(Boolean).map(link).join('<br>') + '</span>' : '') + '</td></tr>').join('') + '</tbody></table>';
+}
+
+function renderAdmin(){
+  $('adminCard').style.display = S.canAdmin ? '' : 'none';
+  if(!S.canAdmin) return;
+  const p = S.pause || {};
+  $('pBtn').textContent = p.on ? 'Chạy lại ngay' : 'Tạm dừng';
+  $('pUntil').disabled = $('pReason').disabled = !!p.on;
+  if(document.activeElement !== $('exText')) $('exText').value = S.exclude || '';
+  const mineHere = !!botToken();
+  $('botKv').innerHTML = S.bot
+    ? 'Đã cấp bởi <b>' + esc(S.bot.by) + '</b> lúc ' + esc(fmt(S.bot.at)) + ', hết hạn <b>' + esc(fmtD(S.bot.exp)) + '</b>' + (mineHere ? ' · trình duyệt này đang giữ phiên' : ' · trình duyệt này chưa giữ phiên')
+    : 'Chưa cấp phiên: Ma Xó chưa đọc được việc chờ.';
+  $('botRevoke').style.display = S.bot ? '' : 'none';
+}
+
+function render(){ renderStatus(); renderReqs(); renderLogs(); renderAdmin(); $('sendCard').style.display = S.canEdit ? '' : 'none'; }
+
+async function load(){
+  try{ S = await SHS.api('maxo.state', {}); showErr($('err')); render(); }
+  catch(e){ showErr($('err'), e); }
+}
+
+async function act(btn, fn){
+  btn.disabled = true;
+  try{ await fn(); } catch(e){ SHS.toast(e.message || String(e), 'err'); } finally { btn.disabled = false; }
+}
+
+function bindUser(){
+  $('rType').onchange = () => {
+    $('rHint').textContent = $('rType').value === 'Gỡ bài hẹn'
+      ? 'Dán link bài đang hẹn giờ trên trang nội bộ (hoặc link bài gốc). Ma Xó gỡ ở lượt quét kế tiếp; bài đã lên rồi thì Ma Xó ghi "Cần người xem" để TTNB quyết.'
+      : 'Ma Xó làm ở lượt quét thành công kế tiếp, vẫn theo quy tắc biên tập và danh sách loại trừ. Bài có thông tin nhạy cảm Ma Xó sẽ hỏi lại trước khi đăng.';
+  };
+  $('rSend').onclick = () => act($('rSend'), async () => {
+    const r = await SHS.api('maxo.req.add', { type: $('rType').value, link: $('rLink').value.trim(), note: $('rNote').value.trim() });
+    $('rLink').value = ''; $('rNote').value = '';
+    SHS.toast('Đã gửi. Ma Xó làm ở lượt quét kế tiếp.', 'ok');
+    S.requests.unshift(r.request); FILTER = 'open'; syncTabs(); render();
+  });
+  $('reqTabs').onclick = e => { const b = e.target.closest('button[data-f]'); if(!b) return; FILTER = b.dataset.f; syncTabs(); renderReqs(); };
+  $('reqs').onclick = e => {
+    const b = e.target.closest('[data-cancel]'); if(!b) return;
+    act(b, async () => { await SHS.api('maxo.req.cancel', { id: b.dataset.cancel }); SHS.toast('Đã hủy yêu cầu.', 'ok'); await load(); });
+  };
+  $('pBtn').onclick = () => act($('pBtn'), async () => {
+    const on = !(S.pause && S.pause.on);
+    const r = await SHS.api('maxo.pause', { on, until: $('pUntil').value, reason: $('pReason').value.trim() });
+    S.pause = r.pause; SHS.toast(on ? 'Đã tạm dừng Ma Xó.' : 'Ma Xó chạy lại từ lượt kế tiếp.', 'ok'); render();
+  });
+  $('exSave').onclick = () => act($('exSave'), async () => {
+    const r = await SHS.api('maxo.exclude.save', { text: $('exText').value });
+    S.exclude = r.exclude; S.excludeCount = r.exclude ? r.exclude.split('\n').length : 0;
+    SHS.toast('Đã lưu danh sách loại trừ.', 'ok'); render();
+  });
+  $('botGrant').onclick = () => act($('botGrant'), async () => {
+    const r = await SHS.api('maxo.bot.grant', {});
+    localStorage.setItem(BOT_KEY, JSON.stringify(r.botToken));
+    SHS.toast('Đã cấp phiên cho Ma Xó trên trình duyệt này (hết hạn ' + fmtD(r.exp) + ').', 'ok'); await load();
+  });
+  $('botRevoke').onclick = () => act($('botRevoke'), async () => {
+    await SHS.api('maxo.bot.revoke', {}); localStorage.removeItem(BOT_KEY);
+    SHS.toast('Đã thu hồi phiên của Ma Xó.', 'ok'); await load();
+  });
+}
+function syncTabs(){ document.querySelectorAll('#reqTabs button').forEach(b => b.classList.toggle('on', b.dataset.f === FILTER)); }
+
+/* ================= Bàn làm việc của Ma Xó ================= */
+/* Ma Xó mở maxo.html?ma=1 trong trình duyệt đã được cấp phiên. Có thể bấm trên trang,
+ * hoặc gọi thẳng: await MAXO.jobs(); await MAXO.done(id, 'Đã đăng', 'ghi chú', 'link'); await MAXO.log('Có bài lên', 2, 'chi tiết', 'link1\nlink2'). */
+async function bot(action, body){
+  const t = botToken();
+  if(!t){ const e = new Error('Trình duyệt này chưa được cấp phiên Ma Xó. Người quản lý mở trang Ma Xó và bấm "Cấp phiên trên trình duyệt này".'); e.code = 'session'; throw e; }
+  const r = await SHS.rawCall(Object.assign({ action, botToken: t }, body || {}));
+  if(!r.ok){ const e = new Error(r.error || 'Lỗi máy chủ'); e.code = r.code; throw e; }
+  return r;
+}
+window.MAXO = {
+  jobs: () => bot('maxo.bot.jobs'),
+  done: (id, status, result, postLink) => bot('maxo.bot.done', { id, status, result: result || '', postLink: postLink || '' }),
+  log: (result, count, detail, links) => bot('maxo.bot.log', { result, count: count || 0, detail: detail || '', links: links || '' })
+};
+
+let J = null;
+async function botLoad(){
+  try{
+    J = await MAXO.jobs(); showErr($('bErr'));
+    const p = J.pause || {};
+    $('bStatus').innerHTML = p.on
+      ? '<span class="pill off">TẠM DỪNG' + (p.until ? ' tới hết ' + esc(fmtD(p.until)) : '') + ': không đăng, không hẹn bài mới; chỉ ghi nhật ký "Tạm dừng"</span>'
+      : '<span class="pill">Đang chạy</span>';
+    $('bEx').textContent = J.exclude.length ? J.exclude.join('\n') : '(trống)';
+    if(!$('lResult').options.length) $('lResult').innerHTML = J.logResults.map(x => '<option>' + esc(x) + '</option>').join('');
+    if(p.on) $('lResult').value = 'Tạm dừng';
+    $('bJobs').innerHTML = J.jobs.length ? J.jobs.map(j =>
+      '<div class="job" data-id="' + esc(j.id) + '"><div class="h"><span class="st wait">' + esc(j.type) + '</span>' + link(j.link) +
+      '<span class="sub" style="color:var(--muted);font-size:12px">' + esc(j.by) + ' · ' + esc(fmt(j.at)) + '</span></div>' +
+      (j.note ? '<pre>' + esc(j.note) + '</pre>' : '') +
+      '<div class="row3"><select aria-label="Kết quả">' + J.statuses.map(s => '<option>' + esc(s) + '</option>').join('') + '</select>' +
+      '<input type="text" placeholder="Ma Xó ghi (VD: hẹn 9h00 24/12; lý do bỏ qua)" aria-label="Ghi chú">' +
+      '<input type="text" placeholder="Link bài trên trang nội bộ" aria-label="Link bài">' +
+      '<button class="btn-xo" type="button">Ghi</button></div></div>').join('') : '<p class="empty">Không có việc chờ.</p>';
+  }catch(e){ showErr($('bErr'), e); $('bJobs').innerHTML = ''; }
+}
+function bindBot(){
+  $('bJobs').onclick = e => {
+    const b = e.target.closest('button'); if(!b) return;
+    const box = b.closest('.job'), f = box.querySelectorAll('select,input');
+    act(b, async () => { await MAXO.done(box.dataset.id, f[0].value, f[1].value.trim(), f[2].value.trim()); SHS.toast('Đã ghi.', 'ok'); await botLoad(); });
+  };
+  $('lSave').onclick = () => act($('lSave'), async () => {
+    await MAXO.log($('lResult').value, +$('lCount').value || 0, $('lDetail').value.trim(), $('lLinks').value.trim());
+    $('lDetail').value = ''; $('lLinks').value = ''; $('lCount').value = 0;
+    SHS.toast('Đã ghi nhật ký lượt quét.', 'ok');
+  });
+}
+
+(async function(){
+  if(/[?&]ma=1\b/.test(location.search)){
+    document.title = 'Ma Xó – Bàn làm việc';
+    $('botWrap').classList.add('on'); bindBot(); botLoad(); return;
+  }
+  const USER = await SHS.requireLogin({ title:'Ma Xó', lead:'Nhập key truy cập do TT.Marcom cấp để vào trang Ma Xó.' });
+  $('userSlot').appendChild(SHS.userChip(USER));
+  if(!SHS.guard(USER, 'maxo')) return;
+  $('wrap').classList.add('on');
+  $('heroMa').innerHTML = MA(0);
+  bindUser(); load();
+})();
+})();
+</script>
+</body>
+</html>
