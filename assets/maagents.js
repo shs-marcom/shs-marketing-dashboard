@@ -59,6 +59,8 @@ const X={
  cal:`<g transform="translate(18 2) rotate(8)"><rect x="0" y="-6" width="16" height="18" rx="2" fill="#fff" stroke="#9a4a00" stroke-width="1.1"/><rect x="0" y="-6" width="16" height="5" rx="2" fill="#F7941D"/><path d="M4 6l3 3 5-6" stroke="#3fcf6a" stroke-width="1.8" fill="none" stroke-linecap="round"/></g>`,
  hush:`<path d="M-2-8v8" stroke="#a3281c" stroke-width="3" stroke-linecap="round"/>`,
  drops:`<path d="M23 7q2 3 0 4.6q-2-1.6 0-4.6zM18 11q1.6 2.4 0 3.7q-1.6-1.3 0-3.7z" fill="#7fd3ff" stroke="#3a8ab5" stroke-width=".5"/>`,
+ pen:`<g transform="translate(26 -34) rotate(35)"><rect x="-2" y="-9" width="4" height="14" rx="1.4" fill="#ffd36b" stroke="#33507f" stroke-width=".8"/><path d="M-2 5l2 4.5 2-4.5z" fill="#3a0e14"/></g>`,
+ mail:`<g transform="translate(26 -34)"><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#fff" stroke="#33507f" stroke-width="1.1"/><path d="M-9-5l9 6 9-6" stroke="#33507f" stroke-width="1.1" fill="none"/></g>`+`<g transform="translate(-30 -30) scale(.8)"><circle r="7" fill="#3fcf6a" stroke="#145c2b" stroke-width="1"/><path d="M-3.5 0l2.5 2.8L4-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
  moon:`<g transform="translate(-32 -34)"><path d="M4-6a7 7 0 1 0 0 12a5.5 5.5 0 1 1 0-12z" fill="#fff3b0" stroke="#a88a00" stroke-width=".8"/></g>`
 };
 /* đồ riêng của từng chú: vẽ trên thân (trước) hoặc sau thân */
@@ -74,6 +76,9 @@ const ACC={
  loa:{front:`<g transform="translate(-22 -2) rotate(-18)"><path d="M0-4l-13-7v22L0 4z" fill="#ffd36b" stroke="#8a3a00" stroke-width="1.1"/><rect x="-1" y="-4" width="6" height="8" rx="1.5" fill="#fff" stroke="#8a3a00" stroke-width="1"/></g><path d="M-2-30q2-9 8-10" stroke="#a3281c" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="7" cy="-40" r="3" fill="#ffd36b" stroke="#a3281c"/>`},
  quy:{front:`<path d="M-17-24q17-8 34 0l-2 4q-15-6-30 0z" fill="#2e7d4f" fill-opacity=".9" stroke="#145c2b" stroke-width="1"/><path d="M-17-23q-3-3 0-6" stroke="#145c2b" stroke-width="1.4" fill="none"/>`+
    `<g transform="translate(0 8)"><circle r="6" fill="#ffd23f" stroke="#8a6d00" stroke-width="1"/>${T(-3.1,3.4,8.5,'#8a6d00','đ')}</g>`},
+ xo:{front:`<g stroke="#b9c6de" stroke-width=".8" fill="none" opacity=".9"><path d="M-40-50l16 16M-40-50v22M-40-50h22"/><path d="M-40-41q5 0 7-7M-40-34q9 1 12-12M-40-36.5q6.5 0 9.5-9.5"/></g>`+
+   `<g transform="translate(-22 6) rotate(-20)"><path d="M0 7v11" stroke="#6b4a2a" stroke-width="3.2" stroke-linecap="round"/><circle r="7.5" fill="#e6fbff" fill-opacity=".45" stroke="#33507f" stroke-width="2.2"/><path d="M-3.5-3a5 5 0 0 1 4-2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`+
+   `<g transform="translate(22 8) rotate(10)"><rect x="-6" y="-7" width="12" height="15" rx="1.4" fill="#eef3fb" stroke="#33507f" stroke-width=".9" transform="rotate(-8)"/><rect x="-6" y="-8" width="12" height="15" rx="1.4" fill="#fff" stroke="#33507f" stroke-width=".9"/><path d="M-3.5-4h7M-3.5-1h7M-3.5 2h5" stroke="#33507f" stroke-width=".8"/></g>`},
  vat:{front:`<path d="M-17-23q17-6 34 0" stroke="#5f6f00" stroke-width="3.2" fill="none"/><path d="M15-23l8-4M15-22l8 2" stroke="#5f6f00" stroke-width="2" stroke-linecap="round"/>`+
    `<g transform="translate(22 -2) rotate(-12)"><path d="M-6-4q6 3 12 0v6q-6 3-12 0z" fill="#ffd23f" stroke="#8a6d00" stroke-width="1"/>${T(-2.6,3,7,'#8a6d00','T')}</g>`}
 };
@@ -107,6 +112,10 @@ const SPEC={
   {n:'Vắt token',e:'focus',m:'tongue',b:'knit',x:X.drops+X.moon},
   {n:'Chờ anh duyệt',e:'up',m:'small',x:X.dots3},
   {n:'Xong bản nháp',e:'happy',m:'grin',x:X.check}]},
+ 'Ma Xó':{c:'#8fa9d6',dk:'#33507f',lt:'#e2eaf8',acc:'xo',job:'đăng bài nội bộ',moods:[
+  {n:'Quét bài',e:'side',m:'hum',x:''},
+  {n:'Biên tập',e:'focus',m:'tongue',b:'knit',x:X.pen},
+  {n:'Đã lên bài',e:'happy',m:'grin',x:X.mail}]},
  'Ma Quỹ':{c:'#f2cf3a',dk:'#8a6d00',lt:'#fff4c2',acc:'quy',job:'ngân sách',moods:[
   {n:'Đếm quỹ',e:'focus',m:'hum',x:X.coins},
   {n:'Vượt ngân sách',e:'wide',m:'o',b:'worried',x:X.overArrow},
