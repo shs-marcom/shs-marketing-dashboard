@@ -313,7 +313,7 @@ function syncTabs(){ document.querySelectorAll('#reqTabs button').forEach(b => b
 
 /* ================= Bàn làm việc của Ma Xó ================= */
 /* Ma Xó mở maxo.html?ma=1 trong trình duyệt đã được cấp phiên. Có thể bấm trên trang,
- * hoặc gọi thẳng: await MAXO.jobs(); await MAXO.done(id, 'Đã đăng', 'ghi chú', 'link'); await MAXO.log('Có bài lên', 2, 'chi tiết', 'link1\nlink2'). */
+ * hoặc gọi thẳng: await MAXO.jobs(); await MAXO.done(id, 'Đã đăng', 'ghi chú', 'link'); await MAXO.log('Có bài lên', 2, 'chi tiết', 'link1\nlink2'); await MAXO.mail('tiêu đề', '<p>nội dung HTML</p>'). */
 async function bot(action, body){
   const t = botToken();
   if(!t){ const e = new Error('Trình duyệt này chưa được cấp phiên Ma Xó. Người quản lý mở trang Ma Xó và bấm "Cấp phiên trên trình duyệt này".'); e.code = 'session'; throw e; }
@@ -324,7 +324,8 @@ async function bot(action, body){
 window.MAXO = {
   jobs: () => bot('maxo.bot.jobs'),
   done: (id, status, result, postLink) => bot('maxo.bot.done', { id, status, result: result || '', postLink: postLink || '' }),
-  log: (result, count, detail, links) => bot('maxo.bot.log', { result, count: count || 0, detail: detail || '', links: links || '' })
+  log: (result, count, detail, links) => bot('maxo.bot.log', { result, count: count || 0, detail: detail || '', links: links || '' }),
+  mail: (subject, html) => bot('maxo.bot.mail', { subject, html })
 };
 
 let J = null;
