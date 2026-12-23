@@ -115,7 +115,7 @@ const SPEC={
  'Ma Xó':{c:'#8fa9d6',dk:'#33507f',lt:'#e2eaf8',acc:'xo',job:'đăng bài nội bộ',moods:[
   {n:'Quét bài',e:'side',m:'hum',x:''},
   {n:'Biên tập',e:'focus',m:'tongue',b:'knit',x:X.pen},
-  {n:'Đã hẹn giờ, gửi báo cáo',e:'happy',m:'grin',x:X.mail}]},
+  {n:'Đã lên bài',e:'happy',m:'grin',x:X.mail}]},
  'Ma Quỹ':{c:'#f2cf3a',dk:'#8a6d00',lt:'#fff4c2',acc:'quy',job:'ngân sách',moods:[
   {n:'Đếm quỹ',e:'focus',m:'hum',x:X.coins},
   {n:'Vượt ngân sách',e:'wide',m:'o',b:'worried',x:X.overArrow},
