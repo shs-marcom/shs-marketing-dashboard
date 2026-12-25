@@ -725,7 +725,8 @@ function applyData(d){
   $('dataStatus').style.display = '';
   $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '–';
   const w = (D.warnings||[]);
-  $('warnBox').innerHTML = w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '';
+  $('warnBox').innerHTML = (w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '') +
+    (D.mocWarn ? '<div class="warn-line">' + esc(D.mocWarn) + '</div>' : '');
   $('app').style.display = 'block';
   if(!R) preset('month'); else renderAll();
 }
@@ -1889,7 +1890,7 @@ function drawChart(id, cfg, ch){
 /* ---------- Mốc sự kiện (tab "Mốc sự kiện" của Sheet dashboard) ----------
  * Đợt nhiều ngày: dải nền nhạt. Mốc một ngày: vạch đứng nét đứt. Số trên biểu đồ khớp danh sách tên ngay bên dưới. */
 const MOC_COLOR = { 'Quảng cáo':'#C2410C', 'Sự kiện':'#0A2762', 'Khác':'#5B6B8C' };
-const MOC_MAX = 9;   // nhiều hơn thì ghi "và n mốc khác", tránh rối biểu đồ
+const MOC_MAX = 9;   // nhiều hơn thì giữ các mốc gần nhất, tránh rối biểu đồ
 function mocOf(ch, r){
   return ((D && D.moc) || []).filter(m => (!m.ch.length || m.ch.includes(ch)) && m.from <= r.to && m.to >= r.from);
 }
@@ -1897,12 +1898,12 @@ function addMoc(id, cfg, ch){
   const box = $(id).closest('.card'); let el = box && box.querySelector('.moc');
   if(box && !el){ el = document.createElement('div'); el.className = 'moc'; $(id).parentNode.insertAdjacentElement('afterend', el); }
   const all = mocOf(ch, R), B = buckets(R), last = B.keys.length - 1;
-  const list = all.slice(0, MOC_MAX).map((m, i) => ({ m, n: i + 1, color: MOC_COLOR[m.type] || MOC_COLOR['Khác'], one: m.from === m.to,
+  const list = all.slice(-MOC_MAX).map((m, i) => ({ m, n: i + 1, color: MOC_COLOR[m.type] || MOC_COLOR['Khác'], one: m.from === m.to,
     a: Math.max(0, B.keys.indexOf(B.keyOf(m.from < R.from ? R.from : m.from))),
     b: m.to > R.to ? last : Math.max(0, B.keys.indexOf(B.keyOf(m.to))) }));
   if(el) el.innerHTML = list.map(x => '<span title="' + esc(x.m.note || x.m.name) + '"><b style="background:' + x.color + '">' + x.n + '</b>' + esc(x.m.name) +
     ' <small>(' + vnShort(x.m.from) + (x.one ? '' : ' – ' + vnShort(x.m.to)) + ' · ' + esc(x.m.type) + ')</small></span>').join('') +
-    (all.length > MOC_MAX ? '<span>và ' + (all.length - MOC_MAX) + ' mốc khác, chọn kỳ ngắn hơn để xem</span>' : '');
+    (all.length > MOC_MAX ? '<span>và ' + (all.length - MOC_MAX) + ' mốc cũ hơn, chọn kỳ ngắn hơn để xem</span>' : '');
   if(!list.length) return;
   const edge = (c, x) => { const s = c.scales.x, half = last > 0 ? (s.getPixelForValue(1) - s.getPixelForValue(0)) / 2 : s.width / 2;
     const l = c.chartArea.left, r = c.chartArea.right;
@@ -1934,7 +1935,7 @@ function addMoc(id, cfg, ch){
   o.layout = Object.assign({}, o.layout, { padding: { top: 22 } });
   const pl = o.plugins = o.plugins || {}, tt = pl.tooltip = pl.tooltip || {}, cb = tt.callbacks = tt.callbacks || {};
   cb.footer = items => { const i = items.length ? items[0].dataIndex : -1;
-    return list.filter(x => i >= x.a && i <= x.b).map(x => x.n + '. ' + x.m.name); };
+    return list.filter(x => i >= x.a && i <= x.b).map(x => x.n + '. ' + (x.m.name.length > 30 ? x.m.name.slice(0, 29) + '…' : x.m.name)); };
 }
 function lineOpts(dual){
   const o = { responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },

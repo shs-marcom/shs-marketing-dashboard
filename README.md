@@ -169,8 +169,8 @@ Biểu đồ theo thời gian ở tab Website, Fanpage, YouTube, LinkedIn của 
 
 - Bật lần đầu: chạy `mtTaoTabMoc` một lần trong Apps Script để tạo tab **Mốc sự kiện** trong Sheet dashboard. Tab đã có thì hàm không đụng tới.
 - Nhập mỗi mốc một dòng: *Từ ngày, Đến ngày, Tên mốc, Loại (Quảng cáo / Sự kiện / Khác), Kênh, Ghi chú*. Mốc một ngày thì bỏ trống *Đến ngày*. Áp dụng cho mọi kênh thì bỏ trống *Kênh* hoặc chọn *Tất cả*; nhiều kênh thì cách nhau dấu phẩy.
-- Mốc mới hiện sau lần đọc sẵn kế tiếp (mỗi giờ, 6h–22h) hoặc khi Admin bấm *Làm mới*. Dòng sai được báo ngay trên trang.
-- Mọi key xem được Marcom Overview đều thấy tên mốc và ghi chú, nên không ghi ngân sách hay thông tin nội bộ vào đây.
+- Mốc mới hiện sau lần đọc sẵn kế tiếp (mỗi giờ, 6h–22h) hoặc khi Admin bấm *Làm mới*. Dòng sai bị bỏ qua và chỉ báo cho Admin.
+- Mọi key xem được Marcom Overview đều thấy tên mốc và ghi chú, nên không ghi ngân sách, tin tiêu cực hay thông tin nội bộ vào đây (mốc nhắc tin tiêu cực, khủng hoảng bị máy chủ tự bỏ).
 
 ## Cấu trúc thư mục
 

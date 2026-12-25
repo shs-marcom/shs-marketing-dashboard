@@ -68,7 +68,9 @@ function marcomOverview_(s, b) {
   }
   out.user = publicUser_(s);
   // Anh Hiệp 15/12: Overview ai xem cũng như nhau, không có tin tiêu cực; chi tiết xem ở Trạm lắng nghe.
-  return mtNoNeg_(out);
+  var res = mtNoNeg_(out);
+  if (!can_(s, 'marcom.admin')) delete res.mocWarn;   // lỗi nhập tab Mốc sự kiện chỉ báo cho người quản trị
+  return res;
 }
 
 /* Overview không hiện thông tin tin tiêu cực với bất kỳ ai; ai có quyền vào Trạm lắng nghe
@@ -85,6 +87,8 @@ function mtNoNeg_(out) {
     o.pr.noNeg = true; o.pr.neuShown = true;
   }
   if (o.insights) o.insights = mtInsNoNeg_(o.insights);
+  if (o.moc) o.moc = o.moc.filter(function (m) { return !MT_NEG_RE.test(m.name); })
+    .map(function (m) { if (MT_NEG_RE.test(m.note)) m.note = ''; return m; });
   return o;
 }
 function mtInsNoNeg_(list) {
@@ -382,10 +386,11 @@ function mtConv_() {
 
 var MOC_COLS = [['from', 'Từ ngày'], ['to', 'Đến ngày'], ['name', 'Tên mốc'], ['type', 'Loại'], ['ch', 'Kênh'], ['note', 'Ghi chú']];
 var MOC_TYPES = ['Quảng cáo', 'Sự kiện', 'Khác'];
-var MOC_CH = { 'fanpage': 'fb', 'facebook': 'fb', 'youtube': 'yt', 'linkedin': 'li', 'website': 'web' };
+var MOC_CH = { 'fanpage': 'fb', 'facebook': 'fb', 'fb': 'fb', 'youtube': 'yt', 'yt': 'yt', 'linkedin': 'li', 'website': 'web', 'web': 'web' };
+var MOC_DAYS_MAX = 400;   // đợt dài hơn thường là gõ nhầm năm
 
 /** Đọc tab Mốc sự kiện. Bỏ trống "Đến ngày" = mốc một ngày; bỏ trống "Kênh" hoặc "Tất cả" = mọi kênh; nhiều kênh cách nhau dấu phẩy.
- *  Dòng sai ngày, thiếu tên hoặc sai tên kênh thì bỏ qua và báo trên trang để người nhập biết mà sửa. */
+ *  Dòng sai ngày, thiếu tên hoặc sai tên kênh thì bỏ qua, ghi vào out.mocWarn (chỉ Admin thấy). */
 function mtMoc_(out) {
   var sh = ss_().getSheetByName(MT.MOC_TAB);
   if (!sh) return [];
@@ -401,13 +406,21 @@ function mtMoc_(out) {
       else if (MOC_CH[x]) { if (ch.indexOf(MOC_CH[x]) < 0) ch.push(MOC_CH[x]); }
       else wrong = true;
     });
-    if (!name || !from || !to || to < from || wrong) { bad.push(name || String(from || r.from || 'dòng thiếu tên')); return; }
+    if (!name && !from) return;   // đang nhập dở, chưa có cả tên lẫn ngày
+    if (!name || !mtDayOk_(from) || !mtDayOk_(to) || to < from || wrong ||
+        (new Date(to) - new Date(from)) / 86400000 > MOC_DAYS_MAX) { bad.push(name || from); return; }
     var type = String(r.type || '').trim();
     list.push({ from: from, to: to, name: name.slice(0, 80), type: MOC_TYPES.indexOf(type) >= 0 ? type : 'Khác',
       ch: all ? [] : ch, note: String(r.note || '').trim().slice(0, 200) });
   });
-  if (bad.length && out) out.warnings.push('Tab "' + MT.MOC_TAB + '" có ' + bad.length + ' dòng chưa đúng (ngày, tên hoặc kênh): ' + bad.slice(0, 5).join('; '));
+  if (bad.length && out) out.mocWarn = 'Tab "' + MT.MOC_TAB + '" có ' + bad.length + ' dòng cần sửa (ngày, tên hoặc kênh): ' + bad.slice(0, 5).join('; ') + '. Các số liệu khác không bị ảnh hưởng.';
   return list.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
+
+/** Ngày yyyy-mm-dd có thật trên lịch (31/02 thì không). */
+function mtDayOk_(d) {
+  var t = new Date(d + 'T00:00:00Z');
+  return !!d && !isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
 }
 
 /** Chạy một lần trong Apps Script: tạo tab Mốc sự kiện có sẵn tiêu đề và danh sách chọn. Tab đã có thì không đụng tới. */
