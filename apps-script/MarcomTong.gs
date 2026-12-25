@@ -13,6 +13,8 @@
  *  - Nhận định & đề xuất theo tuần / tháng / quý — tab "Nhận định" của Sheet dashboard. Admin bấm "Tạo nhận định"
  *    để Claude (API Anthropic) viết từ số liệu kỳ, hoặc sửa tay. Key API đặt ở Script properties: ANTHROPIC_API_KEY.
  *  - Chuyển đổi — tab "Chuyển đổi" của chính Sheet dashboard.
+ *  - Mốc sự kiện trên biểu đồ (đợt quảng cáo, sự kiện) — tab "Mốc sự kiện" của Sheet dashboard, người phụ trách kênh nhập.
+ *    Tạo tab lần đầu: chạy mtTaoTabMoc một lần trong Apps Script.
  *  - LinkedIn: trang SHS theo ngày — tab LI_Trang_Ngay (Windsor.ai, NapLichSu.gs của Sheet nguồn ghi 7h sáng, có số từ 01/01/2026).
  *
  * Chỉ ĐỌC hai Sheet nguồn, không ghi gì vào đó. Kết quả được nén và giữ sẵn tối đa 6 tiếng;
@@ -29,6 +31,7 @@ var MT = {
   LI_DAY: 'LI_Trang_Ngay',
   GA4: 'GA4_Ngay', GA4_SRC: 'GA4_Nguon_Ngay', GA4_EV: 'GA4_Su_kien_Ngay', WEB_POSTS: 'Web_Bai_viet',
   INSIGHT_TAB: 'Nhận định',
+  MOC_TAB: 'Mốc sự kiện',
   INS_MAX: 8000,                // số ký tự tối đa mỗi ô Nhận định / Đề xuất
   PL: AUTO.SRC_PL, FB_POSTS: AUTO.SRC_FB, YT_POSTS: AUTO.SRC_YT,
   PR_DAYS: 400,                 // giữ tin PR trong 400 ngày gần nhất
@@ -65,7 +68,9 @@ function marcomOverview_(s, b) {
   }
   out.user = publicUser_(s);
   // Anh Hiệp 15/12: Overview ai xem cũng như nhau, không có tin tiêu cực; chi tiết xem ở Trạm lắng nghe.
-  return mtNoNeg_(out);
+  var res = mtNoNeg_(out);
+  if (!can_(s, 'marcom.admin')) delete res.mocWarn;   // lỗi nhập tab Mốc sự kiện chỉ báo cho người quản trị
+  return res;
 }
 
 /* Overview không hiện thông tin tin tiêu cực với bất kỳ ai; ai có quyền vào Trạm lắng nghe
@@ -82,6 +87,8 @@ function mtNoNeg_(out) {
     o.pr.noNeg = true; o.pr.neuShown = true;
   }
   if (o.insights) o.insights = mtInsNoNeg_(o.insights);
+  if (o.moc) o.moc = o.moc.filter(function (m) { return !MT_NEG_RE.test(m.name); })
+    .map(function (m) { if (MT_NEG_RE.test(m.note)) m.note = ''; return m; });
   return o;
 }
 function mtInsNoNeg_(list) {
@@ -123,6 +130,7 @@ function mtBuild_() {
   }
   mtTry_(out, 'PR / social listening', function () { out.pr = mtPr_(); });
   mtTry_(out, 'Chuyển đổi', function () { out.conv = mtConv_(); });
+  mtTry_(out, 'Mốc sự kiện', function () { out.moc = mtMoc_(out); });
   mtTry_(out, 'Nhận định', function () { out.insights = mtInsights_(); });
   // Có API key Claude chưa (chỉ trả đúng/sai, không bao giờ trả key)
   mtTry_(out, 'Claude', function () { out.ai = { ready: !!PropertiesService.getScriptProperties().getProperty('ANTHROPIC_API_KEY') }; });
@@ -431,6 +439,61 @@ function mtConv_() {
   }).filter(function (r) { return r.date; });
   rows.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   return rows;
+}
+
+/* ============================ Mốc sự kiện trên biểu đồ ============================ */
+
+var MOC_COLS = [['from', 'Từ ngày'], ['to', 'Đến ngày'], ['name', 'Tên mốc'], ['type', 'Loại'], ['ch', 'Kênh'], ['note', 'Ghi chú']];
+var MOC_TYPES = ['Quảng cáo', 'Sự kiện', 'Khác'];
+var MOC_CH = { 'fanpage': 'fb', 'facebook': 'fb', 'fb': 'fb', 'youtube': 'yt', 'yt': 'yt', 'linkedin': 'li', 'website': 'web', 'web': 'web' };
+var MOC_DAYS_MAX = 400;   // đợt dài hơn thường là gõ nhầm năm
+
+/** Đọc tab Mốc sự kiện. Bỏ trống "Đến ngày" = mốc một ngày; bỏ trống "Kênh" hoặc "Tất cả" = mọi kênh; nhiều kênh cách nhau dấu phẩy.
+ *  Dòng sai ngày, thiếu tên hoặc sai tên kênh thì bỏ qua, ghi vào out.mocWarn (chỉ Admin thấy). */
+function mtMoc_(out) {
+  var sh = ss_().getSheetByName(MT.MOC_TAB);
+  if (!sh) return [];
+  var bad = [], list = [];
+  readTable_(sh, MOC_COLS).forEach(function (r) {
+    var name = String(r.name || '').trim(), from = toDateStr_(r.from), hasTo = String(r.to || '').trim() !== '';
+    var to = hasTo ? toDateStr_(r.to) : from;
+    var ch = [], all = false, wrong = false;
+    String(r.ch || '').split(/[,;]/).forEach(function (x) {
+      x = x.trim().toLowerCase();
+      if (!x) return;
+      if (x === 'tất cả') all = true;
+      else if (MOC_CH[x]) { if (ch.indexOf(MOC_CH[x]) < 0) ch.push(MOC_CH[x]); }
+      else wrong = true;
+    });
+    if (!name && !from) return;   // đang nhập dở, chưa có cả tên lẫn ngày
+    if (!name || !mtDayOk_(from) || !mtDayOk_(to) || to < from || wrong ||
+        (new Date(to) - new Date(from)) / 86400000 > MOC_DAYS_MAX) { bad.push(name || from); return; }
+    var type = String(r.type || '').trim();
+    list.push({ from: from, to: to, name: name.slice(0, 80), type: MOC_TYPES.indexOf(type) >= 0 ? type : 'Khác',
+      ch: all ? [] : ch, note: String(r.note || '').trim().slice(0, 200) });
+  });
+  if (bad.length && out) out.mocWarn = 'Tab "' + MT.MOC_TAB + '" có ' + bad.length + ' dòng cần sửa (ngày, tên hoặc kênh): ' + bad.slice(0, 5).join('; ') + '. Các số liệu khác không bị ảnh hưởng.';
+  return list.sort(function (a, b) { return a.from < b.from ? -1 : a.from > b.from ? 1 : 0; });
+}
+
+/** Ngày yyyy-mm-dd có thật trên lịch (31/02 thì không). */
+function mtDayOk_(d) {
+  var t = new Date(d + 'T00:00:00Z');
+  return !!d && !isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+}
+
+/** Chạy một lần trong Apps Script: tạo tab Mốc sự kiện có sẵn tiêu đề và danh sách chọn. Tab đã có thì không đụng tới. */
+function mtTaoTabMoc() {
+  if (ss_().getSheetByName(MT.MOC_TAB)) return 'Tab "' + MT.MOC_TAB + '" đã có sẵn, không thay đổi gì.';
+  var sh = sheet_(MT.MOC_TAB, MOC_COLS), n = 300;
+  sh.getRange(2, 1, n, 2).setNumberFormat('dd/mm/yyyy')
+    .setDataValidation(SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).setHelpText('Nhập ngày, ví dụ 21/09/2026').build());
+  sh.getRange(2, 4, n, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(MOC_TYPES, true).setAllowInvalid(false).build());
+  sh.getRange(2, 5, n, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Tất cả', 'Fanpage', 'YouTube', 'LinkedIn', 'Website'], true).setAllowInvalid(true)
+    .setHelpText('Nhiều kênh thì gõ cách nhau dấu phẩy, ví dụ Fanpage, Website').build());
+  [95, 95, 260, 100, 130, 340].forEach(function (w, i) { sh.setColumnWidth(i + 1, w); });
+  return 'Đã tạo tab "' + MT.MOC_TAB + '".';
 }
 
 /* ============================ Nhận định & đề xuất ============================ */
