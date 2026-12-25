@@ -163,6 +163,15 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 | "Phiên làm việc đã hết" | Phiên đăng nhập kéo dài tối đa 6 giờ; đăng nhập lại |
 | "Hệ thống đang bận" | Có người khác đang lưu cùng lúc; đợi vài giây rồi thử lại |
 
+## Mốc sự kiện trên biểu đồ (API 2.9.0)
+
+Biểu đồ theo thời gian ở tab Website, Fanpage, YouTube, LinkedIn của `marcom.html` hiện dải màu cho đợt nhiều ngày và vạch đứng cho mốc một ngày, kèm danh sách tên ngay dưới biểu đồ.
+
+- Bật lần đầu: chạy `mtTaoTabMoc` một lần trong Apps Script để tạo tab **Mốc sự kiện** trong Sheet dashboard. Tab đã có thì hàm không đụng tới.
+- Nhập mỗi mốc một dòng: *Từ ngày, Đến ngày, Tên mốc, Loại (Quảng cáo / Sự kiện / Khác), Kênh, Ghi chú*. Mốc một ngày thì bỏ trống *Đến ngày*. Áp dụng cho mọi kênh thì bỏ trống *Kênh* hoặc chọn *Tất cả*; nhiều kênh thì cách nhau dấu phẩy.
+- Mốc mới hiện sau lần đọc sẵn kế tiếp (mỗi giờ, 6h–22h) hoặc khi Admin bấm *Làm mới*. Dòng sai được báo ngay trên trang.
+- Mọi key xem được Marcom Overview đều thấy tên mốc và ghi chú, nên không ghi ngân sách hay thông tin nội bộ vào đây.
+
 ## Cấu trúc thư mục
 
 ```
