@@ -190,6 +190,9 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .bars2 .val{text-align:right;font-weight:700;color:#0B2D5B;font-variant-numeric:tabular-nums}
 .bars2 .val.o{color:#D96F00}
 .lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle}
+.moc{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:8px;font-size:11.5px;color:var(--gray);line-height:1.45}
+.moc:empty{display:none}
+.moc b{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;padding:0 4px;text-align:center;color:#fff;font-size:10px;margin-right:5px}
 .empty-note{color:var(--gray);font-size:12.5px;padding:14px 0;text-align:center}
 .lnk{border:0;background:none;color:var(--orange);font-weight:700;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0}
 .lnk:hover{text-decoration:underline}
@@ -722,7 +725,8 @@ function applyData(d){
   $('dataStatus').style.display = '';
   $('dataAt').textContent = D.at ? SHS.fmtDateTimeVN(D.at) : '–';
   const w = (D.warnings||[]);
-  $('warnBox').innerHTML = w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '';
+  $('warnBox').innerHTML = (w.length ? '<div class="warn-line"><b>Một phần số liệu chưa đọc được:</b><br>' + w.map(esc).join('<br>') + '</div>' : '') +
+    (D.mocWarn ? '<div class="warn-line">' + esc(D.mocWarn) + '</div>' : '');
   $('app').style.display = 'block';
   if(!R) preset('month'); else renderAll();
 }
@@ -932,7 +936,7 @@ function dowBars(ch, el, r){
   const max = Math.max(1, ...list.map(x => x.avg)), best = list.reduce((b,x) => x.avg > b.avg ? x : b, list[0]);
   $(el).innerHTML = list.some(x => x.n) ? list.map(x => bar(x.k + ' (' + x.n + ')', x.avg, max, x === best && x.n ? C.orange : C.navy)).join('') : '<div class="empty-note">Chưa có bài trong kỳ này.</div>';
 }
-function inOutChart(id, rows, iIn, iOut, lblIn, lblOut){
+function inOutChart(id, rows, iIn, iOut, lblIn, lblOut, ch){
   const B = buckets(R);
   const a = series(rows, iIn, R, B), b = series(rows, iOut, R, B);
   if(!a && !b){ destroy(id); return; }
@@ -940,7 +944,7 @@ function inOutChart(id, rows, iIn, iOut, lblIn, lblOut){
     { label:lblIn, data:a || [], backgroundColor:C.blue, borderRadius:3, stack:'s' },
     { label:lblOut, data:(b || []).map(x => -x), backgroundColor:C.orange, borderRadius:3, stack:'s' } ] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmt(Math.abs(c.parsed.y)) } } },
-      scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, ticks:{ callback: v => fmtK(Math.abs(v)) } } } } });
+      scales:{ x:{ stacked:true, grid:{ display:false } }, y:{ stacked:true, ticks:{ callback: v => fmtK(Math.abs(v)) } } } } }, ch);
 }
 
 /* =====================================================================
@@ -1289,7 +1293,7 @@ function renderWeb(c, p){
   const u = series((D.web||{}).days, W('users'), R, B, f), s = series((D.web||{}).days, W('sessions'), R, B, f);
   if(u) ds.push({ type:'bar', label:'Người dùng', data:u, backgroundColor: C.sky, borderRadius:4 });
   if(s) ds.push({ type:'line', label:'Phiên', data:s, borderColor: C.orange, backgroundColor: C.orange, tension:.3, pointRadius:0, borderWidth:2 });
-  drawChart('chWebTrend', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts() });
+  drawChart('chWebTrend', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts() }, 'web');
 
   // Nguồn truy cập
   const ws = D.webSrc;
@@ -1450,9 +1454,9 @@ function renderFb(c, p){
   const v = series(fb.days, col(fb,'views'), R, B), e = series(fb.days, col(fb,'eng'), R, B);
   if(v) ds.push({ type:'bar', label:'Lượt xem', data:v, backgroundColor: C.navy, borderRadius:4, yAxisID:'y' });
   if(e) ds.push({ type:'line', label:'Tương tác', data:e, borderColor: C.orange, backgroundColor: C.orange, tension:.3, pointRadius:0, borderWidth:2, yAxisID:'y1' });
-  drawChart('chFb', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
+  drawChart('chFb', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) }, 'fb');
   topPosts('fb', 'fbTop');
-  inOutChart('chFbFol', fb.days, col(fb,'newF'), col(fb,'unF'), 'Theo dõi mới', 'Bỏ theo dõi');
+  inOutChart('chFbFol', fb.days, col(fb,'newF'), col(fb,'unF'), 'Theo dõi mới', 'Bỏ theo dõi', 'fb');
   groupBars2('fb', 'fbGrp', R);
   dowBars('fb', 'fbDow', R);
   renderPostList('fb');
@@ -1473,9 +1477,9 @@ function renderYt(c, p){
   const v = series(yt.days, col(yt,'views'), R, B), m = series(yt.days, col(yt,'minutes'), R, B);
   if(v) ds.push({ type:'bar', label:'Lượt xem', data:v, backgroundColor: C.yt, borderRadius:4, yAxisID:'y' });
   if(m) ds.push({ type:'line', label:'Giờ xem', data:m.map(x => Math.round(x/60)), borderColor: C.navy, backgroundColor: C.navy, tension:.3, pointRadius:0, borderWidth:2, yAxisID:'y1' });
-  drawChart('chYt', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
+  drawChart('chYt', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) }, 'yt');
   topPosts('yt', 'ytTop');
-  inOutChart('chYtSub', yt.days, col(yt,'subsGained'), col(yt,'subsLost'), 'Đăng ký mới', 'Hủy đăng ký');
+  inOutChart('chYtSub', yt.days, col(yt,'subsGained'), col(yt,'subsLost'), 'Đăng ký mới', 'Hủy đăng ký', 'yt');
   groupBars('yt', 'ytGrp', R);
   const parts = [['Thích', sumIn(yt.days, col(yt,'likes'), R)], ['Bình luận', sumIn(yt.days, col(yt,'comments'), R)], ['Chia sẻ', sumIn(yt.days, col(yt,'shares'), R)]].filter(x => x[1] != null);
   const mx = Math.max(1, ...parts.map(x => x[1]));
@@ -1504,7 +1508,7 @@ function renderLi(c, p){
   const ds = [], im = series(li.days, col(li,'impr'), R, B), e = series(li.days, col(li,'eng'), R, B);
   if(im) ds.push({ type:'bar', label:'Hiển thị', data:im, backgroundColor: C.li, borderRadius:4, yAxisID:'y' });
   if(e) ds.push({ type:'line', label:'Tương tác', data:e, borderColor: C.orange, backgroundColor: C.orange, tension:.3, pointRadius:0, borderWidth:2, yAxisID:'y1' });
-  drawChart('chLi', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) });
+  drawChart('chLi', { data:{ labels:B.keys.map(B.label), datasets:ds }, options: lineOpts(true) }, 'li');
   const nf = series(li.days, col(li,'newF'), R, B);
   if(nf) drawChart('chLiFol', { type:'bar', data:{ labels:B.keys.map(B.label), datasets:[{ label:'Theo dõi mới', data:nf, backgroundColor:C.blue, borderRadius:3 }] },
     options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false } }, y:{ beginAtZero:true, ticks:{ callback: v => fmtK(v) } } } } });
@@ -1873,11 +1877,65 @@ function renderKhChannels(a, b, B){
 /* =====================================================================
  * Biểu đồ & phần tử dùng chung
  * ===================================================================== */
-function destroy(id){ if(charts[id]){ charts[id].destroy(); delete charts[id]; } }
-function drawChart(id, cfg){
+function destroy(id){
+  if(charts[id]){ charts[id].destroy(); delete charts[id]; }
+  const m = $(id) && $(id).closest('.card') && $(id).closest('.card').querySelector('.moc'); if(m) m.innerHTML = '';
+}
+function drawChart(id, cfg, ch){
   destroy(id);
   if(!window.Chart || !$(id)) return;
+  if(ch) addMoc(id, cfg, ch);
   charts[id] = new Chart($(id), cfg);
+}
+/* ---------- Mốc sự kiện (tab "Mốc sự kiện" của Sheet dashboard) ----------
+ * Đợt nhiều ngày: dải nền nhạt. Mốc một ngày: vạch đứng nét đứt. Số trên biểu đồ khớp danh sách tên ngay bên dưới. */
+const MOC_COLOR = { 'Quảng cáo':'#C2410C', 'Sự kiện':'#0A2762', 'Khác':'#5B6B8C' };
+const MOC_MAX = 9;   // nhiều hơn thì giữ các mốc gần nhất, tránh rối biểu đồ
+function mocOf(ch, r){
+  return ((D && D.moc) || []).filter(m => (!m.ch.length || m.ch.includes(ch)) && m.from <= r.to && m.to >= r.from);
+}
+function addMoc(id, cfg, ch){
+  const box = $(id).closest('.card'); let el = box && box.querySelector('.moc');
+  if(box && !el){ el = document.createElement('div'); el.className = 'moc'; $(id).parentNode.insertAdjacentElement('afterend', el); }
+  const all = mocOf(ch, R), B = buckets(R), last = B.keys.length - 1;
+  const list = all.slice(-MOC_MAX).map((m, i) => ({ m, n: i + 1, color: MOC_COLOR[m.type] || MOC_COLOR['Khác'], one: m.from === m.to,
+    a: Math.max(0, B.keys.indexOf(B.keyOf(m.from < R.from ? R.from : m.from))),
+    b: m.to > R.to ? last : Math.max(0, B.keys.indexOf(B.keyOf(m.to))) }));
+  if(el) el.innerHTML = list.map(x => '<span title="' + esc(x.m.note || x.m.name) + '"><b style="background:' + x.color + '">' + x.n + '</b>' + esc(x.m.name) +
+    ' <small>(' + vnShort(x.m.from) + (x.one ? '' : ' – ' + vnShort(x.m.to)) + ' · ' + esc(x.m.type) + ')</small></span>').join('') +
+    (all.length > MOC_MAX ? '<span>và ' + (all.length - MOC_MAX) + ' mốc cũ hơn, chọn kỳ ngắn hơn để xem</span>' : '');
+  if(!list.length) return;
+  const edge = (c, x) => { const s = c.scales.x, half = last > 0 ? (s.getPixelForValue(1) - s.getPixelForValue(0)) / 2 : s.width / 2;
+    const l = c.chartArea.left, r = c.chartArea.right;
+    return x.one ? [s.getPixelForValue(x.a), s.getPixelForValue(x.a)] : [Math.max(l, s.getPixelForValue(x.a) - half), Math.min(r, s.getPixelForValue(x.b) + half)]; };
+  cfg.plugins = (cfg.plugins || []).concat({
+    id: 'moc',
+    beforeDatasetsDraw(c){
+      const g = c.ctx, A = c.chartArea; g.save();
+      list.filter(x => !x.one).forEach(x => { const [p, q] = edge(c, x); g.fillStyle = x.color + '1F'; g.fillRect(p, A.top, q - p, A.bottom - A.top); });
+      g.restore();
+    },
+    afterDatasetsDraw(c){
+      const g = c.ctx, A = c.chartArea; g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 10px Inter, sans-serif';
+      list.filter(x => x.one).forEach(x => {
+        const [p] = edge(c, x); g.beginPath(); g.moveTo(p, A.top - 2); g.lineTo(p, A.bottom);
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 3.2; g.stroke();   // viền trắng để vạch vẫn rõ khi nằm trên cột đậm
+        g.strokeStyle = x.color; g.lineWidth = 1.3; g.setLineDash([4, 3]); g.stroke(); g.setLineDash([]);
+      });
+      // Số nằm ở dải trống phía trên biểu đồ; sát nhau thì dàn sang ngang, không đè nhau.
+      const dot = list.map(x => { const [p, q] = edge(c, x); return { x, cx: (p + q) / 2 }; }).sort((u, v) => u.cx - v.cx || u.x.n - v.x.n);
+      dot.forEach((d, i) => { if(i) d.cx = Math.max(d.cx, dot[i-1].cx + 17); });
+      for(let i = dot.length - 1, lim = c.width - 9; i >= 0; i--, lim = Math.min(lim, dot[i+1].cx) - 17) dot[i].cx = Math.min(dot[i].cx, lim);
+      dot.forEach(d => { g.fillStyle = d.x.color; g.beginPath(); g.arc(d.cx, A.top - 11, 8, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText(d.x.n, d.cx, A.top - 10.5); });
+      g.restore();
+    }
+  });
+  // Chạm vào cột nào thì hộp số liệu ghi luôn các mốc rơi vào ngày / tuần đó.
+  const o = cfg.options = cfg.options || {};
+  o.layout = Object.assign({}, o.layout, { padding: { top: 22 } });
+  const pl = o.plugins = o.plugins || {}, tt = pl.tooltip = pl.tooltip || {}, cb = tt.callbacks = tt.callbacks || {};
+  cb.footer = items => { const i = items.length ? items[0].dataIndex : -1;
+    return list.filter(x => i >= x.a && i <= x.b).map(x => x.n + '. ' + (x.m.name.length > 30 ? x.m.name.slice(0, 29) + '…' : x.m.name)); };
 }
 function lineOpts(dual){
   const o = { responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
