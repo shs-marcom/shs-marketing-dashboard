@@ -12,6 +12,12 @@
  * Tên người thao tác: lấy từ tên key, khớp với cột Tên của tab MEMBERS (bỏ dấu, bỏ Mr/Ms). Không khớp thì ghi tên key.
  * Email của thành viên chỉ đọc ở máy chủ để gửi mail, không bao giờ trả về trang.
  *
+ * Từ 2.10.0 (nâng cấp Bảng việc 26/12/2026):
+ *  - kanban.board nhớ đệm phần dùng chung, trang hỏi lại bằng mã bản (v): không đổi gì thì trả lời ngay, không đọc Sheet.
+ *  - kanban.save, kanban.move nhận bản gốc (base, from): hai người sửa hai mục khác nhau thì gộp, sửa trùng một mục thì báo
+ *    trùng (conflict), không ghi đè âm thầm.
+ *  - Mỗi thao tác có mã riêng (cid): trang gửi lại khi rớt mạng cũng không tạo trùng thẻ, không gửi trùng mail.
+ *
  * Mail sự kiện (được giao, chờ duyệt, hoàn thành, thảo luận) và mail hằng ngày của Ma Lôm Côm nằm ở MaLomCom.gs.
  */
 
@@ -26,6 +32,7 @@ var KB = {
   C: { ID: 1, LANE: 2, STATUS: 3, TASK: 4, PIC: 5, SUB: 6, DL: 7, NOTE: 8, PRIO: 9, FLAG: 10, ORDER: 11, BY: 12, AT: 13, ARCH: 14 },
   CMT_GOP_PHUT: 10,   // cùng người, cùng thẻ, cách nhau dưới 10 phút: coi như viết tiếp, không gửi thêm mail
   CMT_SUA_PHUT: 15,   // người viết được sửa, xóa thảo luận trong 15 phút đầu
+  NHO_GIAY: 90,       // nhớ đệm bảng: sửa thẳng trong Sheet thì sau tối đa chừng này giây trang mới thấy (bấm Tải lại thấy ngay)
   BOARD_URL: 'https://shs-marcom.github.io/shs-marketing-dashboard/kanban.html'
 };
 
@@ -116,30 +123,30 @@ function kbSubCount_(sub) {
 
 /** Toàn bộ dòng BOARD (cả thẻ đã lưu trữ), mỗi thẻ kèm số dòng. */
 function kbReadCards_(who) {
-  var sh = kbSheet_(KB.BOARD), last = sh.getLastRow(), C = KB.C;
+  var sh = kbSheet_(KB.BOARD), last = sh.getLastRow();
   if (last < 2) return [];
   var out = [];
   sh.getRange(2, 1, last - 1, KB.HEADERS.length).getValues().forEach(function (r, i) {
-    var id = String(r[C.ID - 1] || '').trim();
-    if (!id) return;
-    out.push({
-      row: i + 2, id: id, lane: String(r[C.LANE - 1] || ''), status: String(r[C.STATUS - 1] || ''),
-      task: String(r[C.TASK - 1] || ''), pic: String(r[C.PIC - 1] || ''), sub: String(r[C.SUB - 1] || ''),
-      dl: kbDateStr_(r[C.DL - 1]), note: String(r[C.NOTE - 1] || ''), prio: String(r[C.PRIO - 1] || ''),
-      flag: String(r[C.FLAG - 1] || ''), order: Number(r[C.ORDER - 1]) || 0,
-      by: who ? who(r[C.BY - 1]) : String(r[C.BY - 1] || ''), at: kbIso_(r[C.AT - 1]),
-      archived: !!String(r[C.ARCH - 1] || '').trim(), archivedAt: kbIso_(r[C.ARCH - 1])
-    });
+    if (!String(r[KB.C.ID - 1] || '').trim()) return;
+    var c = kbCardOf_(r, who);
+    c.row = i + 2;
+    out.push(c);
   });
   return out;
 }
 
-/** LOG: [{t: Date, who: tên, id, action, detail}] */
+/** LOG: [{t: Date, who: tên, id, action, detail}]. LOG chỉ ghi nối đuôi theo thời gian, nên có sinceMs thì đọc từ cuối lên, đủ là dừng. */
 function kbReadLog_(who, sinceMs) {
-  var sh = kbSheet_(KB.LOG), last = sh.getLastRow();
-  if (last < 2) return [];
+  var sh = kbSheet_(KB.LOG), end = sh.getLastRow(), rows = [], KHOI = 1000;
+  while (end >= 2) {
+    var start = sinceMs ? Math.max(2, end - KHOI + 1) : 2;
+    var vals = sh.getRange(start, 1, end - start + 1, 5).getValues(), t0 = vals[0][0];
+    rows = vals.concat(rows);
+    if (t0 instanceof Date && sinceMs && t0.getTime() < sinceMs) break;
+    end = start - 1;
+  }
   var out = [];
-  sh.getRange(2, 1, last - 1, 5).getValues().forEach(function (r) {
+  rows.forEach(function (r) {
     var t = r[0] instanceof Date ? r[0] : null;
     if (!t || (sinceMs && t.getTime() < sinceMs)) return;
     out.push({ t: t, who: who(r[1]), id: String(r[2] || ''), action: String(r[3] || ''), detail: String(r[4] || '') });
@@ -148,7 +155,17 @@ function kbReadLog_(who, sinceMs) {
 }
 
 function kbWriteLog_(user, id, action, detail) {
-  kbSheet_(KB.LOG).appendRow([new Date(), safeCell_(String(user)), id, action, safeCell_(String(detail || '').substring(0, 500))]);
+  kbSheet_(KB.LOG).appendRow(kbLogRow_(user, id, action, detail));
+}
+function kbLogRow_(user, id, action, detail) {
+  return [new Date(), safeCell_(String(user)), id, action, safeCell_(String(detail || '').substring(0, 500))];
+}
+/** Ghi nhiều dòng nhật ký một lần. */
+function kbWriteLogs_(rows) {
+  if (!rows.length) return;
+  var sh = kbSheet_(KB.LOG), at = sh.getLastRow() + 1;
+  ensureRows_(sh, at + rows.length - 1);
+  sh.getRange(at, 1, rows.length, 5).setValues(rows);
 }
 
 function kbFindRow_(sh, id) {
@@ -159,25 +176,64 @@ function kbFindRow_(sh, id) {
   return -1;
 }
 
+/** Mã thẻ mới: luôn tăng, không lấy lại mã của thẻ đã xóa (lấy lại thì thẻ mới dính thảo luận và nhật ký của thẻ cũ). */
 function kbNextId_(sh) {
-  var last = sh.getLastRow(), max = 0;
-  if (last >= 2) sh.getRange(2, KB.C.ID, last - 1, 1).getValues().forEach(function (r) {
-    var n = parseInt(String(r[0]).replace('MC-', ''), 10);
-    if (!isNaN(n) && n > max) max = n;
-  });
-  return 'MC-' + Utilities.formatString('%03d', max + 1);
+  var last = sh.getLastRow(), max = 0, num = function (v) { var m = String(v).match(/^MC-(\d+)$/); return m ? +m[1] : 0; };
+  if (last >= 2) sh.getRange(2, KB.C.ID, last - 1, 1).getValues().forEach(function (r) { max = Math.max(max, num(r[0])); });
+  var props = PropertiesService.getScriptProperties(), seen = parseInt(props.getProperty('KB_MA_CUOI'), 10);
+  if (isNaN(seen)) { // lần đầu: dò cả LOG để biết mã lớn nhất từng dùng
+    seen = 0;
+    var lg = kbSheet_(KB.LOG), n = lg.getLastRow();
+    if (n >= 2) lg.getRange(2, 3, n - 1, 1).getValues().forEach(function (r) { seen = Math.max(seen, num(r[0])); });
+  }
+  var next = Math.max(max, seen) + 1;
+  props.setProperty('KB_MA_CUOI', String(next));
+  return 'MC-' + Utilities.formatString('%03d', next);
 }
 
+/** Mọi lượt ghi đi qua khóa này. Đẩy hẳn xuống Sheet rồi mới nhả khóa, để người kế tiếp đọc được bản vừa ghi. */
 function kbLock_(fn) {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận, vui lòng thử lại sau vài giây.', 'busy');
-  try { return fn(); } finally { lock.releaseLock(); }
+  try { var r = fn(); SpreadsheetApp.flush(); return r; } finally { kbBump_(); lock.releaseLock(); }
 }
+
+/* ---------------- Nhớ đệm bảng ----------------
+ * Mỗi lượt ghi đổi "thế hệ" (gen). Bản nhớ ghi theo gen, nên bản đọc dở trước lúc ghi không bao giờ được dùng lại. */
+function kbGen_() {
+  var c = CacheService.getScriptCache(), g = c.get('kb_gen');
+  if (!g) { g = kbNewGen_(); c.put('kb_gen', g, 21600); }
+  return g;
+}
+function kbNewGen_() { return Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+function kbBump_() { try { CacheService.getScriptCache().put('kb_gen', kbNewGen_(), 21600); } catch (e) { } }
+function kbCacheGet_(gen) {
+  try {
+    var z = CacheService.getScriptCache().get('kb_bang_' + gen);
+    if (!z) return null;
+    return JSON.parse(Utilities.ungzip(Utilities.newBlob(Utilities.base64Decode(z), 'application/x-gzip')).getDataAsString('UTF-8'));
+  } catch (e) { return null; }
+}
+function kbCachePut_(gen, obj) {
+  try {
+    var z = Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(JSON.stringify(obj), 'application/json')).getBytes());
+    if (z.length < 95000) CacheService.getScriptCache().put('kb_bang_' + gen, z, KB.NHO_GIAY);
+  } catch (e) { /* không nhớ được thì lần sau đọc lại Sheet */ }
+}
+
+/** Mã thao tác do trang sinh ra. Gửi lại cùng mã (rớt mạng, quá giờ) thì trả lại kết quả cũ, không ghi lần hai. */
+function kbCid_(b) { var c = String(b.cid || ''); return /^[\w-]{8,64}$/.test(c) ? 'kb_op_' + c : ''; }
+function kbSeen_(key) {
+  if (!key) return null;
+  try { return JSON.parse(CacheService.getScriptCache().get(key) || 'null'); } catch (e) { return null; }
+}
+/** Chỉ đánh dấu "đã làm" sau khi Sheet nhận xong: ghi hỏng thì lần gửi lại phải được ghi thật. */
+function kbMark_(key, val) { if (key) { SpreadsheetApp.flush(); try { CacheService.getScriptCache().put(key, JSON.stringify(val), 21600); } catch (e) { } } }
 
 /* ---------------- API ---------------- */
 
-/** kanban.board: thẻ đang mở + Done chưa lưu trữ, thành viên (không có email), tâm trạng Ma Lôm Côm từng thẻ. */
-function kanbanBoard_(s) {
+/** Phần của bảng giống nhau với mọi người. mem: tên và cờ system để nhận ra người đang dùng key (không có email). */
+function kbBuildBoard_() {
   var members = kbMembers_(), who = kbWhoResolver_(members);
   var all = kbReadCards_(who), cards = all.filter(function (c) { return !c.archived; });
   var log = kbReadLog_(who, Date.now() - 60 * 86400e3);
@@ -190,14 +246,43 @@ function kanbanBoard_(s) {
     delete c.row;
   });
   var meta = readMeta_();
-  return {
-    ok: true, user: publicUser_(s), me: kbMe_(s, members), isAdmin: can_(s, 'kanban.admin'), isOwner: can_(s, 'kanban.admin'), isSuper: isSuper_(s), canEdit: can_(s, 'kanban.edit'),
+  var pub = {
     cards: cards, archivedCount: all.length - cards.length,
     members: members.filter(function (m) { return !m.system; }).map(function (m) { return { name: m.name, title: kbTitle_(m.name), role: m.role }; }),
     lanes: KB.LANES, statuses: KB.STATUSES, priorities: KB.PRIOS, flags: KB.FLAGS,
     people: sig.people, totals: sig.totals,
-    mlc: { mode: meta.mlc_mode || 'test', last: meta.mlc_last || '', trigger: mlcHasTrigger_() },
-    generatedAt: new Date().toISOString()
+    mlc: { mode: meta.mlc_mode || 'test', last: meta.mlc_last || '', trigger: mlcHasTrigger_() }
+  };
+  var h = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(pub), Utilities.Charset.UTF_8);
+  return { v: Utilities.base64EncodeWebSafe(h).substring(0, 16), pub: pub, at: new Date().toISOString(),
+    mem: members.map(function (m) { return { name: m.name, system: m.system }; }) };
+}
+
+/** kanban.board: thẻ đang mở + Done chưa lưu trữ, thành viên (không có email), tâm trạng Ma Lôm Côm từng thẻ.
+ *  b.v: mã bản trang đang có, trùng thì chỉ trả { same: true }. b.fresh: bỏ bản nhớ, đọc thẳng Sheet (nút Tải lại). */
+function kanbanBoard_(s, b) {
+  b = b || {};
+  var gen = kbGen_(), d = b.fresh ? null : kbCacheGet_(gen);
+  if (!d) { d = kbBuildBoard_(); kbCachePut_(gen, d); }
+  var admin = can_(s, 'kanban.admin'), me = kbMe_(s, d.mem);
+  var v = d.v + (admin ? 'A' : '') + (can_(s, 'kanban.edit') ? 'E' : '') + (isSuper_(s) ? 'S' : '') + '.' + kbNorm_(me);
+  if (b.v && String(b.v) === v) return { ok: true, same: true, v: v, generatedAt: d.at };
+  var out = { ok: true, v: v, user: publicUser_(s), me: me, isAdmin: admin, isOwner: admin, isSuper: isSuper_(s), canEdit: can_(s, 'kanban.edit'),
+    generatedAt: d.at };
+  Object.keys(d.pub).forEach(function (k) { out[k] = d.pub[k]; });
+  return out;
+}
+
+/** Một dòng BOARD về đúng dạng thẻ mà trang đang dùng. */
+function kbCardOf_(r, who) {
+  var C = KB.C;
+  return {
+    id: String(r[C.ID - 1] || '').trim(), lane: String(r[C.LANE - 1] || ''), status: String(r[C.STATUS - 1] || ''),
+    task: String(r[C.TASK - 1] || ''), pic: String(r[C.PIC - 1] || ''), sub: String(r[C.SUB - 1] || ''),
+    dl: kbDateStr_(r[C.DL - 1]), note: String(r[C.NOTE - 1] || ''), prio: String(r[C.PRIO - 1] || ''),
+    flag: String(r[C.FLAG - 1] || ''), order: Number(r[C.ORDER - 1]) || 0,
+    by: who ? who(r[C.BY - 1]) : String(r[C.BY - 1] || ''), at: kbIso_(r[C.AT - 1]),
+    archived: !!String(r[C.ARCH - 1] || '').trim(), archivedAt: kbIso_(r[C.ARCH - 1])
   };
 }
 
@@ -219,67 +304,119 @@ function kbCleanCard_(c) {
 }
 function kbDlValue_(d) { return d ? new Date(d + 'T00:00:00+07:00') : ''; }
 
-/** kanban.save: tạo mới (không có id) hoặc sửa thẻ. */
-function kanbanSave_(s, b) {
-  var o = kbCleanCard_(b.card || {});
-  var members = kbMembers_(), user = kbActor_(s, members), C = KB.C;
-  var res = kbLock_(function () {
-    var sh = kbSheet_(KB.BOARD), now = new Date();
-    if (o.id) {
-      var row = kbFindRow_(sh, o.id);
-      if (row < 0) throw apiError_('Không tìm thấy thẻ ' + o.id + '. Có thể đã bị xóa.', 'input');
-      var old = sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0];
-      sh.getRange(row, C.LANE, 1, 9).setValues([[o.lane, o.status, safeCell_(o.task), safeCell_(o.pic), safeCell_(o.sub), kbDlValue_(o.dl), safeCell_(o.note), o.prio, o.flag]]);
-      sh.getRange(row, C.BY, 1, 2).setValues([[user, now]]);
-      kbWriteLog_(user, o.id, 'Cập nhật', o.task);
-      if (String(old[C.STATUS - 1]) !== o.status) kbWriteLog_(user, o.id, 'Chuyển trạng thái', String(old[C.STATUS - 1]) + ' -> ' + o.status);
-      return { id: o.id, isNew: false, oldStatus: String(old[C.STATUS - 1]), oldPic: String(old[C.PIC - 1]) };
-    }
-    var id = kbNextId_(sh), r = [];
-    r[C.ID - 1] = id; r[C.LANE - 1] = o.lane; r[C.STATUS - 1] = o.status; r[C.TASK - 1] = safeCell_(o.task); r[C.PIC - 1] = safeCell_(o.pic);
-    r[C.SUB - 1] = safeCell_(o.sub); r[C.DL - 1] = kbDlValue_(o.dl); r[C.NOTE - 1] = safeCell_(o.note); r[C.PRIO - 1] = o.prio; r[C.FLAG - 1] = o.flag;
-    r[C.ORDER - 1] = sh.getLastRow(); r[C.BY - 1] = user; r[C.AT - 1] = now; r[C.ARCH - 1] = '';
-    sh.appendRow(r);
-    kbWriteLog_(user, id, 'Tạo mới', o.task);
-    return { id: id, isNew: true, oldStatus: '', oldPic: '' };
+/* Các mục của thẻ, dùng khi so bản gốc, bản sửa và bản đang có trên Sheet. */
+var KB_MUC = ['task', 'pic', 'lane', 'status', 'prio', 'flag', 'dl', 'sub', 'note'];
+function kbChuan_(f, v) {
+  if (f === 'pic') return kbPics_(v).join(', ');
+  if (f === 'dl') return kbDateStr_(v);
+  if (f === 'task') return String(v || '').replace(/\s+/g, ' ').trim();
+  return String(v || '').replace(/\r/g, '').trim();
+}
+/** Gộp 3 bên: mục người dùng không đụng tới thì giữ theo Sheet; mục cả hai bên cùng sửa khác nhau thì là trùng. */
+function kbGop_(o, base, cur) {
+  var clash = [], card = { id: o.id };
+  KB_MUC.forEach(function (f) {
+    var mine = kbChuan_(f, o[f]), was = kbChuan_(f, base[f]), now = kbChuan_(f, cur[f]);
+    if (mine === was) { card[f] = now; return; }
+    card[f] = mine;
+    if (now !== was && now !== mine) clash.push(f);
   });
-  o.id = res.id;
-  try {
-    if (res.oldStatus && res.oldStatus !== o.status) mlcOnStatus_(o, res.oldStatus, user, members);
-    var newPics = kbPics_(o.pic).filter(function (p) { return kbPics_(res.oldPic).indexOf(p) < 0; });
-    if (newPics.length) mlcOnAssign_(o, newPics, user, members);
-  } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); }
-  return { ok: true, id: res.id, isNew: res.isNew };
+  return { card: card, clash: clash };
 }
 
-/** kanban.move: kéo thả sang cột khác (hoặc đổi thứ tự trong cột). */
-function kanbanMove_(s, b) {
-  var id = String(b.id || ''), st = String(b.status || ''), order = Number(b.order);
-  if (KB.STATUSES.indexOf(st) < 0) throw apiError_('Trạng thái không hợp lệ.', 'input');
-  var members = kbMembers_(), user = kbActor_(s, members), C = KB.C;
+/** kanban.save: tạo mới (không có id) hoặc sửa thẻ. b.base: thẻ lúc người dùng mở ra; b.cid: mã thao tác.
+ *  Trả về { conflict: true, fields, card } nếu có mục người khác vừa sửa khác đi, khi đó chưa ghi gì. */
+function kanbanSave_(s, b) {
+  var o = kbCleanCard_(b.card || {}), base = b.base && typeof b.base === 'object' ? b.base : null, cid = kbCid_(b);
+  var members = kbMembers_(), who = kbWhoResolver_(members), user = kbActor_(s, members), C = KB.C, W = KB.HEADERS.length;
   var res = kbLock_(function () {
-    var sh = kbSheet_(KB.BOARD), row = kbFindRow_(sh, id);
-    if (row < 0) throw apiError_('Không tìm thấy thẻ ' + id + '.', 'input');
-    var v = sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0], old = String(v[C.STATUS - 1]);
-    sh.getRange(row, C.STATUS).setValue(st);
-    if (isFinite(order)) sh.getRange(row, C.ORDER).setValue(order);
-    sh.getRange(row, C.BY, 1, 2).setValues([[user, new Date()]]);
-    if (old !== st) kbWriteLog_(user, id, 'Chuyển trạng thái', old + ' -> ' + st);
-    return { old: old, card: { id: id, task: String(v[C.TASK - 1]), pic: String(v[C.PIC - 1]), lane: String(v[C.LANE - 1]), status: st,
-      dl: kbDateStr_(v[C.DL - 1]), prio: String(v[C.PRIO - 1]), flag: String(v[C.FLAG - 1]), note: String(v[C.NOTE - 1]) } };
+    var sh = kbSheet_(KB.BOARD), now = new Date(), done = kbSeen_(cid), row, r;
+    if (done) {
+      row = kbFindRow_(sh, done.id);
+      return { id: done.id, isNew: done.isNew, repeat: true, card: row > 0 ? kbCardOf_(sh.getRange(row, 1, 1, W).getValues()[0], who) : null };
+    }
+    if (o.id) {
+      row = kbFindRow_(sh, o.id);
+      if (row < 0) throw apiError_('Không tìm thấy thẻ ' + o.id + '. Có thể đã bị xóa.', 'input');
+      r = sh.getRange(row, 1, 1, W).getValues()[0];
+      var oldStatus = String(r[C.STATUS - 1]), oldPic = String(r[C.PIC - 1]);
+      if (base) {
+        var cur = kbCardOf_(r, who), g = kbGop_(o, base, cur);
+        if (g.clash.length) return { conflict: true, fields: g.clash, card: cur };
+        g.card.id = o.id;
+        KB_MUC.forEach(function (f) { o[f] = g.card[f]; });
+      }
+      var vals = [o.lane, o.status, safeCell_(o.task), safeCell_(o.pic), safeCell_(o.sub), kbDlValue_(o.dl), safeCell_(o.note), o.prio, o.flag];
+      sh.getRange(row, C.LANE, 1, 9).setValues([vals]);
+      sh.getRange(row, C.BY, 1, 2).setValues([[user, now]]);
+      var logs = [kbLogRow_(user, o.id, 'Cập nhật', o.task)];
+      if (oldStatus !== o.status) logs.push(kbLogRow_(user, o.id, 'Chuyển trạng thái', oldStatus + ' -> ' + o.status));
+      kbWriteLogs_(logs);
+      kbMark_(cid, { id: o.id, isNew: false });
+      return { id: o.id, isNew: false, oldStatus: oldStatus, oldPic: oldPic, card: kbCardGhi_(o, Number(r[C.ORDER - 1]) || 0, user, now) };
+    }
+    var id = kbNextId_(sh), order = sh.getLastRow();
+    r = [];
+    r[C.ID - 1] = id; r[C.LANE - 1] = o.lane; r[C.STATUS - 1] = o.status; r[C.TASK - 1] = safeCell_(o.task); r[C.PIC - 1] = safeCell_(o.pic);
+    r[C.SUB - 1] = safeCell_(o.sub); r[C.DL - 1] = kbDlValue_(o.dl); r[C.NOTE - 1] = safeCell_(o.note); r[C.PRIO - 1] = o.prio; r[C.FLAG - 1] = o.flag;
+    r[C.ORDER - 1] = order; r[C.BY - 1] = user; r[C.AT - 1] = now; r[C.ARCH - 1] = '';
+    sh.appendRow(r);
+    kbWriteLog_(user, id, 'Tạo mới', o.task);
+    kbMark_(cid, { id: id, isNew: true });
+    o.id = id;
+    return { id: id, isNew: true, oldStatus: '', oldPic: '', card: kbCardGhi_(o, order, user, now) };
   });
-  if (res.old !== st) { try { mlcOnStatus_(res.card, res.old, user, members); } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); } }
-  return { ok: true };
+  if (res.conflict) return { ok: true, conflict: true, fields: res.fields, card: res.card };
+  if (!res.repeat) {
+    try {
+      if (res.oldStatus && res.oldStatus !== o.status) mlcOnStatus_(o, res.oldStatus, user, members);
+      var newPics = kbPics_(o.pic).filter(function (p) { return kbPics_(res.oldPic).indexOf(p) < 0; });
+      if (newPics.length) mlcOnAssign_(o, newPics, user, members);
+    } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); }
+  }
+  return { ok: true, id: res.id, isNew: res.isNew, card: res.card };
+}
+/** Thẻ vừa ghi, trả về để trang dùng luôn mà không phải tải lại cả bảng. */
+function kbCardGhi_(o, order, user, now) {
+  var c = { id: o.id, order: order, by: user, at: now.toISOString(), archived: false };
+  KB_MUC.forEach(function (f) { c[f] = o[f]; });
+  return c;
+}
+
+/** kanban.move: kéo thả sang cột khác (hoặc đổi thứ tự trong cột). b.from: cột mà người kéo đang nhìn thấy. */
+function kanbanMove_(s, b) {
+  var id = String(b.id || ''), st = String(b.status || ''), order = Number(b.order), cid = kbCid_(b);
+  if (KB.STATUSES.indexOf(st) < 0) throw apiError_('Trạng thái không hợp lệ.', 'input');
+  var members = kbMembers_(), who = kbWhoResolver_(members), user = kbActor_(s, members), C = KB.C;
+  var res = kbLock_(function () {
+    var sh = kbSheet_(KB.BOARD), row = kbFindRow_(sh, id), now = new Date();
+    if (row < 0) throw apiError_('Không tìm thấy thẻ ' + id + '.', 'input');
+    var card = kbCardOf_(sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0], who), old = card.status;
+    if (kbSeen_(cid)) return { old: old, card: card, repeat: true };
+    if (b.from && old !== String(b.from) && old !== st) return { conflict: true, card: card };
+    sh.getRange(row, C.STATUS).setValue(st);
+    if (b.order !== undefined && b.order !== null && isFinite(order)) { sh.getRange(row, C.ORDER).setValue(order); card.order = order; }
+    sh.getRange(row, C.BY, 1, 2).setValues([[user, now]]);
+    if (old !== st) kbWriteLog_(user, id, 'Chuyển trạng thái', old + ' -> ' + st);
+    card.status = st; card.by = user; card.at = now.toISOString();
+    kbMark_(cid, { id: id });
+    return { old: old, card: card };
+  });
+  if (res.conflict) return { ok: true, conflict: true, fields: ['status'], card: res.card };
+  if (!res.repeat && res.old !== st) { try { mlcOnStatus_(res.card, res.old, user, members); } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); } }
+  return { ok: true, card: res.card };
 }
 
 function kanbanArchive_(s, b, on) {
-  var id = String(b.id || ''), members = kbMembers_(), user = kbActor_(s, members);
+  var id = String(b.id || ''), members = kbMembers_(), user = kbActor_(s, members), C = KB.C, now = new Date();
   kbLock_(function () {
     var sh = kbSheet_(KB.BOARD), row = kbFindRow_(sh, id);
     if (row < 0) throw apiError_('Không tìm thấy thẻ ' + id + '.', 'input');
-    if (on) sh.getRange(row, KB.C.ARCH).setValue(new Date()); else sh.getRange(row, KB.C.ARCH).clearContent();
-    sh.getRange(row, KB.C.BY, 1, 2).setValues([[user, new Date()]]);
-    kbWriteLog_(user, id, on ? 'Lưu trữ' : 'Khôi phục', String(sh.getRange(row, KB.C.TASK).getValue()));
+    var r = sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0];
+    if (!!String(r[C.ARCH - 1] || '').trim() === on) return; // đã đúng trạng thái (gửi lại, hoặc người khác vừa làm)
+    if (on) sh.getRange(row, C.ARCH).setValue(now); else sh.getRange(row, C.ARCH).clearContent();
+    sh.getRange(row, C.BY, 1, 2).setValues([[user, now]]);
+    kbWriteLog_(user, id, on ? 'Lưu trữ' : 'Khôi phục', String(r[C.TASK - 1]));
   });
   return { ok: true };
 }
@@ -300,15 +437,18 @@ function kanbanArchiveDone_(s, b) {
   kbLock_(function () {
     var sh = kbSheet_(KB.BOARD), last = sh.getLastRow();
     if (last < 2) return;
-    var vals = sh.getRange(2, 1, last - 1, KB.HEADERS.length).getValues(), now = new Date();
+    var vals = sh.getRange(2, 1, last - 1, KB.HEADERS.length).getValues(), now = new Date(), cells = [], logs = [];
     vals.forEach(function (r, i) {
       if (!r[C.ID - 1] || String(r[C.ARCH - 1]).trim() || String(r[C.STATUS - 1]) !== 'Done') return;
       var at = r[C.AT - 1];
       if (at instanceof Date && at.getTime() > limit) return;
-      sh.getRange(i + 2, C.ARCH).setValue(now);
-      kbWriteLog_(user, String(r[C.ID - 1]), 'Lưu trữ hàng loạt', String(r[C.TASK - 1]));
+      cells.push('N' + (i + 2)); // cột Archived
+      logs.push(kbLogRow_(user, String(r[C.ID - 1]), 'Lưu trữ hàng loạt', String(r[C.TASK - 1])));
       cnt++;
     });
+    if (!cnt) return;
+    sh.getRangeList(cells).setValue(now); // ghi một lượt, không ghi từng thẻ
+    kbWriteLogs_(logs);
   });
   return { ok: true, done: cnt };
 }
@@ -317,10 +457,12 @@ function kanbanDelete_(s, b) {
   var id = String(b.id || ''), members = kbMembers_(), user = kbActor_(s, members);
   kbLock_(function () {
     var sh = kbSheet_(KB.BOARD), row = kbFindRow_(sh, id);
+    if (row < 0 && kbSeen_(kbCid_(b))) return;
     if (row < 0) throw apiError_('Không tìm thấy thẻ ' + id + '.', 'input');
     var task = String(sh.getRange(row, KB.C.TASK).getValue());
     sh.deleteRow(row);
     kbWriteLog_(user, id, 'Xoá', task);
+    kbMark_(kbCid_(b), { id: id });
   });
   return { ok: true };
 }
@@ -375,7 +517,9 @@ function kanbanCommentAdd_(s, b) {
   if (!t) throw apiError_('Nội dung thảo luận đang trống.', 'input');
   if (t.length > 2000) throw apiError_('Nội dung quá dài (tối đa 2000 ký tự).', 'input');
   var members = kbMembers_(), me = kbActor_(s, members);
+  var cid = kbCid_(b);
   var gop = kbLock_(function () {
+    if (kbSeen_(cid)) return true; // gửi lại cùng một thảo luận
     var sh = kbCmtSheet_(), last = sh.getLastRow(), max = 0, recent = false;
     if (last >= 2) {
       var rows = sh.getRange(2, 1, last - 1, 4).getValues();
@@ -387,6 +531,7 @@ function kanbanCommentAdd_(s, b) {
     }
     sh.appendRow(['CM-' + Utilities.formatString('%04d', max + 1), cardId, new Date(), me, safeCell_(t), '']);
     kbWriteLog_(me, cardId, 'Thảo luận', t.substring(0, 120));
+    kbMark_(cid, { id: cardId });
     return recent;
   });
   if (!gop) { try { mlcOnComment_(cardId, me, t, members); } catch (e) { console.warn('Mail thảo luận lỗi: ' + e); } }
@@ -437,9 +582,12 @@ function kbOwner_(s) {
   if (!can_(s, 'kanban.admin')) throw apiError_('Chỉ người có quyền Quản lý Bảng việc mới lưu trữ, khôi phục hoặc xóa thẻ.', 'forbidden');
 }
 
+/** Đổi chế độ, lịch Ma Lôm Côm xong thì bỏ bản nhớ của bảng. */
+function kbSau_(r) { kbBump_(); return r; }
+
 function kanbanRoute_(action, s, b) {
   switch (action) {
-    case 'kanban.board': return kanbanBoard_(s);
+    case 'kanban.board': return kanbanBoard_(s, b);
     case 'kanban.save': requirePerm_(s, 'kanban.edit'); return kanbanSave_(s, b);
     case 'kanban.move': requirePerm_(s, 'kanban.edit'); return kanbanMove_(s, b);
     case 'kanban.history': return kanbanHistory_(s, b);
@@ -454,8 +602,8 @@ function kanbanRoute_(action, s, b) {
     case 'kanban.delete': kbOwner_(s); return kanbanDelete_(s, b);
     case 'kanban.mlc.preview': requirePerm_(s, 'kanban.admin'); return mlcPreview_(s);
     case 'kanban.mlc.send': requireSuper_(s); return mlcSendNow_(s);
-    case 'kanban.mlc.mode': requireSuper_(s); return mlcSetMode_(s, b);
-    case 'kanban.mlc.install': requireSuper_(s); return mlcInstall_(s, b);
+    case 'kanban.mlc.mode': requireSuper_(s); return kbSau_(mlcSetMode_(s, b));
+    case 'kanban.mlc.install': requireSuper_(s); return kbSau_(mlcInstall_(s, b));
   }
   throw apiError_('Thao tác không hợp lệ: ' + action, 'input');
 }

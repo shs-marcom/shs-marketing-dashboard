@@ -19,7 +19,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.9.2';
+var API_VERSION = '2.10.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -408,6 +408,7 @@ function saveMember_(s, b) {
       log_(s.name, 'Thêm thành viên Bảng việc', name);
     }
     SpreadsheetApp.flush();
+    kbBump_(); // Bảng việc bỏ bản nhớ, thấy người mới ngay
     return keysResp_();
   } finally { lock.releaseLock(); }
 }
