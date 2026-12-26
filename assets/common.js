@@ -187,11 +187,24 @@
     }).catch(function (e) { if (e.code === 'session') { clearSession(); location.reload(); } });
   }
 
+  function kanbanLeft() {
+    var o = { n: 0, keys: [] };
+    try {
+      Object.keys(localStorage).forEach(function (k) {
+        if (k.indexOf('shs_kanban_op_') === 0) { o.n++; o.keys.push(k); }
+        if (k === 'shs_kanban_draft') { o.n += Object.keys((JSON.parse(localStorage.getItem(k)) || {}).items || {}).length; o.keys.push(k); }
+      });
+    } catch (e) { }
+    return o;
+  }
   async function logout() {
+    var left = kanbanLeft(); // nháp và thao tác Bảng việc chưa gửi được, chỉ có trên máy này
+    if (left.n && !confirm('Bảng việc còn ' + left.n + ' nội dung chưa lưu (nháp hoặc thay đổi chưa gửi được). Đăng xuất sẽ bỏ hết. Vẫn đăng xuất?')) return;
     try { await rawCall({ action: 'logout', token: (getSession() || {}).token }); } catch (e) { }
     clearSession();
     store('shs_marcom_overview_v1', null); // bản số liệu lưu tạm của MARCOM OVERVIEW
     store('shs_kanban_v1', null);          // bản Bảng việc lưu tạm
+    left.keys.forEach(function (k) { store(k, null); });
     location.reload();
   }
 

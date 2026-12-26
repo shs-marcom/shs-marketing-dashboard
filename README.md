@@ -140,6 +140,17 @@ Khi `Code.gs` có bản mới: dán đè code → **Lưu** → **Triển khai �
 - Email người nhận đọc từ tab MEMBERS của Sheet MARCOM BOARD, không trả ra giao diện và không nằm trong repo.
 - Trên Tàu Marcom, Ma Lôm Côm đi khắp các khoang, ghé từng người nói một câu khen hoặc trêu nhẹ theo số thật trên Bảng việc; bấm vào Ma để mở Bảng việc.
 
+### Nâng cấp Bảng việc (API 2.10.0, 26/12/2026)
+
+Dán đè `Kanban.gs` và `Code.gs`, Lưu, **Quản lý các bản triển khai → Phiên bản mới**. Trang `kanban.html` mới chạy được với cả máy chủ cũ, nên merge trước rồi dán sau vẫn an toàn; chỉ khi máy chủ mới lên thì mới có gộp thay đổi, chống tạo trùng và nhớ đệm.
+
+- **Hiện ngay, lưu ở nền.** Tạo, sửa, chuyển cột, lưu trữ, xóa hiện lên bảng ngay, không khóa màn hình. Thẻ có nhãn *đang lưu* cho tới khi máy chủ xác nhận. Lỗi thì nhãn đỏ *CHƯA LƯU* và dải đỏ đầu trang (Thử lại / Bỏ). Thao tác chưa xác nhận cất trong trình duyệt (`shs_kanban_op_*`), tắt trang mở lại vẫn còn.
+- **Nháp.** Đang nhập thì tự cất vào `shs_kanban_draft` (theo người, theo thẻ, 7 ngày). Bấm ra ngoài khung không đóng form khi đã nhập. Đăng xuất thì hỏi rồi mới xóa.
+- **Nhiều người sửa.** Trang gửi kèm bản gốc (`base`, `from`): khác mục thì gộp, trùng mục thì máy chủ trả `conflict` và trang hỏi giữ bản nào.
+- **Gửi lại an toàn.** Mỗi thao tác có mã `cid`, máy chủ nhớ 6 giờ nên gửi lại không tạo trùng thẻ, không gửi trùng mail.
+- **Nhớ đệm.** `kanban.board` nhớ 90 giây (`KB.NHO_GIAY`), mọi lượt ghi qua dashboard đều xóa nhớ. Sửa tay trong Sheet thì bấm **Tải lại** để thấy ngay.
+- **Mã thẻ** không dùng lại mã đã xóa. Số cuối lưu ở Script property `KB_MA_CUOI`, tự tạo ở lần tạo thẻ đầu tiên.
+
 ## Ma Bút (rà nội dung)
 
 - Thêm `MaBut.gs`, `MaButHoc.gs`, `MaButCheck.gs` vào project Apps Script, dán đè `Code.gs` (API 2.6.0), `assets/common.js`, `assets/cms.js`; Lưu; **Triển khai → Quản lý các bản triển khai → Phiên bản mới**.
