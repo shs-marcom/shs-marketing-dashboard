@@ -32,6 +32,7 @@ var KB = {
   C: { ID: 1, LANE: 2, STATUS: 3, TASK: 4, PIC: 5, SUB: 6, DL: 7, NOTE: 8, PRIO: 9, FLAG: 10, ORDER: 11, BY: 12, AT: 13, ARCH: 14 },
   CMT_GOP_PHUT: 10,   // cùng người, cùng thẻ, cách nhau dưới 10 phút: coi như viết tiếp, không gửi thêm mail
   CMT_SUA_PHUT: 15,   // người viết được sửa, xóa thảo luận trong 15 phút đầu
+  MAIL_CHO_GIAY: 60,  // mail Review, Done chờ chừng này giây; chuyển lại trong lúc chờ thì không gửi
   NHO_GIAY: 90,       // nhớ đệm bảng: sửa thẳng trong Sheet thì sau tối đa chừng này giây trang mới thấy (bấm Tải lại thấy ngay)
   BOARD_URL: 'https://shs-marcom.github.io/shs-marketing-dashboard/kanban.html'
 };
@@ -369,7 +370,7 @@ function kanbanSave_(s, b) {
   if (res.conflict) return { ok: true, conflict: true, fields: res.fields, card: res.card };
   if (!res.repeat) {
     try {
-      if (res.oldStatus && res.oldStatus !== o.status) mlcOnStatus_(o, res.oldStatus, user, members);
+      if (res.oldStatus && res.oldStatus !== o.status) kbMailSau_(o, res.oldStatus, user, members);
       var newPics = kbPics_(o.pic).filter(function (p) { return kbPics_(res.oldPic).indexOf(p) < 0; });
       if (newPics.length) mlcOnAssign_(o, newPics, user, members);
     } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); }
@@ -403,8 +404,75 @@ function kanbanMove_(s, b) {
     return { old: old, card: card };
   });
   if (res.conflict) return { ok: true, conflict: true, fields: ['status'], card: res.card };
-  if (!res.repeat && res.old !== st) { try { mlcOnStatus_(res.card, res.old, user, members); } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); } }
+  if (!res.repeat && res.old !== st) { try { kbMailSau_(res.card, res.old, user, members); } catch (e) { console.warn('Mail sự kiện lỗi: ' + e); } }
   return { ok: true, card: res.card };
+}
+
+/* ---------------- Mail Review, Done chờ một lát ----------------
+ * Chuyển cột xong không gửi ngay mà xếp vào hàng chờ (Script property KB_MAIL_CHO, theo mã thẻ), hẹn một trigger chạy sau
+ * KB.MAIL_CHO_GIAY giây. Trong lúc chờ mà thẻ quay về cột cũ, hoặc rời Review / Done, thì mail tự hủy. Chuyển tiếp
+ * (Review rồi Done) thì chỉ gửi mail của cột cuối. Không hẹn được trigger thì gửi ngay như trước, không để mất mail.
+ * Mail giao việc và thảo luận vẫn gửi ngay. */
+function kbHangCho_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('KB_MAIL_CHO') || '{}') || {}; } catch (e) { return {}; } }
+function kbHangChoGhi_(q) {
+  var p = PropertiesService.getScriptProperties();
+  if (Object.keys(q).length) p.setProperty('KB_MAIL_CHO', JSON.stringify(q)); else p.deleteProperty('KB_MAIL_CHO');
+}
+/** Khóa riêng cho hàng chờ, không đụng dữ liệu bảng nên không xóa bản nhớ của bảng. */
+function kbKhoaMail_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận.', 'busy');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+function kbHenMail_(giay) {
+  ScriptApp.newTrigger('kbGuiMailCho').timeBased().after(Math.max(giay, 1) * 1000).create();
+  PropertiesService.getScriptProperties().setProperty('KB_MAIL_HEN', String(Date.now()));
+}
+function kbMailSau_(card, old, user, members) {
+  var st = card.status, can = st === 'Review' || st === 'Done', ngay = false;
+  try {
+    kbKhoaMail_(function () {
+      var q = kbHangCho_(), x = q[card.id], from = x ? x.f : old;
+      if (!x && !can) return;
+      if (!can || st === from) { delete q[card.id]; kbHangChoGhi_(q); return; }
+      q[card.id] = { f: from, s: st, u: user, t: Date.now() };
+      kbHangChoGhi_(q);
+      // đã có trigger đang chờ thì dùng chung; hẹn quá 10 phút chưa chạy coi như mất, hẹn lại
+      var hen = Number(PropertiesService.getScriptProperties().getProperty('KB_MAIL_HEN')) || 0;
+      if (Date.now() - hen < 600000) return;
+      try { kbHenMail_(KB.MAIL_CHO_GIAY); }
+      catch (e) { console.warn('Không hẹn được mail chờ, gửi ngay: ' + e); delete q[card.id]; kbHangChoGhi_(q); ngay = true; }
+    });
+  } catch (e) { console.warn('Hàng chờ mail lỗi, gửi ngay: ' + e); ngay = can; }
+  if (ngay) mlcOnStatus_(card, old, user, members);
+}
+/** Trigger tự gọi: gửi các mail đã chờ đủ lâu, còn lại thì hẹn tiếp. Không cần chạy tay. */
+function kbGuiMailCho() {
+  var gui = [];
+  try {
+    kbKhoaMail_(function () {
+      ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'kbGuiMailCho') ScriptApp.deleteTrigger(t); });
+      var p = PropertiesService.getScriptProperties(), q = kbHangCho_(), now = Date.now(), som = 0;
+      Object.keys(q).forEach(function (id) {
+        var tuoi = (now - q[id].t) / 1000;
+        if (tuoi >= KB.MAIL_CHO_GIAY - 5) { if (tuoi < 259200) gui.push({ id: id, x: q[id] }); delete q[id]; }
+        else som = Math.max(som, KB.MAIL_CHO_GIAY - tuoi);
+      });
+      kbHangChoGhi_(q);
+      p.deleteProperty('KB_MAIL_HEN');
+      if (som) kbHenMail_(som);
+    });
+  } catch (e) { console.warn('Gửi mail chờ lỗi: ' + e); if (e.code === 'busy') kbHenMail_(KB.MAIL_CHO_GIAY); }
+  if (!gui.length) return;
+  var members = kbMembers_(), who = kbWhoResolver_(members), sh = kbSheet_(KB.BOARD);
+  gui.forEach(function (g) {
+    try {
+      var row = kbFindRow_(sh, g.id);
+      if (row < 0) return;
+      var card = kbCardOf_(sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0], who);
+      if (card.status === g.x.s) mlcOnStatus_(card, g.x.f, g.x.u, members); // thẻ đã sang cột khác (sửa tay trong Sheet) thì thôi
+    } catch (e) { console.warn('Mail sự kiện lỗi (' + g.id + '): ' + e); }
+  });
 }
 
 function kanbanArchive_(s, b, on) {
@@ -561,14 +629,14 @@ function kanbanCommentEdit_(s, b) {
 function kanbanCommentDelete_(s, b) {
   var me = kbActor_(s, kbMembers_()), sh = kbCmtSheet_();
   // Tìm dòng và xóa trong cùng một khóa: hai thao tác cùng lúc không xóa nhầm dòng.
-  // Quyền giữ nguyên như cũ (s.role === 'admin'); xem báo cáo audit mục quyền xóa thảo luận.
+  // Người viết xóa trong 15 phút đầu; người có quyền Quản lý Bảng việc xóa được mọi lúc (anh Hiệp chốt 26/12/2026).
   var cardId = kbLock_(function () {
     var row = kbCmtRow_(sh, b.cmtId);
     if (row < 0) return null;
     var v = sh.getRange(row, 1, 1, 6).getValues()[0];
     var fresh = (v[2] instanceof Date) && (Date.now() - v[2].getTime() <= KB.CMT_SUA_PHUT * 60000);
-    if (s.role !== 'admin' && !(String(v[3]) === me && fresh))
-      throw apiError_(String(v[3]) === me ? 'Đã quá ' + KB.CMT_SUA_PHUT + ' phút, chỉ Admin mới xóa được.' : 'Chỉ người viết hoặc Admin mới xóa được thảo luận này.', 'forbidden');
+    if (!can_(s, 'kanban.admin') && !(String(v[3]) === me && fresh))
+      throw apiError_(String(v[3]) === me ? 'Đã quá ' + KB.CMT_SUA_PHUT + ' phút, chỉ người Quản lý Bảng việc mới xóa được.' : 'Chỉ người viết hoặc người Quản lý Bảng việc mới xóa được thảo luận này.', 'forbidden');
     sh.deleteRow(row);
     kbWriteLog_(me, String(v[1]), 'Xoá thảo luận', String(v[4]).substring(0, 120));
     return String(v[1]);
