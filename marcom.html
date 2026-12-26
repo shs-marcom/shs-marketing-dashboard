@@ -192,6 +192,13 @@ main{max-width:1440px;margin:0 auto;padding:18px 28px 48px;display:none}
 .lg{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 3px 0 6px;vertical-align:middle}
 .moc{display:flex;flex-wrap:wrap;gap:5px 14px;margin-top:8px;font-size:11.5px;color:var(--gray);line-height:1.45}
 .moc:empty{display:none}
+.moc details{flex-basis:100%;margin-top:2px}
+.moc summary{cursor:pointer;color:var(--navy);font-weight:600;padding:3px 0}
+.moc .tw{overflow-x:auto}
+.moc table{border-collapse:collapse;width:100%;min-width:430px;margin-top:4px;font-size:12px}
+.moc th,.moc td{padding:5px 8px;border-bottom:1px solid #E3E8F0;text-align:right;white-space:nowrap;vertical-align:top}
+.moc th:first-child,.moc td:first-child{text-align:left;white-space:normal;min-width:130px}
+.moc td small{display:block}
 .moc b{display:inline-block;min-width:16px;height:16px;line-height:16px;border-radius:8px;padding:0 4px;text-align:center;color:#fff;font-size:10px;margin-right:5px}
 .empty-note{color:var(--gray);font-size:12.5px;padding:14px 0;text-align:center}
 .lnk{border:0;background:none;color:var(--orange);font-weight:700;font-family:inherit;font-size:11.5px;cursor:pointer;padding:0}
@@ -1903,7 +1910,8 @@ function addMoc(id, cfg, ch){
     b: m.to > R.to ? last : Math.max(0, B.keys.indexOf(B.keyOf(m.to))) }));
   if(el) el.innerHTML = list.map(x => '<span title="' + esc(x.m.note || x.m.name) + '"><b style="background:' + x.color + '">' + x.n + '</b>' + esc(x.m.name) +
     ' <small>(' + vnShort(x.m.from) + (x.one ? '' : ' – ' + vnShort(x.m.to)) + ' · ' + esc(x.m.type) + ')</small></span>').join('') +
-    (all.length > MOC_MAX ? '<span>và ' + (all.length - MOC_MAX) + ' mốc cũ hơn, chọn kỳ ngắn hơn để xem</span>' : '');
+    (all.length > MOC_MAX ? '<span>và ' + (all.length - MOC_MAX) + ' mốc cũ hơn, chọn kỳ ngắn hơn để xem</span>' : '') +
+    mocSoSanh(id, ch, list);
   if(!list.length) return;
   const edge = (c, x) => { const s = c.scales.x, half = last > 0 ? (s.getPixelForValue(1) - s.getPixelForValue(0)) / 2 : s.width / 2;
     const l = c.chartArea.left, r = c.chartArea.right;
@@ -1937,6 +1945,44 @@ function addMoc(id, cfg, ch){
   cb.footer = items => { const i = items.length ? items[0].dataIndex : -1;
     return list.filter(x => i >= x.a && i <= x.b).map(x => x.n + '. ' + (x.m.name.length > 30 ? x.m.name.slice(0, 29) + '…' : x.m.name)); };
 }
+/* Trước / trong / sau từng mốc: trung bình mỗi ngày của chỉ số chính trên biểu đồ. Tính trên toàn bộ số đang có, không phụ thuộc kỳ đang xem.
+ * Chỉ mô tả số đổi cùng thời gian với mốc, không kết luận mốc là nguyên nhân. */
+const MOC_WIN = 14, MOC_OPEN = {};
+function mocMetric(id){
+  const M = { chWebTrend:['web','users','Người dùng'], chFb:['fb','views','Lượt xem'], chFbFol:['fb','newF','Theo dõi mới'],
+    chYt:['yt','views','Lượt xem'], chYtSub:['yt','subsGained','Đăng ký mới'], chLi:['li','impr','Hiển thị'] }[id];
+  const src = M && D[M[0]], i = src ? col(src, M[1]) : -1;
+  if(i < 0) return null;
+  const pi = M[0] === 'web' ? col(src, 'prop') : -1, wp = pi >= 0 ? webPropIndex() : 0, today = String(D.at || localStr(new Date())).slice(0, 10), day = {};
+  (src.days || []).forEach(x => { if(x[0] < today && x[i] != null && x[i] !== '' && (pi < 0 || x[pi] === wp)) day[x[0]] = (day[x[0]] || 0) + (+x[i] || 0); });   // bỏ hôm nay vì số chưa đủ ngày
+  const ks = Object.keys(day).sort();
+  return ks.length ? { name: M[2], day, last: ks[ks.length - 1] } : null;
+}
+function mocAvg(day, from, to){
+  let s = 0, n = 0, len = 0;
+  for(let d = from; d <= to; d = addDays(d, 1)){ len++; if(d in day){ s += day[d]; n++; } }
+  return { s, n, len, v: n ? s / n : null };
+}
+function mocSoSanh(id, ch, list){
+  const T = mocMetric(id); if(!T) return '';
+  const every = ((D && D.moc) || []).filter(m => !m.ch.length || m.ch.includes(ch));
+  const rows = list.filter(x => x.m.from <= T.last).map(x => {
+    const m = x.m, chay = m.to > T.last, bF = addDays(m.from, -MOC_WIN), aT = addDays(m.to, MOC_WIN);
+    const b = mocAvg(T.day, bF, addDays(m.from, -1)), k = mocAvg(T.day, m.from, chay ? T.last : m.to), a = chay ? null : mocAvg(T.day, addDays(m.to, 1), aT < T.last ? aT : T.last);
+    const bOk = b.n >= MOC_WIN - 3, kOk = k.n > 0 && k.n >= k.len * .8, aOk = a && a.n >= 7;
+    // Nền quá nhỏ (dưới 30 trong cả 14 ngày) thì % nhảy rất mạnh, chỉ hiện số.
+    const o = (y, ok, why) => !ok ? '<td>–<small>' + why + '</small></td>' : '<td>' + fmt1(y.v) + (!bOk ? '' : b.s < 30 ? '<small>nền nhỏ</small>' : '<small>' + pctDelta(y.v, b.v) + '</small>') + (y === a && a.n < MOC_WIN ? '<small>mới có ' + a.n + ' ngày</small>' : '') + '</td>';
+    const trung = every.filter(z => z !== m && z.from <= aT && z.to >= bF).length;
+    return '<tr><td><b style="background:' + x.color + '">' + x.n + '</b>' + esc(m.name) + (trung ? '<small>có ' + trung + ' mốc khác trong khoảng so sánh</small>' : '') + '</td>' +
+      (bOk ? '<td>' + fmt1(b.v) + '</td>' : '<td>–<small>thiếu số</small></td>') +
+      o(k, kOk, 'thiếu số') + o(a, aOk, chay ? 'mốc đang chạy' : 'chưa đủ 7 ngày') + '</tr>';
+  });
+  if(!rows.length) return '';
+  return '<details data-moc="' + id + '"' + (MOC_OPEN[id] ? ' open' : '') + '><summary>So sánh trước, trong và sau mốc: ' + esc(T.name) + '</summary><div class="tw"><table><tr><th>Trung bình mỗi ngày</th><th>' + MOC_WIN +
+    ' ngày trước</th><th>Trong mốc</th><th>' + MOC_WIN + ' ngày sau</th></tr>' + rows.join('') + '</table></div><small>% so với ' + MOC_WIN + ' ngày trước mốc, chưa tính số hôm nay. Số đổi cùng lúc với mốc chưa chứng minh mốc là nguyên nhân.</small></details>';
+}
+function pctDelta(cur, base){ const d = delta(cur, base); return d.p != null && Math.abs(d.p) < .05 ? 'không đổi' : d.cls === 'na' ? '' : esc(d.txt); }
+document.addEventListener('toggle', e => { const id = e.target.dataset && e.target.dataset.moc; if(id) MOC_OPEN[id] = e.target.open; }, true);
 function lineOpts(dual){
   const o = { responsive:true, maintainAspectRatio:false, interaction:{ mode:'index', intersect:false },
     plugins:{ legend:{ position:'bottom' }, tooltip:{ callbacks:{ label: c => c.dataset.label + ': ' + fmt(c.parsed.y) } } },
