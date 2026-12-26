@@ -228,3 +228,12 @@ Dán đè `Code.gs` (Mã.gs), `Kanban.gs`, `MaLomCom.gs`, `MaXo.gs`, `MarcomTong
 - Chặn chèn công thức vào Sheet (`safeCell_`), sửa/xóa thảo luận Bảng việc trong khóa, escape mã thẻ trên Bảng việc, tắt chạy công thức trong lưới Quản trị dữ liệu.
 - Overview: bỏ tên Ngân hàng TMCP Sài Gòn - Hà Nội (SHB) trước khi dò SHS, giống SHS Listening (25/12); chuẩn hóa tiêu đề và sắc thái trước khi lọc.
 - Sukien.gs: chiều GA4 nào lỗi thì giữ số cũ của chiều đó.
+
+## API 2.11.1 (đọc sổ cấu hình chung, 26/12/2026)
+
+Thêm file mới `SoCauHinh.gs`, dán đè `Code.gs` (Mã.gs), `Kanban.gs`, `MaButHoc.gs`, `TuDong.gs`, `MarcomTong.gs`, `ChaoMung.gs`, `MaLomCom.gs`, Lưu, **Quản lý các bản triển khai → Phiên bản mới**.
+
+- `cfg_(khoa, macDinh)` đọc Sổ cấu hình chung (Google Sheet trên tài khoản Marcom). ID sổ chỉ đặt ở Script property `SO_CAU_HINH_ID`.
+- Chưa đặt `SO_CAU_HINH_ID`, hoặc sổ không mở được, thì dùng đúng giá trị đang ghi trong mã: dán bản này mà chưa đặt property thì không đổi gì.
+- Đang đọc từ sổ: ID Sheet MARCOM BOARD, Số liệu kênh, SOCIAL LISTENING (`sheet.*`) và URL Tàu Marcom (`dashboard.url`).
+- Chưa đụng: người nhận mail Ma Xó (`MAXO_MAIL_TO`), ảnh Ma Lôm Côm (`MLC.IMG`), thông tin liên hệ trong sổ tay Ma Bút.

@@ -96,7 +96,7 @@ function mbhPosts_(fromDate) {
   var src = autoReadSource_();
   var full = {};
   try {
-    var ss = SpreadsheetApp.openById(AUTO.SRC_ID);
+    var ss = SpreadsheetApp.openById(cfg_('sheet.so_lieu_kenh', AUTO.SRC_ID));
     [['Facebook', AUTO.SRC_FB, 'Post ID'], ['YouTube', AUTO.SRC_YT, 'Video ID']].forEach(function (x) {
       autoRows_(ss, x[1]).forEach(function (r) {
         var id = String(r[x[2]] || ''); if (!id) return;

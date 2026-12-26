@@ -260,7 +260,7 @@ function mlcImg_(mood, w) {
   return '<img src="' + MLC.IMG + MLC_SLUG[mood] + '.png" width="' + w + '" height="' + Math.round(w * 192 / 184) + '" alt="' + mlcEsc_(MLC.NAME + ': ' + mood) + '" style="display:block;border:0">';
 }
 function mlcBtn_(text) {
-  return '<p style="' + MLC_F + 'margin:20px 0 6px"><a href="' + KB.BOARD_URL + '" style="' + MLC_F + 'background:#1e9e5a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:20px;font-size:14px;font-weight:bold;display:inline-block">' + mlcEsc_(text || 'Mở Bảng việc Marcom') + '</a></p>';
+  return '<p style="' + MLC_F + 'margin:20px 0 6px"><a href="' + (cfg_('dashboard.url', '') ? cfgDashboardUrl_() + 'kanban.html' : KB.BOARD_URL) + '" style="' + MLC_F + 'background:#1e9e5a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:20px;font-size:14px;font-weight:bold;display:inline-block">' + mlcEsc_(text || 'Mở Bảng việc Marcom') + '</a></p>';
 }
 function mlcP_(html) { return '<p style="' + MLC_F + 'font-size:14px;line-height:1.6;color:#22304a;margin:0 0 12px">' + html + '</p>'; }
 function mlcFrame_(o) { // {mood, head, body, foot}

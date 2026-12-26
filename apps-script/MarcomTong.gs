@@ -124,7 +124,7 @@ function mtBuild_() {
   var out = { ok: true, at: nowIso_(), warnings: [] };
 
   var ch = null;
-  try { ch = SpreadsheetApp.openById(MT.CH_ID); }
+  try { ch = SpreadsheetApp.openById(cfg_('sheet.so_lieu_kenh', MT.CH_ID)); }
   catch (e) { out.warnings.push('Không mở được Sheet Số liệu kênh: ' + e.message); }
   if (ch) {
     mtTry_(out, 'Fanpage', function () { out.fb = mtFacebook_(ch); });
@@ -327,15 +327,15 @@ function mtPrCols_() {
 function mtPrColsApi_() {
   var tab = "'" + MT.SL_TAB.replace(/'/g, "''") + "'!";
   // Ngày trả về là số sê-ri theo múi giờ của Sheet, nên chỉ dùng cách này khi Sheet đặt giờ Việt Nam.
-  var tz = Sheets.Spreadsheets.get(MT.SL_ID, { fields: 'properties.timeZone' }).properties.timeZone;
+  var tz = Sheets.Spreadsheets.get(mtSlId_(), { fields: 'properties.timeZone' }).properties.timeZone;
   if (tz !== TZ && tz !== 'Asia/Saigon' && tz !== 'Asia/Bangkok') throw new Error('múi giờ Sheet là ' + tz);
-  var head = ((Sheets.Spreadsheets.Values.get(MT.SL_ID, tab + '1:1').values || [])[0] || [])
+  var head = ((Sheets.Spreadsheets.Values.get(mtSlId_(), tab + '1:1').values || [])[0] || [])
     .map(function (h) { return String(h).trim(); });
   var names = MT_PR_COLS.filter(function (k) { return head.indexOf(k) >= 0; });
   var col = {}, rows = 0;
   MT_PR_COLS.forEach(function (k) { col[k] = null; });
   if (!names.length) return { col: col, rows: 1, via: 'Sheets API' };   // để mtPr_ báo thiếu cột
-  var got = Sheets.Spreadsheets.Values.batchGet(MT.SL_ID, {
+  var got = Sheets.Spreadsheets.Values.batchGet(mtSlId_(), {
     ranges: names.map(function (k) { var c = mtColName_(head.indexOf(k) + 1); return tab + c + '2:' + c; }),
     majorDimension: 'COLUMNS', valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
   }).valueRanges;
@@ -348,7 +348,7 @@ function mtPrColsApi_() {
 }
 
 function mtPrColsSheet_() {
-  var sh = SpreadsheetApp.openById(MT.SL_ID).getSheetByName(MT.SL_TAB);
+  var sh = SpreadsheetApp.openById(mtSlId_()).getSheetByName(MT.SL_TAB);
   if (!sh) throw new Error('Không thấy tab "' + MT.SL_TAB + '" trong Sheet SHS SOCIAL LISTENING');
   var rows = sh.getLastRow() - 1, col = {};
   if (rows < 1) return { col: col, rows: 0, via: 'SpreadsheetApp' };
@@ -731,3 +731,6 @@ function marcomInsightPending_(s, b) {
   });
   return { ok: true, today: today, items: items, skipped: skipped, warnings: data.warnings || [] };
 }
+
+/** ID Sheet SHS SOCIAL LISTENING: lấy ở sổ cấu hình (khóa sheet.social_listening), chưa có thì dùng MT.SL_ID. */
+function mtSlId_() { return cfg_('sheet.social_listening', MT.SL_ID); }
