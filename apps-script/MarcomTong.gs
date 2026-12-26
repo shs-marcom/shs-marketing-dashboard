@@ -299,36 +299,94 @@ function mtClean_(v) {
 
 /* ============================ PR / social listening ============================ */
 
-function mtPr_() {
-  var ss = SpreadsheetApp.openById(MT.SL_ID);
-  var sh = ss.getSheetByName(MT.SL_TAB);
-  if (!sh) throw new Error('Không thấy tab "' + MT.SL_TAB + '" trong Sheet SHS SOCIAL LISTENING');
-  var last = sh.getLastRow();
-  var empty = { groups: [], cols: [], days: [], items: [], total: 0 };
-  if (last < 2) return empty;
-  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
-  var want = ['Thời gian đăng', 'Phát hiện lúc', 'Nhóm', 'Nhóm (duyệt)', 'Sắc thái', 'Sắc thái (duyệt)',
-    'Tag phụ', 'Tag phụ (duyệt)', 'Mức quan trọng', 'Tiêu đề', 'Nguồn', 'Ảnh hưởng nguồn', 'Tập trung SHS',
-    'Link', 'Trạng thái'];
-  var col = {};
-  want.forEach(function (k) {
-    var i = head.indexOf(k);
-    col[k] = i < 0 ? null : sh.getRange(2, i + 1, last - 1, 1).getValues();
+var MT_PR_COLS = ['Thời gian đăng', 'Phát hiện lúc', 'Nhóm', 'Nhóm (duyệt)', 'Sắc thái', 'Sắc thái (duyệt)',
+  'Tag phụ', 'Tag phụ (duyệt)', 'Mức quan trọng', 'Tiêu đề', 'Nguồn', 'Ảnh hưởng nguồn', 'Tập trung SHS',
+  'Link', 'Trạng thái'];
+
+/**
+ * Đọc các cột cần dùng của tab "Dữ liệu": { col: { tên cột: [giá trị từng dòng] hoặc null }, rows: số dòng, via }.
+ * Ưu tiên dịch vụ Sheets API (Apps Script > Dịch vụ > Google Sheets API): lấy mọi cột trong một lượt gọi, không phải
+ * mở cả Sheet. Chưa bật dịch vụ hoặc gọi lỗi thì tự quay về cách đọc bằng SpreadsheetApp.
+ */
+function mtPrCols_() {
+  if (typeof Sheets !== 'undefined') {
+    try { return mtPrColsApi_(); }
+    catch (e) { console.log('mtPrColsApi_ lỗi, đọc bằng SpreadsheetApp: ' + (e && e.message ? e.message : e)); }
+  }
+  return mtPrColsSheet_();
+}
+
+function mtPrColsApi_() {
+  var tab = "'" + MT.SL_TAB.replace(/'/g, "''") + "'!";
+  // Ngày trả về là số sê-ri theo múi giờ của Sheet, nên chỉ dùng cách này khi Sheet đặt giờ Việt Nam.
+  var tz = Sheets.Spreadsheets.get(MT.SL_ID, { fields: 'properties.timeZone' }).properties.timeZone;
+  if (tz !== TZ && tz !== 'Asia/Saigon' && tz !== 'Asia/Bangkok') throw new Error('múi giờ Sheet là ' + tz);
+  var head = ((Sheets.Spreadsheets.Values.get(MT.SL_ID, tab + '1:1').values || [])[0] || [])
+    .map(function (h) { return String(h).trim(); });
+  var names = MT_PR_COLS.filter(function (k) { return head.indexOf(k) >= 0; });
+  var col = {}, rows = 0;
+  MT_PR_COLS.forEach(function (k) { col[k] = null; });
+  if (!names.length) return { col: col, rows: 1, via: 'Sheets API' };   // để mtPr_ báo thiếu cột
+  var got = Sheets.Spreadsheets.Values.batchGet(MT.SL_ID, {
+    ranges: names.map(function (k) { var c = mtColName_(head.indexOf(k) + 1); return tab + c + '2:' + c; }),
+    majorDimension: 'COLUMNS', valueRenderOption: 'UNFORMATTED_VALUE', dateTimeRenderOption: 'SERIAL_NUMBER'
+  }).valueRanges;
+  if (!got || got.length !== names.length) throw new Error('trả về thiếu cột');
+  names.forEach(function (k, i) {
+    col[k] = (got[i].values && got[i].values[0]) || [];   // cột trống ở cuối bị cắt, chỗ thiếu coi là rỗng
+    rows = Math.max(rows, col[k].length);
   });
+  return { col: col, rows: rows, via: 'Sheets API' };
+}
+
+function mtPrColsSheet_() {
+  var sh = SpreadsheetApp.openById(MT.SL_ID).getSheetByName(MT.SL_TAB);
+  if (!sh) throw new Error('Không thấy tab "' + MT.SL_TAB + '" trong Sheet SHS SOCIAL LISTENING');
+  var rows = sh.getLastRow() - 1, col = {};
+  if (rows < 1) return { col: col, rows: 0, via: 'SpreadsheetApp' };
+  var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(function (h) { return String(h).trim(); });
+  var at = [];
+  MT_PR_COLS.forEach(function (k) { col[k] = null; var i = head.indexOf(k); if (i >= 0) at.push({ k: k, i: i }); });
+  at.sort(function (a, b) { return a.i - b.i; });
+  // Các cột nằm liền nhau thì đọc chung một lượt
+  for (var s = 0, e; s < at.length; s = e) {
+    for (e = s + 1; e < at.length && at[e].i === at[e - 1].i + 1;) e++;
+    var v = sh.getRange(2, at[s].i + 1, rows, e - s).getValues();
+    for (var j = s; j < e; j++) col[at[j].k] = v.map(function (r) { return r[j - s]; });
+  }
+  return { col: col, rows: rows, via: 'SpreadsheetApp' };
+}
+
+/** 1 -> A, 27 -> AA */
+function mtColName_(n) {
+  var s = '';
+  for (; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + (n - 1) % 26) + s;
+  return s;
+}
+
+/** Như toDateStr_, riêng số sê-ri thì tính thẳng, không gọi Utilities từng dòng. */
+function mtPrDay_(v) {
+  if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Math.round((v - 25569) * 86400000)).toISOString().slice(0, 10) : '';
+  return toDateStr_(v);
+}
+
+function mtPr_() {
+  var t0 = Date.now(), src = mtPrCols_(), col = src.col, last = src.rows, tRead = Date.now() - t0;
+  if (!last) return { groups: [], cols: [], days: [], items: [], total: 0 };
   ['Nhóm', 'Sắc thái', 'Tiêu đề'].forEach(function (k) {
     if (!col[k]) throw new Error('Tab "' + MT.SL_TAB + '" thiếu cột "' + k + '"');
   });
-  var get = function (k, i) { var c = col[k]; return c ? c[i][0] : ''; };
+  var get = function (k, i) { var c = col[k], v = c ? c[i] : ''; return v === undefined ? '' : v; };
   var str = function (k, i) { var v = get(k, i); return v === null || v === undefined ? '' : String(v).trim(); };
 
   var minDay = Utilities.formatDate(new Date(Date.now() - MT.PR_DAYS * 86400000), TZ, 'yyyy-MM-dd');
   var groups = [], gIdx = {}, agg = {}, items = [], total = 0, privN = 0, roleN = 0;
-  for (var i = 0; i < last - 1; i++) {
+  for (var i = 0; i < last; i++) {
     if (str('Trạng thái', i) === MT.DROP) continue;
     var g = str('Nhóm (duyệt)', i) || str('Nhóm', i);
     if (!g || g === MT.DROP) continue;
     if (MT.SHS_GROUPS.indexOf(g) < 0) continue;   // chỉ tin về SHS
-    var d = toDateStr_(get('Thời gian đăng', i)) || toDateStr_(get('Phát hiện lúc', i));
+    var d = mtPrDay_(get('Thời gian đăng', i)) || mtPrDay_(get('Phát hiện lúc', i));
     if (!d || d < minDay) continue;
     var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
     // Anh Hiệp 15/12: Overview không có tin tiêu cực với mọi người, kể cả tổng số tin và danh sách.
@@ -363,6 +421,7 @@ function mtPr_() {
   items.sort(function (a, b) { return a.d === b.d ? (rank[b.imp] || 0) - (rank[a.imp] || 0) : (a.d < b.d ? 1 : -1); });
   var days = Object.keys(agg).map(function (k) { return agg[k]; });
   days.sort(mtByDate_);
+  console.log('mtPr_: ' + src.via + ', ' + last + ' dòng, đọc ' + tRead + ' ms, tính ' + (Date.now() - t0 - tRead) + ' ms');
   return {
     groups: groups, shsGroups: MT.SHS_GROUPS,
     cols: ['d', 'group', 'n', 'pos', 'neu', 'neg', 'keySrc', 'focus', 'competitor'],
