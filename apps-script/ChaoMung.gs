@@ -64,7 +64,7 @@ function cmMail_(row, key, test) {
     mlcP_('Các khoang khác sẽ mở dần. Mỗi người được mở các khoang theo phần việc của mình.') +
     mlcP_('<b>Vé lên tàu (key đăng nhập) của ' + mlcEsc_(name) + ':</b>') + keyBox +
     mlcP_('Key là của riêng ' + mlcEsc_(name) + '. Đừng chuyển tiếp, đừng dán vào nhóm chat nhé, lộ key là Ma Lôm Côm khóc một dòng sông.') +
-    mlcP_('<b>Lên tàu:</b> <a href="' + CM.HUB_URL + '" style="color:#1e9e5a">' + CM.HUB_URL + '</a> rồi dán key vào ô đăng nhập.') +
+    mlcP_('<b>Lên tàu:</b> <a href="' + cfg_('dashboard.url', CM.HUB_URL) + '" style="color:#1e9e5a">' + cfg_('dashboard.url', CM.HUB_URL) + '</a> rồi dán key vào ô đăng nhập.') +
     mlcP_('Nếu bấm link không vào được: hộp thư SHS có thể gắn thêm chữ <b>noclick_</b> vào link. Copy link, xóa chữ <b>noclick_</b> rồi dán vào trình duyệt là vào được.') +
     mlcP_('<b>Lần đầu lên tàu, ' + mlcEsc_(name) + ' đổi key cho riêng mình nhé:</b>') +
     '<ol style="' + MLC_F + 'font-size:14px;line-height:1.6;color:#22304a;margin:0 0 12px;padding-left:20px">' +
@@ -74,7 +74,7 @@ function cmMail_(row, key, test) {
     '<li>Bấm <b>Lưu key mới</b> và ghi key mới ra chỗ an toàn. Từ lần sau đăng nhập bằng key mới; key trong thư này hết hiệu lực.</li></ol>' +
     mlcP_('Trên tàu có vài đồng nghiệp không phải người. ' + mas.join(' ')) +
     mlcP_('Cần thêm quyền hoặc quên key thì nhắn anh Hiệp.') +
-    '<p style="' + MLC_F + 'margin:20px 0 6px"><a href="' + CM.HUB_URL + '" style="' + MLC_F + 'background:#1e9e5a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:20px;font-size:14px;font-weight:bold;display:inline-block">Lên tàu</a></p>' +
+    '<p style="' + MLC_F + 'margin:20px 0 6px"><a href="' + cfg_('dashboard.url', CM.HUB_URL) + '" style="' + MLC_F + 'background:#1e9e5a;color:#fff;padding:10px 20px;text-decoration:none;border-radius:20px;font-size:14px;font-weight:bold;display:inline-block">Lên tàu</a></p>' +
     mlcP_('Hẹn gặp trên tàu,<br><b>Ma Lôm Côm</b>');
   var html = '<div style="background:#eef8f1;padding:18px 0"><div style="max-width:580px;margin:0 auto;background:#fff;border-radius:14px;overflow:hidden;border:1px solid #cfe9d8">' +
     (test ? '<div style="' + MLC_F + 'background:#fff3cd;color:#7a5a00;font-size:12.5px;padding:8px 18px">[THỬ] Khi gửi thật, mail này gửi riêng cho <b>' + mlcEsc_(name) + '</b> kèm key mới.</div>' : '') +

@@ -33,7 +33,7 @@ var KB = {
 
 /* Mở Sheet MARCOM BOARD một lần cho mỗi lượt gọi (mỗi lần openById tốn vài trăm ms). */
 var KB_SS_ = null, KB_SH_ = {};
-function kbSs_() { return KB_SS_ || (KB_SS_ = SpreadsheetApp.openById(KB.SHEET_ID)); }
+function kbSs_() { return KB_SS_ || (KB_SS_ = SpreadsheetApp.openById(cfg_('sheet.marcom_board', KB.SHEET_ID))); }
 function kbSheet_(name) {
   if (KB_SH_[name]) return KB_SH_[name];
   var sh = kbSs_().getSheetByName(name);

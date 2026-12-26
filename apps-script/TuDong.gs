@@ -266,7 +266,7 @@ function autoSync_(who) {
 
 function autoReadSource_() {
   var ss;
-  try { ss = SpreadsheetApp.openById(AUTO.SRC_ID); }
+  try { ss = SpreadsheetApp.openById(cfg_('sheet.so_lieu_kenh', AUTO.SRC_ID)); }
   catch (e) { throw apiError_('Không mở được Sheet Số liệu kênh: ' + e.message, 'source'); }
   var metrics = {}, linkIdx = {};
   var put = function (key, url, views, eng) {
