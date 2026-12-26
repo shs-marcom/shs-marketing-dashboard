@@ -149,6 +149,8 @@ Dán đè `Kanban.gs` và `Code.gs`, Lưu, **Quản lý các bản triển khai 
 - **Nhiều người sửa.** Trang gửi kèm bản gốc (`base`, `from`): khác mục thì gộp, trùng mục thì máy chủ trả `conflict` và trang hỏi giữ bản nào.
 - **Gửi lại an toàn.** Mỗi thao tác có mã `cid`, máy chủ nhớ 6 giờ nên gửi lại không tạo trùng thẻ, không gửi trùng mail.
 - **Nhớ đệm.** `kanban.board` nhớ 90 giây (`KB.NHO_GIAY`), mọi lượt ghi qua dashboard đều xóa nhớ. Sửa tay trong Sheet thì bấm **Tải lại** để thấy ngay.
+- **Mail Review, Done** (từ 2.11.0) chờ khoảng 1 phút (`KB.MAIL_CHO_GIAY`) rồi mới gửi; chuyển lại trong lúc chờ thì hủy, chuyển tiếp thì chỉ gửi mail của cột cuối. Hàng chờ ở Script property `KB_MAIL_CHO`, trigger một lần `kbGuiMailCho` tự tạo, tự xóa. Trigger của Google có thể chạy trễ thêm vài phút.
+- **Xóa thảo luận** (từ 2.11.0): người viết trong 15 phút đầu, hoặc người có quyền Quản lý Bảng việc bất cứ lúc nào.
 - **Mã thẻ** không dùng lại mã đã xóa. Số cuối lưu ở Script property `KB_MA_CUOI`, tự tạo ở lần tạo thẻ đầu tiên.
 
 ## Ma Bút (rà nội dung)
