@@ -12,12 +12,14 @@
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
  *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
  *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs); checklist tiêu chí, chuẩn kênh, SEO, AI search (file MaButCheck.gs).
+ *  - Ma Xó: bàn điều khiển agent đăng bài nội bộ, nhật ký, mail báo bài (file MaXo.gs).
+ *  - Trạm lắng nghe: đọc số liệu SHS Listening qua SLGoc.gs (tệp riêng, không có trong repo) (file Langnghe.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.9.1';
+var API_VERSION = '2.9.2';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -214,7 +216,9 @@ function requireSession_(token) {
   if (!token) throw apiError_('Phiên làm việc đã hết. Vui lòng đăng nhập lại.', 'session');
   var raw = CacheService.getScriptCache().get('sess_' + token);
   if (!raw) throw apiError_('Phiên làm việc đã hết. Vui lòng đăng nhập lại.', 'session');
-  var kid = JSON.parse(raw).kid;
+  var kid = null;
+  try { kid = JSON.parse(raw).kid; } catch (e) { kid = null; }
+  if (!kid) throw apiError_('Phiên làm việc đã hết. Vui lòng đăng nhập lại.', 'session');
   // Nhớ dòng key 60 giây để mỗi lượt gọi không phải đọc lại tab Key; sửa hoặc xóa key thì xóa nhớ ngay.
   var c = CacheService.getScriptCache(), hit = c.get('krow_' + kid), k = null;
   if (hit) { try { k = JSON.parse(hit); } catch (e) { k = null; } }
@@ -229,7 +233,6 @@ function requireSession_(token) {
 }
 function forgetKeyRow_(id) { try { CacheService.getScriptCache().remove('krow_' + id); } catch (e) { } }
 
-function requireOwner_(s) { if (!isOwner_(s)) throw apiError_('Chỉ key Chủ hệ thống mới làm được thao tác này.', 'forbidden'); }
 function requireSuper_(s) { if (!isSuper_(s)) throw apiError_('Chỉ Super Admin mới quản lý được người và quyền.', 'forbidden'); }
 function isOwner_(k) { return String(k.owner).toUpperCase() === 'TRUE' || k.owner === true; }
 function isSuper_(k) { return isOwner_(k) || k.role === 'super'; }
@@ -521,6 +524,7 @@ function updateKey_(s, b) {
       changes.push('đặt lại key');
     }
     writeTable_(sh, KEY_COLS, keys);
+    forgetKeyRow_(b.id); // xóa nhớ lần nữa sau khi ghi: lượt gọi chen giữa không giữ bản cũ 60 giây
     if (changes.length) log_(s.name, 'Sửa key', k.name + ': ' + changes.join(', '));
     return keysResp_(plain ? { key: plain } : null);
   } finally { lock.releaseLock(); }
@@ -542,6 +546,7 @@ function deleteKey_(s, b) {
     });
     if (!removed) throw apiError_('Không tìm thấy key.', 'not_found');
     writeTable_(sh, KEY_COLS, keep);
+    forgetKeyRow_(b.id);
     log_(s.name, 'Xóa key', removed.name);
     return keysResp_();
   } finally { lock.releaseLock(); }
@@ -899,7 +904,7 @@ function uploadConv_(s, b) {
 function log_(who, action, detail) {
   try {
     var sh = sheet_(SHEETS.log, LOG_COLS);
-    sh.appendRow([nowIso_(), who, action, detail]);
+    sh.appendRow([nowIso_(), safeCell_(String(who)), safeCell_(String(action)), safeCell_(String(detail))]);
     var last = sh.getLastRow();
     if (last > 5001) sh.deleteRows(2, last - 4001); // giữ ~4.000 dòng gần nhất
   } catch (err) { /* không chặn nghiệp vụ chính */ }
@@ -995,6 +1000,16 @@ function lock_() {
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận lưu dữ liệu của người khác, vui lòng thử lại sau vài giây.', 'busy');
   return lock;
+}
+
+/**
+ * Chặn chèn công thức vào Google Sheet: chuỗi người dùng nhập bắt đầu bằng = + @ (hoặc - liền chữ/ngoặc)
+ * được thêm dấu ' phía trước để Sheets lưu là chữ. Sheets ẩn dấu ' và getValues trả về chuỗi gốc,
+ * nên dữ liệu đọc ra không đổi. Số, ngày, chuỗi thường giữ nguyên.
+ */
+function safeCell_(v) {
+  if (typeof v !== 'string') return v;
+  return /^[=+@]/.test(v) || /^-[^\s\d.]/.test(v) ? "'" + v : v;
 }
 
 function nowIso_() { return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd'T'HH:mm:ss"); }

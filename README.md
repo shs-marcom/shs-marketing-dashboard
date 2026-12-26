@@ -207,3 +207,11 @@ Tất cả đóng gói trong `vendor/`, kèm file giấy phép:
 
 ---
 TT.Marcom — Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS)
+
+## API 2.9.2 (sửa an toàn sau audit 26/12/2026)
+
+Dán đè `Code.gs` (Mã.gs), `Kanban.gs`, `MaLomCom.gs`, `MaXo.gs`, `MarcomTong.gs`, Lưu, **Quản lý các bản triển khai → Phiên bản mới**. `so-lieu-kenh/Sukien.gs` dán riêng vào project Sheet Số liệu kênh.
+
+- Chặn chèn công thức vào Sheet (`safeCell_`), sửa/xóa thảo luận Bảng việc trong khóa, escape mã thẻ trên Bảng việc, tắt chạy công thức trong lưới Quản trị dữ liệu.
+- Overview: bỏ tên Ngân hàng TMCP Sài Gòn - Hà Nội (SHB) trước khi dò SHS, giống SHS Listening (25/12); chuẩn hóa tiêu đề và sắc thái trước khi lọc.
+- Sukien.gs: chiều GA4 nào lỗi thì giữ số cũ của chiều đó.

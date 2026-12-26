@@ -148,7 +148,7 @@ function kbReadLog_(who, sinceMs) {
 }
 
 function kbWriteLog_(user, id, action, detail) {
-  kbSheet_(KB.LOG).appendRow([new Date(), user, id, action, String(detail || '').substring(0, 500)]);
+  kbSheet_(KB.LOG).appendRow([new Date(), safeCell_(String(user)), id, action, safeCell_(String(detail || '').substring(0, 500))]);
 }
 
 function kbFindRow_(sh, id) {
@@ -170,7 +170,7 @@ function kbNextId_(sh) {
 
 function kbLock_(fn) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(20000)) throw apiError_('Hệ thống đang bận, vui lòng thử lại sau vài giây.', 'busy');
   try { return fn(); } finally { lock.releaseLock(); }
 }
 
@@ -201,12 +201,6 @@ function kanbanBoard_(s) {
   };
 }
 
-function kbArchivedCount_() {
-  var sh = kbSheet_(KB.BOARD), last = sh.getLastRow();
-  if (last < 2) return 0;
-  return sh.getRange(2, KB.C.ARCH, last - 1, 1).getValues().filter(function (r) { return String(r[0]).trim(); }).length;
-}
-
 function kbCleanCard_(c) {
   var o = {
     id: String(c.id || '').trim(), lane: String(c.lane || '').trim(), status: String(c.status || '').trim(),
@@ -235,15 +229,15 @@ function kanbanSave_(s, b) {
       var row = kbFindRow_(sh, o.id);
       if (row < 0) throw apiError_('Không tìm thấy thẻ ' + o.id + '. Có thể đã bị xóa.', 'input');
       var old = sh.getRange(row, 1, 1, KB.HEADERS.length).getValues()[0];
-      sh.getRange(row, C.LANE, 1, 9).setValues([[o.lane, o.status, o.task, o.pic, o.sub, kbDlValue_(o.dl), o.note, o.prio, o.flag]]);
+      sh.getRange(row, C.LANE, 1, 9).setValues([[o.lane, o.status, safeCell_(o.task), safeCell_(o.pic), safeCell_(o.sub), kbDlValue_(o.dl), safeCell_(o.note), o.prio, o.flag]]);
       sh.getRange(row, C.BY, 1, 2).setValues([[user, now]]);
       kbWriteLog_(user, o.id, 'Cập nhật', o.task);
       if (String(old[C.STATUS - 1]) !== o.status) kbWriteLog_(user, o.id, 'Chuyển trạng thái', String(old[C.STATUS - 1]) + ' -> ' + o.status);
       return { id: o.id, isNew: false, oldStatus: String(old[C.STATUS - 1]), oldPic: String(old[C.PIC - 1]) };
     }
     var id = kbNextId_(sh), r = [];
-    r[C.ID - 1] = id; r[C.LANE - 1] = o.lane; r[C.STATUS - 1] = o.status; r[C.TASK - 1] = o.task; r[C.PIC - 1] = o.pic;
-    r[C.SUB - 1] = o.sub; r[C.DL - 1] = kbDlValue_(o.dl); r[C.NOTE - 1] = o.note; r[C.PRIO - 1] = o.prio; r[C.FLAG - 1] = o.flag;
+    r[C.ID - 1] = id; r[C.LANE - 1] = o.lane; r[C.STATUS - 1] = o.status; r[C.TASK - 1] = safeCell_(o.task); r[C.PIC - 1] = safeCell_(o.pic);
+    r[C.SUB - 1] = safeCell_(o.sub); r[C.DL - 1] = kbDlValue_(o.dl); r[C.NOTE - 1] = safeCell_(o.note); r[C.PRIO - 1] = o.prio; r[C.FLAG - 1] = o.flag;
     r[C.ORDER - 1] = sh.getLastRow(); r[C.BY - 1] = user; r[C.AT - 1] = now; r[C.ARCH - 1] = '';
     sh.appendRow(r);
     kbWriteLog_(user, id, 'Tạo mới', o.task);
@@ -391,7 +385,7 @@ function kanbanCommentAdd_(s, b) {
         if (String(r[1]) === cardId && String(r[3]) === me && r[2] instanceof Date && Date.now() - r[2].getTime() < KB.CMT_GOP_PHUT * 60000) { recent = true; break; }
       }
     }
-    sh.appendRow(['CM-' + Utilities.formatString('%04d', max + 1), cardId, new Date(), me, t, '']);
+    sh.appendRow(['CM-' + Utilities.formatString('%04d', max + 1), cardId, new Date(), me, safeCell_(t), '']);
     kbWriteLog_(me, cardId, 'Thảo luận', t.substring(0, 120));
     return recent;
   });
@@ -403,27 +397,38 @@ function kanbanCommentEdit_(s, b) {
   var t = String(b.text || '').trim();
   if (!t) throw apiError_('Nội dung thảo luận đang trống.', 'input');
   if (t.length > 2000) throw apiError_('Nội dung quá dài (tối đa 2000 ký tự).', 'input');
-  var me = kbActor_(s, kbMembers_()), sh = kbCmtSheet_(), row = kbCmtRow_(sh, b.cmtId);
-  if (row < 0) throw apiError_('Không tìm thấy thảo luận.', 'input');
-  var v = sh.getRange(row, 1, 1, 6).getValues()[0];
-  if (String(v[3]) !== me) throw apiError_('Chỉ người viết mới sửa được thảo luận của mình.', 'forbidden');
-  if (!(v[2] instanceof Date) || Date.now() - v[2].getTime() > KB.CMT_SUA_PHUT * 60000)
-    throw apiError_('Đã quá ' + KB.CMT_SUA_PHUT + ' phút, không sửa được nữa.', 'forbidden');
-  sh.getRange(row, 5, 1, 2).setValues([[t, 'x']]);
-  kbWriteLog_(me, String(v[1]), 'Sửa thảo luận', 'Cũ: ' + String(v[4]).substring(0, 100) + ' | Mới: ' + t.substring(0, 100));
-  return kanbanComments_(s, { cardId: String(v[1]) });
+  var me = kbActor_(s, kbMembers_()), sh = kbCmtSheet_();
+  // Tìm dòng và ghi trong cùng một khóa: hai thao tác cùng lúc không làm lệch số dòng.
+  var cardId = kbLock_(function () {
+    var row = kbCmtRow_(sh, b.cmtId);
+    if (row < 0) throw apiError_('Không tìm thấy thảo luận.', 'input');
+    var v = sh.getRange(row, 1, 1, 6).getValues()[0];
+    if (String(v[3]) !== me) throw apiError_('Chỉ người viết mới sửa được thảo luận của mình.', 'forbidden');
+    if (!(v[2] instanceof Date) || Date.now() - v[2].getTime() > KB.CMT_SUA_PHUT * 60000)
+      throw apiError_('Đã quá ' + KB.CMT_SUA_PHUT + ' phút, không sửa được nữa.', 'forbidden');
+    sh.getRange(row, 5, 1, 2).setValues([[safeCell_(t), 'x']]);
+    kbWriteLog_(me, String(v[1]), 'Sửa thảo luận', 'Cũ: ' + String(v[4]).substring(0, 100) + ' | Mới: ' + t.substring(0, 100));
+    return String(v[1]);
+  });
+  return kanbanComments_(s, { cardId: cardId });
 }
 
 function kanbanCommentDelete_(s, b) {
-  var me = kbActor_(s, kbMembers_()), sh = kbCmtSheet_(), row = kbCmtRow_(sh, b.cmtId);
-  if (row < 0) return kanbanComments_(s, b);
-  var v = sh.getRange(row, 1, 1, 6).getValues()[0];
-  var fresh = (v[2] instanceof Date) && (Date.now() - v[2].getTime() <= KB.CMT_SUA_PHUT * 60000);
-  if (s.role !== 'admin' && !(String(v[3]) === me && fresh))
-    throw apiError_(String(v[3]) === me ? 'Đã quá ' + KB.CMT_SUA_PHUT + ' phút, chỉ Admin mới xóa được.' : 'Chỉ người viết hoặc Admin mới xóa được thảo luận này.', 'forbidden');
-  sh.deleteRow(row);
-  kbWriteLog_(me, String(v[1]), 'Xoá thảo luận', String(v[4]).substring(0, 120));
-  return kanbanComments_(s, { cardId: String(v[1]) });
+  var me = kbActor_(s, kbMembers_()), sh = kbCmtSheet_();
+  // Tìm dòng và xóa trong cùng một khóa: hai thao tác cùng lúc không xóa nhầm dòng.
+  // Quyền giữ nguyên như cũ (s.role === 'admin'); xem báo cáo audit mục quyền xóa thảo luận.
+  var cardId = kbLock_(function () {
+    var row = kbCmtRow_(sh, b.cmtId);
+    if (row < 0) return null;
+    var v = sh.getRange(row, 1, 1, 6).getValues()[0];
+    var fresh = (v[2] instanceof Date) && (Date.now() - v[2].getTime() <= KB.CMT_SUA_PHUT * 60000);
+    if (s.role !== 'admin' && !(String(v[3]) === me && fresh))
+      throw apiError_(String(v[3]) === me ? 'Đã quá ' + KB.CMT_SUA_PHUT + ' phút, chỉ Admin mới xóa được.' : 'Chỉ người viết hoặc Admin mới xóa được thảo luận này.', 'forbidden');
+    sh.deleteRow(row);
+    kbWriteLog_(me, String(v[1]), 'Xoá thảo luận', String(v[4]).substring(0, 120));
+    return String(v[1]);
+  });
+  return cardId === null ? kanbanComments_(s, b) : kanbanComments_(s, { cardId: cardId });
 }
 
 /* Đường vào từ Code.gs (route_) */

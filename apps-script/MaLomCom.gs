@@ -295,7 +295,7 @@ function mlcItem_(c, s, name, gentle, ctx) {
   ctx = ctx || { lines: {}, imgs: {} };
   var sub = kbSubCount_(c.sub), left = sub.total - sub.done;
   var subtxt = !sub.total ? '' : sub.done ? 'mới tick ' + sub.done + '/' + sub.total + ' việc con' : 'chưa tick việc con nào trong ' + sub.total + ' việc';
-  var v = { id: c.id, task: mlcEsc_(mlcShort_(c.task, 90)), why: s.why, d: s.late, i: s.idle, n: kbTitle_(name), subtxt: subtxt, sl: left };
+  var v = { id: c.id, task: mlcEsc_(mlcShort_(c.task, 90)), why: s.why, d: s.late, i: s.idle, n: mlcEsc_(kbTitle_(name)), subtxt: subtxt, sl: left };
   var key = gentle && s.score >= 20 ? 'gentle' : mlcLineKey_(c, s, sub);
   var seed = mlcToday_() + c.id;
   var line = mlcPickNew_(key === 'gentle' ? MLC_LINE_GENTLE : MLC_LINE[key], seed, ctx.lines);
