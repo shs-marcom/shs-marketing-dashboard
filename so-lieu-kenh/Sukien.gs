@@ -48,6 +48,7 @@ function runSukien() {
 function pullWebEvents() {
   const now = stamp_();
   const out = [];
+  const failed = [];   // chiều lỗi lần này: giữ số cũ của chiều đó thay vì xóa trắng
   // Tổng theo sự kiện
   skReport_(null, SK.EVENTS).forEach(r => out.push([r.date, r.event, 'Tổng', '', r.count, r.users, now]));
   // Theo từng chiều
@@ -57,6 +58,7 @@ function pullWebEvents() {
       rows = skReport_(dim, SK.DIMS[dim]);
     } catch (e) {
       log_('Website: sự kiện P1', 'LỖI', 0, dim + ': ' + String(e && e.message ? e.message : e));
+      failed.push(dim);
       return;
     }
     rows.forEach(r => out.push([r.date, r.event, dim, r.value, r.count, r.users, now]));
@@ -64,6 +66,12 @@ function pullWebEvents() {
   out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : (a[2] < b[2] ? -1 : 1)));
 
   const sh = getSheet_(SK.SHEET, SK_HEADERS);
+  if (failed.length && sh.getLastRow() > 1) {
+    sh.getRange(2, 1, sh.getLastRow() - 1, SK_HEADERS.length).getValues()
+      .filter(r => failed.indexOf(String(r[2])) >= 0)
+      .forEach(r => out.push(r));
+    out.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : (a[2] < b[2] ? -1 : 1)));
+  }
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, sh.getLastColumn()).clearContent();
   if (out.length) {
     sh.getRange(2, 1, out.length, 4).setNumberFormat('@');

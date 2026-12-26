@@ -1,5 +1,5 @@
 /* =========================================================================
- * Ma Xó – quản trị agent đăng bài nội bộ (API 2.8.0, 23/12/2026)
+ * Ma Xó – quản trị agent đăng bài nội bộ (từ 23/12/2026; phiên bản API xem API_VERSION trong Code.gs)
  *
  * Ma Xó chạy ngoài dashboard (lịch tự động trong trình duyệt của TT.Marcom), quét bài mới,
  * biên tập và hẹn giờ đăng lên trang nội bộ. Dashboard chỉ là bàn điều khiển:
@@ -255,7 +255,7 @@ function maXoBotLog_(b) {
   if (MAXO.LOG_RESULTS.indexOf(result) < 0) throw apiError_('Kết quả không hợp lệ. Dùng: ' + MAXO.LOG_RESULTS.join(', '), 'bad_input');
   var sh = sheet_(MAXO.SHEET_LOG, MAXO_LOG_COLS);
   sh.appendRow([nowIso_(), result, Math.max(0, parseInt(b.count, 10) || 0),
-    String(b.detail || '').trim().slice(0, 2000), String(b.links || '').trim().slice(0, 2000)]);
+    safeCell_(String(b.detail || '').trim().slice(0, 2000)), safeCell_(String(b.links || '').trim().slice(0, 2000))]);
   var last = sh.getLastRow();
   if (last > 3001) sh.deleteRows(2, last - 2001); // giữ ~2.000 lượt gần nhất
   return { ok: true };

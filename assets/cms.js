@@ -229,6 +229,7 @@
     el.innerHTML = '';
     if (ck.grid && ck.grid.destroy) { try { ck.grid.destroy(); } catch (e) { } }
     ck.grid = jspreadsheet(el, {
+      parseFormulas: false, // ô bắt đầu bằng = không được chạy như công thức (jspreadsheet chạy bằng new Function)
       data: data.length ? data : [toGridRow({})],
       columns: columnsDef(),
       tableOverflow: true,
@@ -743,6 +744,7 @@
     el.innerHTML = '';
     var rows = catRows(kind);
     cat.grids[kind] = jspreadsheet(el, {
+      parseFormulas: false,
       data: rows.length ? rows : [CAT[kind].cols.map(function () { return ''; })],
       columns: CAT[kind].cols.map(function (c) { return { type: 'text', align: 'left', title: c[1], width: c[2], wordWrap: true }; }),
       tableOverflow: true, tableHeight: gridHeight(), tableWidth: '100%',

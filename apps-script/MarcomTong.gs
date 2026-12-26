@@ -49,7 +49,10 @@ var MT = {
   // Tin chưa gắn tag chỉ giữ khi tiêu đề nhắc tới SHS.
   LEADER_GROUP: 'Lãnh đạo SHS',
   AT_SHS_TAG: 'Tại SHS',
-  SHS_RE: /(\bSHS\b|Chứng khoán Sài Gòn|Sài Gòn - Hà Nội|Sài Gòn – Hà Nội)/i,
+  // So SHS sau khi đã bỏ tên Ngân hàng TMCP Sài Gòn - Hà Nội (SHB), giống quy tắc SHS Listening sửa 25/12/2026.
+  // Không còn khớp "Chứng khoán Sài Gòn" trơn (trùng Chứng khoán Sài Gòn Thương Tín); nhận cả gạch nối, gạch dài, không gạch.
+  SHS_RE: /(\bSHS\b|Chứng khoán Sài Gòn\s*[-–—]?\s*Hà Nội|Sài Gòn\s*[-–—]\s*Hà Nội)/i,
+  BANK_RE: /ngân hàng\s+(thương mại cổ phần\s+|tmcp\s+)?sài gòn\s*[-–—]?\s*hà nội|\bSHB\b/gi,
   // Nhắc tới Chủ tịch: tên, chức danh ở SHS/SHB, hoặc cách báo đời sống hay gọi (con trai chủ tịch T&T, bầu Hiển...)
   CHAIR_RE: /(Đỗ Quang Vinh|Quang Vinh|chủ tịch (HĐQT )?SHS|chủ tịch Chứng khoán SHS|chủ tịch Chứng khoán Sài Gòn|(phó TGĐ|phó tổng giám đốc|PCT|phó chủ tịch)( HĐQT)?( ngân hàng)?( SHB)?|T&T|bầu Hiển|Đỗ Quang Hiển|SN 1989|sinh năm 1989)/i,
   LIFE_RE: /(vợ|chồng|con gái|con trai|các con|bố mẹ|làm bố|làm mẹ|bố bỉm|tin vui|chào đời|sinh con|em bé|gia đình|hôn nhân|đám cưới|hẹn hò|bạn gái|tình yêu|biệt thự|siêu xe|du thuyền|hàng hiệu|thời trang|phong cách sống|lifestyle|đời tư|ái nữ|quý tử|thiếu gia|con dâu|con rể|cháu nội|cháu ngoại|sinh nhật|kỳ nghỉ|du lịch|chàng trai|từng phục vụ|cơ ngơi|khối tài sản|học vấn|tuổi 3\d|SN 19\d\d)/i,
@@ -77,6 +80,11 @@ function marcomOverview_(s, b) {
  * thì xem chi tiết ở Trạm (anh Hiệp, 15/12/2026). Bỏ ngay ở máy chủ: số trung lập/tiêu cực, tin tiêu cực trong danh sách,
  * câu nhắc tin tiêu cực trong nhận định. Số trung lập cũng bỏ để không suy ra được số tiêu cực. */
 var MT_NEG_RE = /ti[eê]u c[uự]c|kh[uủ]ng ho[aả]ng|tin x[aấ]u|ph[aả]n [dứđ]i[eệ]n|b[aấ]t l[oợ]i cho shs/i;
+/** Chuẩn hóa chữ đọc từ Sheet: Unicode dựng sẵn (NFC), bỏ khoảng trắng đầu cuối. */
+function mtNorm_(x) { var t = String(x === null || x === undefined ? '' : x); return (t.normalize ? t.normalize('NFC') : t).trim(); }
+/** Tiêu đề nhắc SHS sau khi bỏ tên ngân hàng SHB. */
+function mtShsTitle_(title) { return MT.SHS_RE.test(String(title).replace(MT.BANK_RE, ' ')); }
+
 function mtNoNeg_(out) {
   var o = JSON.parse(JSON.stringify(out));
   if (o.pr) {
@@ -147,7 +155,7 @@ function mtTry_(out, label, fn) {
 
 /** Lịch chạy mỗi giờ: đọc sẵn số liệu và giữ trong bộ nhớ đệm để người mở trang không phải chờ. */
 function mtDocSan() {
-  var h = +Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'H');
+  var h = +Utilities.formatDate(new Date(), TZ, 'H');
   if (h < MT.WARM_FROM || h > MT.WARM_TO) return;
   var t0 = Date.now(), out = mtBuild_();
   var ok = mtCachePut_(out);
@@ -388,14 +396,16 @@ function mtPr_() {
     if (MT.SHS_GROUPS.indexOf(g) < 0) continue;   // chỉ tin về SHS
     var d = mtPrDay_(get('Thời gian đăng', i)) || mtPrDay_(get('Phát hiện lúc', i));
     if (!d || d < minDay) continue;
-    var sent = str('Sắc thái (duyệt)', i) || str('Sắc thái', i);
+    var sent = mtNorm_(str('Sắc thái (duyệt)', i) || str('Sắc thái', i));
+    var sentLo = sent.toLowerCase();
+    if (sentLo === 'tiêu cực') sent = 'Tiêu cực'; else if (sentLo === 'tích cực') sent = 'Tích cực';
     // Anh Hiệp 15/12: Overview không có tin tiêu cực với mọi người, kể cả tổng số tin và danh sách.
     // Chi tiết tin tiêu cực chỉ xem ở Trạm lắng nghe.
     if (sent === 'Tiêu cực') continue;
     var tag = str('Tag phụ (duyệt)', i) || str('Tag phụ', i);
-    var title0 = str('Tiêu đề', i);
+    var title0 = mtNorm_(str('Tiêu đề', i));
     if (tag === MT.PRIVATE_TAG || MT.FAMILY_RE.test(title0) || (MT.CHAIR_RE.test(title0) && MT.LIFE_RE.test(title0))) { privN++; continue; }
-    if (g === MT.LEADER_GROUP && tag !== MT.AT_SHS_TAG && !(MT.SHS_RE.test(title0) && (!tag || tag === 'Chưa gắn tag'))) { roleN++; continue; }
+    if (g === MT.LEADER_GROUP && tag !== MT.AT_SHS_TAG && !(mtShsTitle_(title0) && (!tag || tag === 'Chưa gắn tag'))) { roleN++; continue; }
     var key = str('Ảnh hưởng nguồn', i) === 'Trọng điểm';
     var focus = str('Tập trung SHS', i) === 'Có';
     if (!(g in gIdx)) { gIdx[g] = groups.length; groups.push(g); }
@@ -707,7 +717,7 @@ function mtCacheGet_() {
 function marcomInsightPending_(s, b) {
   var kinds = (b && b.kinds && b.kinds.length ? b.kinds : INS_KINDS).filter(function (k) { return INS_KINDS.indexOf(k) >= 0; });
   var data = marcomOverview_(s, { fresh: true });
-  var today = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'yyyy-MM-dd');
+  var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   var items = [], skipped = [];
   MarcomCore.withData(data, today, function () {
     kinds.forEach(function (kind) {

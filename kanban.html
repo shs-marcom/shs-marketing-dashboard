@@ -447,7 +447,9 @@ function $(id){return document.getElementById(id);}
 function busy(on){$('load').classList.toggle('on',on);}
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none';},2600);}
 function picList(p){return String(p||'').split(',').map(function(x){return x.trim();}).filter(Boolean);}
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+/* Tham số chuỗi cho onclick="fn(...)": JSON.stringify giữ đúng chuỗi JS, esc giữ đúng thuộc tính HTML. */
+function jsArg(s){return esc(JSON.stringify(String(s==null?'':s)));}
 function today(){var d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);}
 function toggleLegend(){
   var on=$('legend').classList.toggle('hide');
@@ -558,7 +560,7 @@ function keepFill(sel,label,arr){
 var PR_CLS={'Cao':'pr-hi','TB':'pr-md','Thấp':'pr-lo'};
 function prTag(p){
   if(!p) return '';
-  return '<span class="pr '+(PR_CLS[p]||'pr-lo')+'">ƯT: '+p.toUpperCase()+'</span>';
+  return '<span class="pr '+(PR_CLS[p]||'pr-lo')+'">ƯT: '+esc(String(p).toUpperCase())+'</span>';
 }
 function drawLegend(){
   var h='<b>ƯT</b>';
@@ -699,8 +701,8 @@ function cardHtml(c,brt,td){
                '" title="'+(i?'PIC phối hợp':'PIC chính')+'">'+esc(n)+'</span>';
       }).join('')
     : '<span class="pic none">chưa giao</span>';
-  return '<div class="'+cls+'" draggable="'+(DATA.canEdit?'true':'false')+'" data-id="'+c.id+'">'+
-    '<div class="top"><span class="id">'+c.id+'</span>'+prTag(c.priority)+'</div>'+
+  return '<div class="'+cls+'" draggable="'+(DATA.canEdit?'true':'false')+'" data-id="'+esc(c.id)+'">'+
+    '<div class="top"><span class="id">'+esc(c.id)+'</span>'+prTag(c.priority)+'</div>'+
     '<div class="t">'+esc(c.task)+'</div><div class="meta">'+
     picTag+
     (c.flag==='Nghẽn'?'<span class="fl fl-block">Nghẽn</span>':
@@ -867,7 +869,7 @@ function helpHtml(){
   ].join('');
 }
 /* ---------- Thảo luận ---------- */
-var CMT_CARD=null, CMT_ADMIN=false;
+var CMT_CARD=null;
 function linkify(safeText){
   return safeText.replace(/(https?:\/\/[^\s<]+)/g, function(u){
     var tail='', m=u.match(/[),.;:]+$/);
@@ -886,20 +888,19 @@ function loadCmt(cardId){
     });
 }
 function drawCmt(r){
-  CMT_ADMIN=DATA.isAdmin;
   if(!r.items.length){
     $('cmtlist').innerHTML='<div id="cmtempty">Chưa có thảo luận nào.</div>'; return;
   }
   var h='';
   r.items.forEach(function(c){
     var col=picColor[c.who]||'#4B5563';
-    h+='<div class="cmt" data-id="'+c.id+'">'+
+    h+='<div class="cmt" data-id="'+esc(c.id)+'">'+
       '<span class="av" style="background:'+col+'">'+esc(c.who.charAt(0).toUpperCase())+'</span>'+
       '<span class="bd"><span class="hd"><b>'+esc(c.who)+'</b> · '+esc(fdt(c.at))+
       (c.edited?' <span class="tag">đã sửa</span>':'')+'</span>'+
       '<div class="tx">'+linkify(esc(c.text))+'</div></span>'+
-      (c.canEdit?'<button class="ed" title="Sửa" onclick="editCmt(\''+c.id+'\')">✎</button>':'')+
-      (c.canDelete?'<button class="rm" title="Xoá" onclick="delCmt(\''+c.id+'\')">×</button>':'')+
+      (c.canEdit?'<button class="ed" title="Sửa" onclick="editCmt('+jsArg(c.id)+')">✎</button>':'')+
+      (c.canDelete?'<button class="rm" title="Xoá" onclick="delCmt('+jsArg(c.id)+')">×</button>':'')+
       '</div>';
   });
   $('cmtlist').innerHTML=h;
@@ -1080,10 +1081,10 @@ function drawArchive(r){
   var h='<table class="atable"><thead><tr><th>ID</th><th>Task</th><th>Swimlane</th>'+
         '<th>Trạng thái</th><th>PIC</th><th>Lưu trữ lúc</th>'+(r.isAdmin?'<th></th>':'')+'</tr></thead><tbody>';
   r.items.forEach(function(c){
-    h+='<tr><td style="color:var(--muted)">'+c.id+'</td><td><b>'+esc(c.task)+'</b></td>'+
+    h+='<tr><td style="color:var(--muted)">'+esc(c.id)+'</td><td><b>'+esc(c.task)+'</b></td>'+
        '<td>'+esc(c.swimlane)+'</td><td>'+esc(c.status)+'</td><td>'+esc(c.pic)+'</td>'+
        '<td style="color:var(--muted)">'+esc(c.archivedAt)+'</td>'+
-       (r.isAdmin?'<td><button onclick="unarch(\''+c.id+'\')">Khôi phục</button></td>':'')+'</tr>';
+       (r.isAdmin?'<td><button onclick="unarch('+jsArg(c.id)+')">Khôi phục</button></td>':'')+'</tr>';
   });
   h+='</tbody></table><p style="margin-top:12px;font-size:11px;color:var(--muted)">'+
      r.items.length+' hạng mục. Dữ liệu vẫn nằm nguyên trong sheet BOARD và LOG.</p>';
@@ -1232,7 +1233,7 @@ function mlaShow(name){
   var h='<p class="mla-say">'+esc(say.join(' '))+'</p>';
   if(flagged.length){
     h+='<div class="mla-t">Lưu ý</div><ul class="mla-l">'+flagged.slice(0,6).map(function(c){
-      return '<li><a onclick="openCard(\''+esc(c.id)+'\')">'+esc(c.task)+'</a><br><span class="mla-why">'+esc(c.mlc.why)+'</span></li>';
+      return '<li><a onclick="openCard('+jsArg(c.id)+')">'+esc(c.task)+'</a><br><span class="mla-why">'+esc(c.mlc.why)+'</span></li>';
     }).join('')+(flagged.length>6?'<li>…và '+(flagged.length-6)+' việc nữa</li>':'')+'</ul>';
   }
   h+='<div class="mla-t">Đề xuất</div><ul class="mla-l">'+tips.map(function(t){return '<li>'+esc(t)+'</li>';}).join('')+'</ul>';
