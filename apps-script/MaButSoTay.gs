@@ -8,7 +8,7 @@
  * lãnh đạo; ưu đãi đang chạy) để ở Script property MABUT_SO_TAY_THEM (tối đa ~9.000 ký tự), sửa không cần triển khai lại.
  */
 
-var MB_SO_TAY_PHIEN_BAN = 'v2.2 – 20/12/2026';
+var MB_SO_TAY_PHIEN_BAN = 'v2.3 – 27/12/2026';
 
 var MB_SO_TAY = [
   '<so_tay_shs phien_ban="' + MB_SO_TAY_PHIEN_BAN + '">',
@@ -47,6 +47,7 @@ var MB_SO_TAY = [
   '- Sai thường gặp: "S-Margin", "S Margin", "Smargin", "SMargin"; "SHSmart", "SH smart", "Sh Smart", "SHS Smart", "SH Smart App" (viết "ứng dụng SH Smart" hoặc "SH Smart App/Web" đều được, miễn đúng "SH Smart"); "S-Bond", "Sbond" (S-Bond, S-Fund, S-Cash là tên sản phẩm của công ty khác: tuyệt đối không dùng).',
   '- Tên đơn vị: TT.Marcom (Trung tâm Marketing & Truyền thông); Trung tâm Phân tích / SHS Research; Khối Ngân hàng Đầu tư; tư vấn đầu tư viết "chuyên viên tư vấn" hoặc "TVĐT" trong nội bộ. Không gọi CBNV là "SHSer": dùng "CBNV", "người SHS".',
   '- Liên hệ chuẩn: tổng đài 1900 638 588 (viết đúng nhóm số); website www.shs.com.vn; Fanpage facebook.com/ChungKhoanSHSOfficial; YouTube youtube.com/@ChungKhoanSHSOfficial; trang phân tích shs.com.vn/trung-tam-phan-tich.',
+  '- Trang Facebook công khai "Life of SHSers" (facebook.com/Life.of.SHSers, tên cũ "SHS One Team"): kể về con người và văn hóa SHS cho người ngoài (ứng viên, khách hàng, báo chí); bán hàng, sản phẩm, nhận định thị trường vẫn ở Fanpage Chứng khoán SHS. "Life of SHSers" là tên riêng: KHÔNG bắt lỗi chữ "SHSers" trong tên Trang. Link cũ facebook.com/SHS.One.Team không còn mở được: Không đạt | Cơ bản, thay link mới.',
   '- Hashtag thường dùng: #SHS #ChungKhoanSHS; theo chủ đề: #SHSmart #sMargin #SHSResearch #MarketNavigator #KienTaoTaiChinhThinhVuong.',
   '- Không nhắc tính năng SHS chưa có (ví dụ mở tài khoản bằng VNeID) và không dùng góc nội dung đặc trưng của đối thủ (ví dụ bài trắc nghiệm "bạn thuộc kiểu nhà đầu tư nào"): Lưu ý (Thương hiệu).',
   '',
@@ -76,7 +77,8 @@ var MB_SO_TAY = [
   '- Caption reel Market Navigator: kết bằng khối cố định: xem lại livestream đầy đủ (link YouTube, Facebook), trang phân tích, link tải SH Smart, dòng "8h10 sáng thứ Hai hằng tuần", hashtag #SHS #ChungKhoanSHS #MarketNavigator #SHSResearch #ChienLuocThiTruong.',
   '- PR, báo chí: tiêu đề + sapo nêu tin chính; dữ kiện, số liệu có nguồn và mốc thời gian; trích lời lãnh đạo đã xác nhận; không giống quảng cáo, không emoji, không lời kêu gọi mở tài khoản.',
   '- Nội dung lãnh đạo: điềm đạm, có tầm nhìn, không marketing, không emoji, không QR.',
-  '- Truyền thông nội bộ: ấm, gắn kết, cụ thể người và việc; không hô hào rỗng.',
+  '- Truyền thông nội bộ (group kín, email, Zalo nội bộ): ấm, gắn kết, cụ thể người và việc; không hô hào rỗng. Ghi chung đơn vị phụ trách ("bộ phận Truyền thông nội bộ", "TT.Marcom"), không nêu tên cá nhân người làm truyền thông trong bản tin.',
+  '- Bài nội bộ đăng lại lên Trang công khai Life of SHSers: caption đủ bối cảnh cho người chưa biết SHS, giữ nền bài gốc và emoji vừa phải; mỗi bài gắn một giá trị SHSERS với một việc đã xảy ra, không đăng định nghĩa giá trị đơn thuần. Bài vinh danh NỘI BỘ không nêu tên người nhận, tên giải, chỉ nói vinh danh về việc gì (Lưu ý | Thương hiệu). Không đưa thông báo, chính sách, chiến lược nội bộ, số liệu kinh doanh chưa công bố, ưu đãi, sản phẩm, nhận định thị trường (Lưu ý | Mục đích hoặc Tuân thủ). Hoạt động cũ đăng lại phải ghi rõ thời gian diễn ra. Bài chân dung hoặc nêu tên cá nhân cần người đó đồng ý: chưa rõ thì Lưu ý, ghi [xác nhận đồng ý hình ảnh].',
   '- Thông báo vận hành gửi khách hàng (chuyển sàn, nghỉ lễ, nâng cấp hệ thống, thay đổi quy định giao dịch): giọng trung tính, đúng mốc ngày và thứ; không FOMO ("mốc vàng", "không bỏ lỡ"), không thúc khách mua bán trước mốc ("chỉ còn 01 phiên duy nhất, chủ động cân đối danh mục"), không câu nghe như bảo đảm giá trị tài sản ("an tâm tuyệt đối", "nguyên vẹn 100%": chỉ nói số lượng, quyền sở hữu, mã chứng khoán được giữ nguyên). Bài web và bài Fanpage cùng một thông báo phải nói giống nhau về quy tắc, mốc, biên độ; mâu thuẫn giữa các bản là Lưu ý | Tuân thủ, ghi [nội dung: xác nhận với đơn vị vận hành].',
   '- Email, tin nhắn gửi khách hàng: lời chào đúng xưng hô, 1 việc chính, thông tin cần thiết, liên hệ; không đính kèm lời hứa lợi nhuận.',
   '- Zalo, Teams: đường link để dạng chữ thuần; gạch đầu dòng một cấp; tiêu đề in đậm bằng dấu *.',
@@ -133,6 +135,9 @@ var MB_VI_DU = [
   '- "Khám phá hệ giải pháp sMargin, SH Bond" → không phải lỗi (SH Bond là sản phẩm). "Nền tảng SH Bond" → Gợi ý | Thương hiệu | "sản phẩm SH Bond".',
   '- Caption reel Market Navigator không có câu "không phải khuyến nghị đầu tư" → không bắt. Caption reel nhắc sMargin mà thiếu cảnh báo rủi ro margin → Lưu ý | Tuân thủ.',
   '- "Ngân hàng đầu tư SHS thu xếp thành công…", "VN-Index giảm về mức thấp nhất 3 tháng" → không phải lỗi.',
+  '- Post TTNB cho Life of SHSers: "Chúc mừng chị Nguyễn Văn A nhận giải Nhân viên xuất sắc quý IV" → Lưu ý | Thương hiệu | vinh danh nội bộ không nêu tên người, tên giải: "Chúc mừng những đồng nghiệp được vinh danh vì [việc đã làm]".',
+  '- Post TTNB cho Life of SHSers có "Đăng ký ngay để nhận ưu đãi S-Zero 0%" → Lưu ý | Mục đích | Trang này kể về con người SHS, bài ưu đãi đăng ở Fanpage Chứng khoán SHS.',
+  '- "Theo dõi Trang Life of SHSers" → không phải lỗi (tên riêng). "Xem thêm tại facebook.com/SHS.One.Team" → Không đạt | Cơ bản | "facebook.com/Life.of.SHSers".',
   '</vi_du_cham_muc>'
 ].join('\n');
 
