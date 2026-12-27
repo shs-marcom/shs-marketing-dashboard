@@ -313,7 +313,7 @@ const props={
  rocket:(x,y)=>`<g transform="translate(${x+66},${y+4})"><path d="M0-34c10 8 12 26 8 40h-16c-4-14-2-32 8-40z" fill="#e8eefc"/><circle cy="-14" r="5" fill="#4ea3ff"/><path d="M-8 6l-8 10h8zM8 6l8 10H8z" fill="#F7941D"/><path d="M-5 8q5 14 10 0" fill="#ffb45c" class="blink"/></g>`,
  lens:(x,y)=>`<g transform="translate(${x+66},${y+6})"><rect x="-26" y="-24" width="36" height="44" rx="3" fill="#e8eefc"/><path d="M-20-14h24M-20-6h24M-20 2h16" stroke="#8fa6cf" stroke-width="2.5"/><path d="M-18 14l8-8 6 4 10-12" stroke="#F7941D" stroke-width="2.5" fill="none"/><g class="sweep"><circle cx="12" cy="-2" r="11" fill="#4ea3ff" fill-opacity=".25" stroke="#ffd36b" stroke-width="3"/><path d="M20 6l9 9" stroke="#ffd36b" stroke-width="4" stroke-linecap="round"/></g></g>`,
  pen:(x,y)=>`<g transform="translate(${x+74},${y+6})"><rect x="-22" y="-26" width="38" height="46" rx="3" fill="#e8eefc"/><path d="M-16-16h26M-16-8h26M-16 0h18M-16 8h22" stroke="#8fa6cf" stroke-width="2.5"/><g class="sway"><path d="M20-30l8 6-20 30-9 3 1-9z" fill="#F7941D" stroke="#c96a08" stroke-width="1.5"/></g></g>`,
- camera:(x,y)=>`<g transform="translate(${x+64},${y+8})"><rect x="-26" y="-18" width="38" height="28" rx="5" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><path d="M12-10l14-8v28l-14-8z" fill="#9fb3d9"/><circle cx="-7" cy="-4" r="8" fill="#030a1c" stroke="#4ea3ff" stroke-width="2"/><circle cx="-20" cy="-24" r="4" fill="#E53935" class="blink"/><text class="tiny" x="-10" y="-21" fill="#ff8a80">REC</text><path d="M-12 10l-6 18M2 10l6 18" stroke="#6d7fa6" stroke-width="3"/></g>`,
+ camera:(x,y)=>`<g transform="translate(${x+107},${y+8})"><rect x="-26" y="-18" width="38" height="28" rx="5" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><path d="M12-10l14-8v28l-14-8z" fill="#9fb3d9"/><circle cx="-7" cy="-4" r="8" fill="#030a1c" stroke="#4ea3ff" stroke-width="2"/><circle cx="-20" cy="-24" r="4" fill="#E53935" class="blink"/><text class="tiny" x="-10" y="-21" fill="#ff8a80">REC</text><path d="M-12 10l-6 18M2 10l6 18" stroke="#6d7fa6" stroke-width="3"/></g>`,
  mega:(x,y)=>`<g transform="translate(${x+62},${y+4})"><g class="sway"><path d="M-20-8h10l20-14v36l-20-14h-10z" fill="#F7941D" stroke="#c96a08" stroke-width="1.5"/><path d="M-12 6l4 14h6l-2-12" fill="#c96a08"/></g><path d="M18-12q8 8 0 16M24-18q14 14 0 28" stroke="#ffd36b" stroke-width="2.5" fill="none" class="blink"/></g>`,
  spot:(x,y)=>`<g transform="translate(${x+62},${y+2})"><path d="M-6-22L-34 26H22z" fill="#ffd36b" opacity=".22" class="blink"/><rect x="-14" y="-34" width="18" height="14" rx="3" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><rect x="-30" y="24" width="56" height="8" rx="2" fill="#F7941D"/><path d="M-22 24v-8h8v8M4 24v-12h8v12" fill="#4ea3ff"/></g>`,
  vault:(x,y)=>`<g transform="translate(${x+70},${y+6})"><rect x="-22" y="-22" width="44" height="40" rx="6" fill="#33466f" stroke="#9fb3d9" stroke-width="2"/><circle r="10" fill="none" stroke="#F7941D" stroke-width="3"/><path d="M0-10v20M-10 0h20" stroke="#F7941D" stroke-width="2" class="spinr"/><rect x="26" y="-18" width="22" height="30" rx="2" fill="#e8eefc" transform="rotate(8 37 -3)"/><path d="M30-10h14M30-4h14M30 2h9" stroke="#8fa6cf" stroke-width="2" transform="rotate(8 37 -3)"/></g>`
@@ -467,7 +467,7 @@ bind();
 
 /* ===== Phi hành gia: mỗi người chỉ ở 1 khoang tại một thời điểm, đi qua lại các khoang mình phụ trách,
  * thỉnh thoảng mặc đồ phi hành gia ra ngoài tàu làm việc rồi quay về. Ma đứng ở khoang của mình. ===== */
-const SC=.74, CAP=4, PSO={window:-30,console:44,dish:-34,rocket:-36,vault:-46,lens:-38,pen:-36,camera:-52,mega:-36,spot:-38};
+const SC=.74, CAP=4, PSO={window:-30,console:44,dish:-34,rocket:-36,vault:-46,lens:-38,pen:-36,camera:-20,mega:-36,spot:-38};
 let CREW=[], AG={}, OCC={}, GEN=0, TICK=null;
 function slots(k,n){const gap=n>=4?58:n>2?70:72,off=(PSO[k.prop]||0)*(n>=4?1.2:1),start=k.x-((n-1)*gap)/2+off;return Array.from({length:n},(_,i)=>[start+i*gap,k.y-2]);}
 function setPos(f,x,y,d,ease){f.cx=x;f.cy=y;f.el.style.transition=d?`transform ${d.toFixed(2)}s ${ease||'ease-in-out'}`:'none';f.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;}
@@ -483,7 +483,7 @@ function buildCrew(){
  const m=new Map();K.forEach(k=>k.people.forEach(p=>{if(!m.has(p[0]))m.set(p[0],{n:p[0],av:'',rooms:[]});const o=m.get(p[0]);if(p[2]&&!o.av)o.av=p[2];if(o.rooms.indexOf(k.id)<0)o.rooms.push(k.id);}));
  [...m.values()].forEach((o,i)=>{const p=Object.assign(o,{id:'p'+i,busy:0,t:2+i*2});
   p.el=figEl(`<g class="${i%2?'bob2':'bob'}"><g class="of in">${OFFICE(p.av)}</g><g class="of su">${SUIT(p.av)}</g></g>`,p.n,1);
-  p.room=p.rooms[0];OCC[p.room].push(p.id);CREW.push(p);});
+  p.room=p.rooms.find(id=>AG[id].length+OCC[id].length<CAP)||p.rooms[0];OCC[p.room].push(p.id);CREW.push(p);});
  K.forEach(k=>relayout(k.id,0));
  if(!REDUCED.matches&&CREW.length)TICK=setInterval(tick,2500);
  startRoam();
