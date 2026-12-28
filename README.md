@@ -235,3 +235,7 @@ Dán đè `Code.gs` (Mã.gs), `Kanban.gs`, `MaLomCom.gs`, `MaXo.gs`, `MarcomTong
 2. Dán đè `Code.gs` (Mã.gs), `MaXo.gs`, Lưu, **Quản lý các bản triển khai → Phiên bản mới**.
 
 Mail đi từ tài khoản triển khai Apps Script, hiện tên "Ma Cắt", tối đa 3 mail/ngày. Gọi từ `maxo.html?ma=1` trên trình duyệt đã cấp phiên Ma Xó: `await MAXO.mail(tiêu đề, html, 'macat')`.
+
+## API 2.13.0 (lịch Google tự gửi mail Ma Cắt, 28/12/2026)
+
+Thêm file `MaCat.gs`, dán đè `Code.gs` (Mã.gs) và `MaXo.gs`, Lưu, triển khai phiên bản mới, rồi chạy `macatBatLich` một lần. Lịch `macatQuet` 15 phút một lần (9h–21h) đọc folder Drive công khai của Ma Cắt; folder mới có `Mail_Ma_Cat.json` thì gửi một mail. Thử: chạy `macatThu` (chỉ gửi người nhận đầu tiên). Tắt: `macatTatLich`.

@@ -269,28 +269,32 @@ function maXoBotLog_(b) {
 function maXoBotMail_(b) {
   var id = String(b.sender || 'maxo');
   if (!Object.prototype.hasOwnProperty.call(MAXO.MAIL, id)) throw apiError_('Tên người gửi email không hợp lệ.', 'bad_input');
+  var lock = lock_();
+  try { return maXoGuiMail_(id, b.subject, b.html); } finally { lock.releaseLock(); }
+}
+
+/** Gửi mail bằng tên của agent id. Nơi gọi phải giữ khóa (lock_). thu = true: chỉ gửi người nhận đầu tiên. */
+function maXoGuiMail_(id, subject, html, thu) {
   var m = MAXO.MAIL[id];
   var to = String(maXoProps_().getProperty(m.to) || '').split(',')
     .map(function (x) { return x.trim(); }).filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
   if (!to.length) throw apiError_('Chưa đặt người nhận email của ' + m.name + ' (Script property ' + m.to + ').', 'config');
-  var subject = String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
-  var html = String(b.html || '').trim();
+  if (thu) to = to.slice(0, 1);
+  subject = String(subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
+  html = String(html || '').trim();
   if (!subject || !html) throw apiError_('Thiếu tiêu đề hoặc nội dung email.', 'bad_input');
   if (html.length > 100000) throw apiError_('Nội dung email quá dài.', 'bad_input');
-  var lock = lock_();
-  try {
-    var key = m.count + nowIso_().slice(0, 10).replace(/-/g, '');
-    var n = parseInt(maXoProps_().getProperty(key), 10) || 0;
-    if (n >= m.perDay) throw apiError_(m.name + ' đã gửi đủ ' + m.perDay + ' email hôm nay.', 'quota');
-    MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: html, name: m.name });
-    maXoProps_().setProperty(key, String(n + 1));
-    // Dọn bộ đếm các ngày trước của chính người gửi này.
-    maXoProps_().getKeys().forEach(function (k) {
-      if (k !== key && k.indexOf(m.count) === 0 && /^\d{8}$/.test(k.slice(m.count.length))) maXoProps_().deleteProperty(k);
-    });
-    log_(m.name, 'maxo.bot.mail', subject);
-    return { ok: true, sentToday: n + 1, limit: m.perDay };
-  } finally { lock.releaseLock(); }
+  var key = m.count + nowIso_().slice(0, 10).replace(/-/g, '');
+  var n = parseInt(maXoProps_().getProperty(key), 10) || 0;
+  if (n >= m.perDay) throw apiError_(m.name + ' đã gửi đủ ' + m.perDay + ' email hôm nay.', 'quota');
+  MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: html, name: m.name });
+  maXoProps_().setProperty(key, String(n + 1));
+  // Dọn bộ đếm các ngày trước của chính người gửi này.
+  maXoProps_().getKeys().forEach(function (k) {
+    if (k !== key && k.indexOf(m.count) === 0 && /^\d{8}$/.test(k.slice(m.count.length))) maXoProps_().deleteProperty(k);
+  });
+  log_(m.name, 'maxo.bot.mail', subject);
+  return { ok: true, sentToday: n + 1, limit: m.perDay };
 }
 
 /* ---------------- Tiện ích ---------------- */
