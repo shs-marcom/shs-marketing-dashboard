@@ -32,6 +32,7 @@ const CA = [
   ['Ma Xó tạm dừng: xám, không báo lỗi', s => { s.maxo.pause = true; s.maxo.log.at = '2026-12-20T14:00:00'; }, r => r.maxo.mau === 'xam' && !r.maxo.van.length],
   ['14/12: token Facebook hết hạn', s => { s.kenh.log = logNgay('2026-12-28', { 'Facebook tổng quan': { kq: 'LỖI', token: true }, 'Facebook bài viết': { kq: 'LỖI', token: true } }); }, r => r.kenh.mau === 'do' && /Token Facebook/.test(r.kenh.chu)],
   ['Token lỗi buổi sáng, chạy lại buổi trưa được', s => { s.kenh.log = logNgay('2026-12-28', { 'Facebook tổng quan': { kq: 'LỖI', token: true } }).concat([{ at: '2026-12-28T12:00', job: 'Facebook tổng quan', kq: 'OK', token: false }]); }, r => r.kenh.mau === 'xanh'],
+  ['Một chuyên mục website 404 mỗi ngày: không báo đỏ', s => { s.kenh.log.push({ at: '2026-12-28T07:42', job: 'Website: đọc Báo cáo Tiền tệ & Trái phiếu', kq: 'LỖI', token: false }); }, r => r.kenh.mau === 'xanh'],
   ['Số Fanpage cũ quá ngưỡng', s => { s.kenh.ngay.fb = '2026-12-24'; }, r => r.kenh.mau === 'vang' && /Fanpage tới 24\/12/.test(r.kenh.chu)],
   ['Sáng nay chưa lấy số', s => { s.kenh.log = logNgay('2026-12-27'); }, r => r.kenh.mau === 'vang' && /28\/12/.test(r.kenh.chu)],
   ['Ma Cắt: thứ Hai chưa có mail', s => { s.macat.mail = '2026-12-21T11:00:00'; }, r => r.macat.mau === 'vang'],

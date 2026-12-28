@@ -223,9 +223,11 @@ function ttCham_(src) {
     v = [];
     // Kết quả cuối cùng của từng tác vụ trong ngày chạy gần nhất; chạy lại mà được thì hết lỗi.
     var cuoi = {}, ngayLog = '', lucLog = '';
-    s.log.forEach(function (r) { if (/^(GA4|YouTube|Facebook|Website)/.test(r.job) && !/trigger|: thử/.test(r.job) && r.at > lucLog) lucLog = r.at; });
+    // Bỏ dòng chạy thử, cài lịch và lỗi của riêng một chuyên mục website (chuyên mục Tiền tệ & Trái phiếu trả 404 mỗi ngày, các mục khác vẫn đủ số).
+    var log = s.log.filter(function (r) { return /^(GA4|YouTube|Facebook|Website)/.test(r.job) && !/trigger|: thử|: đọc/.test(r.job); });
+    log.forEach(function (r) { if (r.at > lucLog) lucLog = r.at; });
     ngayLog = lucLog.slice(0, 10);
-    s.log.forEach(function (r) { if (r.at.slice(0, 10) === ngayLog && r.kq !== 'CẢNH BÁO') cuoi[r.job] = r; });
+    log.forEach(function (r) { if (r.at.slice(0, 10) === ngayLog && r.kq !== 'CẢNH BÁO') cuoi[r.job] = r; });
     var loi = {}, token = false;
     Object.keys(cuoi).forEach(function (j) {
       var r = cuoi[j], k = /^Facebook/.test(j) ? 'Facebook' : /^YouTube/.test(j) ? 'YouTube' : /^(GA4|Website)/.test(j) ? 'Website' : '';
