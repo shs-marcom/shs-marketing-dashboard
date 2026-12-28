@@ -12,14 +12,14 @@
  *  - Bảng việc Marcom (Kanban) và mail của Ma Lôm Côm (file Kanban.gs, MaLomCom.gs).
  *  - Mail chào mừng kèm key mới cho từng người (file ChaoMung.gs).
  *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs); checklist tiêu chí, chuẩn kênh, SEO, AI search (file MaButCheck.gs).
- *  - Ma Xó: bàn điều khiển agent đăng bài nội bộ, nhật ký, mail báo bài (file MaXo.gs).
+ *  - Ma Xó: bàn điều khiển agent đăng bài nội bộ, nhật ký, mail báo bài; gửi mail thay Ma Cắt (file MaXo.gs).
  *  - Trạm lắng nghe: đọc số liệu SHS Listening qua SLGoc.gs (tệp riêng, không có trong repo) (file Langnghe.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.11.0';
+var API_VERSION = '2.12.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 

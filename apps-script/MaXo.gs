@@ -18,9 +18,11 @@ var MAXO = {
   P_PAUSE: 'MAXO_PAUSE',
   P_EXCLUDE: 'MAXO_EXCLUDE',
   P_BOT: 'MAXO_BOT',
-  P_MAIL_TO: 'MAXO_MAIL_TO',   // người nhận email của Ma Xó, cách nhau dấu phẩy; đặt trong Script properties, không ghi vào mã
-  MAIL_NAME: 'Ma Xó',
-  MAIL_PER_DAY: 5,
+  // Người gửi email. Người nhận đặt trong Script property ở mục "to", cách nhau dấu phẩy, không ghi vào mã.
+  MAIL: {
+    maxo: { name: 'Ma Xó', to: 'MAXO_MAIL_TO', count: 'MAXO_MAIL_', perDay: 5 },
+    macat: { name: 'Ma Cắt', to: 'MACAT_MAIL_TO', count: 'MACAT_MAIL_', perDay: 3 }
+  },
   BOT_DAYS: 60,          // phiên Ma Xó hết hạn sau 60 ngày, cấp lại trên trang Ma Xó
   TYPES: ['Đăng thêm', 'Gỡ bài hẹn'],
   OPEN: 'Chờ Ma Xó',
@@ -261,27 +263,33 @@ function maXoBotLog_(b) {
   return { ok: true };
 }
 
-/** Ma Xó gửi email báo bài đã lên. Người nhận cố định ở Script property MAXO_MAIL_TO, lời gọi không đổi được người nhận.
- *  Tên người gửi hiện "Ma Xó"; tối đa MAIL_PER_DAY email/ngày. */
+/** Agent gửi email báo kết quả bằng phiên Ma Xó (Ma Cắt chạy trên cùng trình duyệt nên dùng chung phiên).
+ *  b.sender chọn tên người gửi trong MAXO.MAIL, bỏ trống là Ma Xó. Người nhận cố định ở Script property
+ *  của từng tên, lời gọi không đổi được người nhận. Mỗi tên có bộ đếm và mức tối đa riêng mỗi ngày. */
 function maXoBotMail_(b) {
-  var to = String(maXoProps_().getProperty(MAXO.P_MAIL_TO) || '').split(',')
+  var id = String(b.sender || 'maxo');
+  if (!Object.prototype.hasOwnProperty.call(MAXO.MAIL, id)) throw apiError_('Tên người gửi email không hợp lệ.', 'bad_input');
+  var m = MAXO.MAIL[id];
+  var to = String(maXoProps_().getProperty(m.to) || '').split(',')
     .map(function (x) { return x.trim(); }).filter(function (x) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x); });
-  if (!to.length) throw apiError_('Chưa đặt người nhận email của Ma Xó (Script property MAXO_MAIL_TO).', 'config');
+  if (!to.length) throw apiError_('Chưa đặt người nhận email của ' + m.name + ' (Script property ' + m.to + ').', 'config');
   var subject = String(b.subject || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 200);
   var html = String(b.html || '').trim();
   if (!subject || !html) throw apiError_('Thiếu tiêu đề hoặc nội dung email.', 'bad_input');
   if (html.length > 100000) throw apiError_('Nội dung email quá dài.', 'bad_input');
   var lock = lock_();
   try {
-    var day = nowIso_().slice(0, 10), key = 'MAXO_MAIL_' + day.replace(/-/g, '');
+    var key = m.count + nowIso_().slice(0, 10).replace(/-/g, '');
     var n = parseInt(maXoProps_().getProperty(key), 10) || 0;
-    if (n >= MAXO.MAIL_PER_DAY) throw apiError_('Ma Xó đã gửi đủ ' + MAXO.MAIL_PER_DAY + ' email hôm nay.', 'quota');
-    MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: html, name: MAXO.MAIL_NAME });
+    if (n >= m.perDay) throw apiError_(m.name + ' đã gửi đủ ' + m.perDay + ' email hôm nay.', 'quota');
+    MailApp.sendEmail({ to: to.join(','), subject: subject, htmlBody: html, name: m.name });
     maXoProps_().setProperty(key, String(n + 1));
-    // Dọn bộ đếm các ngày trước.
-    maXoProps_().getKeys().forEach(function (k) { if (/^MAXO_MAIL_\d{8}$/.test(k) && k !== key) maXoProps_().deleteProperty(k); });
-    log_('Ma Xó', 'maxo.bot.mail', subject);
-    return { ok: true, sentToday: n + 1, limit: MAXO.MAIL_PER_DAY };
+    // Dọn bộ đếm các ngày trước của chính người gửi này.
+    maXoProps_().getKeys().forEach(function (k) {
+      if (k !== key && k.indexOf(m.count) === 0 && /^\d{8}$/.test(k.slice(m.count.length))) maXoProps_().deleteProperty(k);
+    });
+    log_(m.name, 'maxo.bot.mail', subject);
+    return { ok: true, sentToday: n + 1, limit: m.perDay };
   } finally { lock.releaseLock(); }
 }
 
