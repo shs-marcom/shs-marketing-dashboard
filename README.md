@@ -239,3 +239,13 @@ Mail đi từ tài khoản triển khai Apps Script, hiện tên "Ma Cắt", t�
 ## API 2.13.0 (lịch Google tự gửi mail Ma Cắt, 28/12/2026)
 
 Thêm file `MaCat.gs`, dán đè `Code.gs` (Mã.gs) và `MaXo.gs`, Lưu, triển khai phiên bản mới, rồi chạy `macatBatLich` một lần. Lịch `macatQuet` 15 phút một lần (9h–21h) đọc folder Drive công khai của Ma Cắt; folder mới có `Mail_Ma_Cat.json` thì gửi một mail. Thử: chạy `macatThu` (chỉ gửi người nhận đầu tiên). Tắt: `macatTatLich`.
+
+## API 2.14.0 (đèn trạng thái các Ma, bản nháp 28/12/2026)
+
+Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng máy số liệu, chấm mỗi giờ từ dấu vết thật (nhật ký, giờ gửi mail, ngày mới nhất của số liệu). Vấn đề mới thì gửi một mail, mỗi vấn đề báo một lần, tối đa 3 mail/ngày.
+
+1. Script properties: thêm `TT_MAIL_TO` (người nhận cảnh báo). Bỏ trống thì chỉ có đèn, không có mail.
+2. Thêm file `TrangThai.gs`; dán đè `Code.gs` (Mã.gs), `MaXo.gs`, `MarcomTong.gs`; Lưu; **Quản lý các bản triển khai → Phiên bản mới**.
+3. Chạy `ttBatLich` một lần. Tắt: `ttTatLich`.
+
+Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.

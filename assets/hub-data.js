@@ -32,7 +32,7 @@ window.HUB_DATA = {
     sys: 'Trang Ma Bút trên dashboard (cần quyền Ma Bút)\nBộ lọc từ khóa: TT 12/2026, khuyến nghị đầu tư, cam kết lợi nhuận, tên sản phẩm\nNhật ký chỉ ghi ai rà, loại bài, kết luận',
     next: 'Bước 2: Ma Bút soạn nháp bài PR, social theo brief (chờ anh chốt)' },
   { id: 'studio', name: 'SH Studio', state: 'Đang chạy', label: 'Ma Cắt đang làm việc',
-    agent: 'Ma Cắt | cắt best cut từ livestream Market Navigator: 9h37 sáng thứ Hai hằng tuần lấy bản HD, chọn đoạn đáng giữ, dựng 1–3 reel dọc kèm phụ đề và caption. Chỉ trả file cho anh Hiệp, không đăng | chạy', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Video, graphic, livestream',
+    agent: 'Ma Cắt | cắt best cut từ livestream Market Navigator: 9h37 sáng thứ Hai hằng tuần lấy bản HD, chọn đoạn đáng giữ, dựng 1–3 reel dọc kèm phụ đề và caption. Đưa file lên Drive Marcom và gửi mail cho anh Hiệp, Ms Diễm; không đăng | chạy', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Video, graphic, livestream',
     next: 'Cập nhật người phụ trách và việc cần tự động' },
   { id: 'xuatban', name: 'Xuất bản', state: 'Đề xuất', label: 'Đề xuất, nên làm tiếp',
     agent: 'Ma Lịch | lịch nội dung, hẹn giờ đăng Fanpage, YouTube sau khi duyệt | đề xuất', people: '',
