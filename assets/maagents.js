@@ -115,7 +115,7 @@ const SPEC={
   {n:'Đúng giờ',e:'open',m:'smile',x:X.check},
   {n:'Gấp rồi',e:'wide',m:'o',b:'knit',x:X.sweat+X.tick},
   {n:'Đã lên lịch',e:'wink',m:'tongue',x:X.cal}]},
- 'Ma Loa':{c:'#ff5a5f',dk:'#a3281c',lt:'#ffd9d6',acc:'loa',job:'loa tin nội bộ',moods:[
+ 'Ma Loa':{c:'#ff5a5f',dk:'#a3281c',lt:'#ffd9d6',acc:'loa',job:'đăng bài đã duyệt',moods:[
   {n:'Hô loa',e:'wide',m:'yell',x:X.bang},
   {n:'Thì thầm',e:'side',m:'small',x:X.hush},
   {n:'Lan tỏa xong',e:'happy',m:'grin',x:X.planes}]},

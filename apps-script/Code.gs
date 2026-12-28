@@ -21,7 +21,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.14.0';
+var API_VERSION = '2.15.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -89,7 +89,9 @@ var MODULES = [
   // Ma Bút mở cho mọi key được cấp quyền (anh Hiệp chốt 17/12/2026). Muốn khóa lại cho riêng Super Admin: thêm superOnly: true.
   { id: 'mabut', name: 'Ma Bút (rà nội dung)', levels: { lam: 'Rà nội dung bằng bộ lọc và AI', quanly: 'Tạo đề xuất cải tiến nội dung ngay' } },
   // Ma Xó: bàn điều khiển agent đăng bài nội bộ (MaXo.gs, 23/12/2026).
-  { id: 'maxo', name: 'Ma Xó (đăng bài nội bộ)', levels: { xem: 'Xem hàng chờ, nhật ký', lam: 'Gửi bài bị sót, yêu cầu gỡ bài hẹn', quanly: 'Tạm dừng, danh sách loại trừ, cấp phiên cho Ma Xó' } }
+  { id: 'maxo', name: 'Ma Xó (đăng bài nội bộ)', levels: { xem: 'Xem hàng chờ, nhật ký', lam: 'Gửi bài bị sót, yêu cầu gỡ bài hẹn', quanly: 'Tạm dừng, danh sách loại trừ, cấp phiên cho Ma Xó' } },
+  // Ma Loa: đăng bài đã duyệt lên Facebook, YouTube, LinkedIn (DangBai.gs, 29/12/2026).
+  { id: 'dangbai', name: 'Ma Loa (đăng bài)', levels: { xem: 'Xem lịch đăng, kết quả', lam: 'Nhập nội dung, sửa bản nháp, gửi duyệt', quanly: 'Duyệt đăng, đổi giờ, dừng, áp dụng đề xuất' } }
 ];
 var ROLES = { super: 'Super Admin', member: 'Thành viên', guest: 'Khách' };
 /* Nhãn quyền dùng trong thông báo lỗi; dựng từ MODULES. */
@@ -142,6 +144,7 @@ function route_(b) {
   var s = requireSession_(b.token);
   if (action.indexOf('maxo.') === 0) { requirePerm_(s, 'maxo'); return maXoRoute_(action, s, b); } // trang Ma Xó
   if (action.indexOf('kanban.') === 0) { requirePerm_(s, 'kanban'); return kanbanRoute_(action, s, b); } // Bảng việc Marcom + Ma Lôm Côm (Kanban.gs, MaLomCom.gs)
+  if (action.indexOf('dangbai.') === 0) { requirePerm_(s, 'dangbai'); return dangBaiRoute_(action, s, b); } // Ma Loa đăng bài đã duyệt (DangBai.gs)
   if (action.indexOf('mabut.') === 0) { requirePerm_(s, 'mabut.edit'); return maButRoute_(action, s, b); } // Ma Bút rà nội dung (MaBut.gs)
   switch (action) {
     case 'me': return { ok: true, user: publicUser_(s) };

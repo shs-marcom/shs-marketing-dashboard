@@ -12,6 +12,7 @@ const chuan = () => ({
   now: '2026-12-28T15:40:00',
   maxo: { bot: { exp: '2027-02-21' }, pause: false, log: { at: '2026-12-28T14:05:00', kq: 'Không có bài mới' }, la: 0 },
   macat: { mail: '2026-12-28T11:20:00', la: 0 },
+  maloa: { nhip: '2026-12-28T15:30:00', dung: false, that: ['Facebook'], loi: 0, xem: 0, cho: 1 },
   mabut: { ai: true, dung: '2026-12-28T09:10:00' },
   mlc: { bat: true, mode: 'test', mail: '2026-12-28T08:33:00' },
   maso: { hoi: '2026-12-28T14:00:20' },
@@ -40,6 +41,9 @@ const CA = [
   ['Ma Cắt: trưa thứ Hai còn đang dựng, chưa báo trễ', s => { s.now = '2026-12-28T12:30:00'; s.macat.mail = '2026-12-21T11:00:00'; }, r => r.macat.mau === 'xanh'],
   ['Ma Số: cuối tuần tắt máy không báo', s => { s.now = '2026-12-27T20:00:00'; s.maso.hoi = '2026-12-25T14:00:00'; }, r => r.maso.mau === 'xanh'],
   ['Ma Số: cả ngày làm việc không chạy', s => { s.maso.hoi = '2026-12-25T14:00:00'; s.now = '2026-12-28T16:30:00'; }, r => r.maso.mau === 'vang'],
+  ['Ma Loa: lịch đứng quá 60 phút: đỏ', s => { s.maloa.nhip = '2026-12-28T14:00:00'; }, r => r.maloa.mau === 'do'],
+  ['Ma Loa: có lượt không rõ kết quả: đỏ', s => { s.maloa.xem = 1; }, r => r.maloa.mau === 'do' && /không rõ/.test(r.maloa.chu)],
+  ['Ma Loa: chưa bật lịch: xám', s => { s.maloa.nhip = ''; }, r => r.maloa.mau === 'xam' && !r.maloa.van.length],
   ['Ma Lôm Côm tắt lịch: xám', s => { s.mlc.bat = false; }, r => r.mlc.mau === 'xam'],
   ['Không đọc được dữ liệu: vàng, không đứng cả bảng', s => { s.matai = { hong: true }; s.kenh = { hong: true }; }, r => r.matai.mau === 'vang' && r.kenh.mau === 'vang' && r.maxo.mau === 'xanh'],
 ];
