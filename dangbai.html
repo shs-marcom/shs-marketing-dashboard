@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma Loa – Đăng bài đã duyệt</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/common.css">
+<style>
+:root{color-scheme:light;--muted:#5A6780;--cam:#9a4a00;--camlt:#fff1e2;--redtx:#C62A1E;--redbg:#FFEDEA;--ambtx:#8A5600;--ambbg:#FFF6E0;--grntx:#0B7A48;--grnbg:#E6F7EE}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.55;overflow-x:clip}
+:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1320px;margin:0 auto;padding:16px 20px 48px}
+.hero{display:flex;gap:16px;align-items:center;background:#0A2762;color:#fff;border-radius:14px;padding:12px 20px;margin-bottom:12px;flex-wrap:wrap}
+.hero .ma{flex:none;width:84px;height:88px}.hero .ma svg{width:100%;height:100%}
+.hero>div:nth-child(2){flex:1 1 300px}
+.hero h2{margin:0;font-size:20px;font-weight:800}.hero p{margin:3px 0 0;font-size:13.5px;opacity:.92;max-width:680px}
+.hero button{border:0;border-radius:9px;background:#fff;color:var(--redtx);font:inherit;font-weight:700;padding:10px 16px;cursor:pointer}
+.bao{border-radius:10px;padding:9px 14px;margin-bottom:12px;font-size:13.5px;background:var(--camlt);color:var(--cam)}
+.bao.that{background:var(--grnbg);color:var(--grntx)}.bao.dung,.bao.err{background:var(--redbg);color:var(--redtx)}
+.cot{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,9fr);gap:16px;align-items:start}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{font-size:16px;color:var(--navy);margin:0 0 4px;font-weight:800}
+.card>p{margin:0 0 10px;color:var(--muted);font-size:13px}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--navy);margin:12px 0 4px}
+input[type=text],input[type=datetime-local],textarea{width:100%;font:inherit;border:1.5px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--ink);background:#fff}
+textarea{resize:vertical}
+.btn{border:0;border-radius:9px;background:var(--navy);color:#fff;font:inherit;font-weight:700;padding:10px 16px;cursor:pointer;min-height:42px}
+.btn.cam{background:#D94E00}.btn.nhe{background:var(--navy-soft);color:var(--navy)}.btn:disabled{opacity:.55;cursor:wait}
+.lnk{background:none;border:0;padding:4px 0;font:inherit;font-size:13px;color:var(--navy);cursor:pointer;text-decoration:underline}.lnk.do{color:var(--redtx)}
+.hang{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.tha{border:1.5px dashed #b9c4d8;border-radius:10px;padding:12px;font-size:13.5px;color:var(--muted);text-align:center;cursor:pointer;background:#fafbfe}
+.tha.on{border-color:var(--orange);background:var(--camlt)}
+.tep{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tep span:first-child{overflow-wrap:anywhere}
+.ktab{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}
+.ktab button{flex:1 1 110px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;font:inherit;font-weight:700;color:var(--navy);cursor:pointer;text-align:left}
+.ktab button small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.ktab button.on{border-color:var(--orange);box-shadow:inset 0 -3px 0 var(--orange)}.ktab button.tat{opacity:.6}
+.lydo{background:#f3f6fc;border-radius:8px;padding:8px 10px;font-size:13px}
+.kiem{list-style:none;margin:10px 0 0;padding:0;font-size:13px}.kiem li{border-radius:7px;padding:6px 9px;margin-bottom:5px;background:#f3f6fc}
+.kiem .chan{background:var(--redbg);color:var(--redtx)}.kiem .luuy{background:var(--ambbg);color:var(--ambtx)}.kiem .on{background:var(--grnbg);color:var(--grntx)}
+.dem{font-size:12.5px;color:var(--muted);text-align:right;margin-top:2px}
+.loc{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.loc button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 13px;font:inherit;font-size:13px;cursor:pointer}.loc button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:600}
+.bai{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.bai h3{margin:0;font-size:14.5px;color:var(--navy);line-height:1.35}
+.bai .meta{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.luot{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;align-items:start}
+.luot b{color:var(--navy)}.luot .ly{color:var(--muted);font-size:12.5px}
+.luot details{grid-column:2/-1}.luot summary{cursor:pointer;font-size:12.5px;color:var(--navy)}
+.luot pre{white-space:pre-wrap;font:inherit;font-size:12.5px;background:#f3f6fc;border-radius:8px;padding:8px 10px;margin:6px 0 0;overflow-wrap:anywhere}
+.st{display:inline-block;font-size:12px;font-weight:700;border-radius:12px;padding:2px 9px;white-space:nowrap;background:#eef1f8;color:var(--muted)}
+.st.cho{background:var(--ambbg);color:var(--ambtx)}.st.ok{background:var(--grnbg);color:var(--grntx)}.st.do{background:var(--redbg);color:var(--redtx)}.st.thu{background:var(--camlt);color:var(--cam)}
+.xn{background:var(--ambbg);color:var(--ambtx);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:8px}.xn label{display:flex;gap:8px;margin-top:4px;font-weight:600;cursor:pointer}
+.trong{color:var(--muted);font-size:13.5px;padding:8px 2px}
+.chon{display:grid;gap:8px;margin-top:6px}.chon label{display:flex;gap:10px;border:1px solid var(--line);border-radius:9px;padding:9px 11px;cursor:pointer}.chon small{display:block;color:var(--muted);font-size:12.5px}
+.chon input{margin-top:4px;flex:none}
+@media(max-width:940px){.cot{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.wrap{padding:12px 12px 40px}input[type=text],input[type=datetime-local],textarea{font-size:16px}.luot{grid-template-columns:minmax(0,1fr) auto}.luot>b{grid-column:1}.luot>div{grid-column:1/-1;grid-row:2}.luot details{grid-column:1/-1}.btn{flex:1 1 auto}}
+</style>
+</head>
+<body>
+<header class="shs-top">
+  <div class="logo-badge"><img src="assets/logo.png" alt="SHS"></div>
+  <div class="divider"></div>
+  <div><h1>MA LOA – ĐĂNG BÀI</h1><div class="sub">Facebook, YouTube, LinkedIn – TT.Marcom SHS</div></div>
+  <div class="spacer"></div><div id="userSlot"></div>
+</header>
+<main class="wrap" id="wrap" hidden>
+  <div class="hero">
+    <div class="ma" id="heroMa"></div>
+    <div><h2>Dán caption đã duyệt, Ma Loa lo phần còn lại</h2><p>Viết lại cho YouTube và LinkedIn, chọn giờ, đăng, đo sau 1, 3, 7 ngày. Không bài nào lên kênh khi chưa có người duyệt đúng bản đó.</p></div>
+    <button type="button" id="dung" hidden>Dừng mọi bài</button>
+  </div>
+  <div id="baos"></div>
+  <div class="cot">
+    <div>
+      <section class="card" id="nhap" hidden>
+        <h2 id="nhapTen">1. Nội dung đã duyệt</h2>
+        <p>Facebook đăng đúng từng chữ bản này.</p>
+        <label class="f" for="goc">Caption Facebook đã duyệt</label>
+        <textarea id="goc" rows="9" placeholder="Dán nguyên caption, kèm hashtag"></textarea>
+        <label class="f">Ảnh hoặc video</label>
+        <div class="tha" id="tha" role="button" tabindex="0">Kéo tệp vào đây hoặc bấm để chọn (JPG, PNG, MP4)</div>
+        <input type="file" id="tepChon" accept="image/jpeg,image/png,video/mp4" multiple hidden>
+        <div class="hang" style="margin-top:8px"><input type="text" id="tepLink" style="flex:1 1 220px;width:auto" aria-label="Link Drive" placeholder="Hoặc dán link Drive (ai có link đều xem)"><button class="btn nhe" type="button" id="tepThem">Thêm link</button></div>
+        <div id="tepDs"></div>
+        <label class="f" for="nguoiDuyet">Ai đã duyệt nội dung này</label>
+        <input type="text" id="nguoiDuyet" placeholder="Tên người duyệt">
+        <div class="hang"><button class="btn cam" type="button" id="soan">Soạn bản cho từng kênh</button><button class="lnk" type="button" id="moi">Xóa, nhập bài mới</button></div>
+      </section>
+      <section class="card" id="ban" hidden>
+        <h2>2. Xem và sửa bản từng kênh</h2>
+        <p>Sửa thẳng trong ô. Bỏ tick kênh nào không đăng.</p>
+        <div class="ktab" id="ktab" role="tablist"></div>
+        <label style="display:flex;gap:8px;font-weight:600;cursor:pointer;margin-bottom:8px"><input type="checkbox" id="kDang"> <span id="kDangChu"></span></label>
+        <div class="lydo" id="kLy"></div>
+        <div id="kTdBox"><label class="f" for="kTd">Tiêu đề</label><input type="text" id="kTd"><div class="dem" id="kTdDem"></div></div>
+        <label class="f" for="kNd" id="kNdTen">Nội dung</label><textarea id="kNd" rows="11"></textarea><div class="dem" id="kNdDem"></div>
+        <div id="kTheBox"><label class="f" for="kThe">Hashtag</label><input type="text" id="kThe"></div>
+        <label class="f" for="kGio">Giờ đăng (để trống thì Ma Loa chọn)</label><input type="datetime-local" id="kGio">
+        <ul class="kiem" id="kKiem" aria-live="polite"></ul>
+        <div class="hang"><button class="btn cam" type="button" id="duyetLuon" hidden>Duyệt và lên lịch</button><button class="btn" type="button" id="gui">Gửi duyệt</button><button class="btn nhe" type="button" id="luu">Lưu nháp</button></div>
+      </section>
+    </div>
+    <div>
+      <section class="card">
+        <h2>Lịch và kết quả</h2>
+        <div class="loc" id="loc"></div>
+        <div id="ds"></div>
+      </section>
+      <section class="card" id="dxCard" hidden><h2>Đề xuất cải tiến</h2><p>Chỉ áp dụng khi có người bấm.</p><div id="dx"></div></section>
+      <section class="card" id="cai" hidden>
+        <h2>Cài đặt</h2>
+        <label class="f">Best cut từ Ma Cắt</label>
+        <div class="chon" id="bc">
+          <label><input type="radio" name="bc" value="duyet"><span>Duyệt một chạm<small>Best cut tự vào hàng chờ kèm đủ ba bản. Có người bấm duyệt thì mới lên lịch.</small></span></label>
+          <label><input type="radio" name="bc" value="tudong"><span>Tự đăng<small>Không cần người duyệt nếu không còn số cần xác nhận và không có lưu ý nào. Báo mail trước ít nhất 3 giờ. Reel còn vướng vẫn vào hàng chờ.</small></span></label>
+        </div>
+        <div id="thatBox" hidden><label class="f">Kênh được đăng thật</label><div class="hang" id="that" style="margin-top:4px"></div></div>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script src="assets/maagents.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id), esc = SHS.esc, KENH = { fb: 'Facebook', yt: 'YouTube', li: 'LinkedIn' }, KS = Object.keys(KENH);
+const api = (v, b) => SHS.api('dangbai.' + v, b);
+const NHO = 'shs_dangbai_nhap';
+let S = null, F = null, K = 'fb', LOC = 'cho', henKiem = 0;
+const trong = () => ({ id: '', rev: '', goc: '', tep: [], nguoiDuyetGoc: '', ban: null, kiem: {} });
+const gioVN = g => g ? g.slice(11, 16) + ' ' + ['Chủ nhật', 'thứ Hai', 'thứ Ba', 'thứ Tư', 'thứ Năm', 'thứ Sáu', 'thứ Bảy'][new Date(g.slice(0, 10) + 'T00:00Z').getUTCDay()] + ' ' + g.slice(8, 10) + '/' + g.slice(5, 7) : '';
+const so = n => Number(n).toLocaleString('vi-VN');
+const lam = async (nut, fn) => { if (nut) nut.disabled = true; try { return await fn(); } catch (e) { SHS.toast(e.message || String(e), 'err'); } finally { if (nut) nut.disabled = false; } };
+const cat = () => { try { localStorage.setItem(NHO, JSON.stringify(F)); } catch (e) { } };
+
+/* ---------- Nhập ---------- */
+function veNhap() {
+  $('nhapTen').textContent = F.id ? '1. Sửa bài đã nhập' : '1. Nội dung đã duyệt';
+  $('goc').value = F.goc; $('nguoiDuyet').value = F.nguoiDuyetGoc;
+  $('tepDs').innerHTML = F.tep.map((t, i) => '<div class="tep"><span>' + (t.loai === 'video' ? 'Video: ' : 'Ảnh: ') + esc(t.ten || t.id) + (t.giay ? ', ' + Math.floor(t.giay / 60) + ':' + String(t.giay % 60).padStart(2, '0') : '') + (t.cho ? ' (' + t.cho + ')' : '') + '</span><button class="lnk do" type="button" data-bo="' + i + '">Bỏ</button></div>').join('');
+  veBan();
+}
+function veBan() {
+  $('ban').hidden = !F.ban; if (!F.ban) return;
+  $('ktab').innerHTML = KS.map(k => { const b = F.ban[k], q = (F.kiem[k] || []).filter(x => x.muc !== 'tin').length; return '<button type="button" role="tab" aria-selected="' + (k === K) + '" data-k="' + k + '" class="' + (k === K ? 'on' : '') + (b.dang ? '' : ' tat') + '">' + KENH[k] + '<small>' + (b.dang ? (q ? q + ' lưu ý' : 'sẵn sàng') : 'không đăng') + '</small></button>'; }).join('');
+  const b = F.ban[K];
+  $('kDang').checked = b.dang; $('kDangChu').textContent = 'Đăng lên ' + KENH[K];
+  $('kLy').textContent = (b.lyDo || '') + (b.soan && K !== 'fb' ? ' Soạn bởi: ' + b.soan + '.' : ''); $('kLy').hidden = !$('kLy').textContent;
+  $('kTdBox').hidden = K !== 'yt'; $('kTheBox').hidden = K === 'fb';
+  $('kTd').value = b.tieuDe || ''; $('kNd').value = b.noiDung || ''; $('kThe').value = (b.the || []).join(' '); $('kGio').value = b.gio || '';
+  $('kNd').readOnly = K === 'fb'; $('kNdTen').textContent = K === 'fb' ? 'Nội dung (sửa ở ô caption bên trên)' : K === 'yt' ? 'Mô tả' : 'Nội dung';
+  demChu(); veKiem();
+}
+function demChu() { $('kTdDem').textContent = $('kTd').value.length + ' ký tự, nên dưới 70'; $('kNdDem').textContent = so($('kNd').value.length) + ' ký tự'; }
+function veKiem() {
+  const x = F.ban[K].dang ? F.kiem[K] || [] : [];
+  $('kKiem').innerHTML = x.map(v => '<li class="' + v.muc + '">' + esc(v.chu) + '</li>').join('') || (F.ban[K].dang ? '<li class="on">Không có lưu ý nào.</li>' : '');
+}
+function kiemLai() {
+  clearTimeout(henKiem); cat();
+  henKiem = setTimeout(async () => { try { F.kiem = (await api('kiem', { goc: F.goc, tep: F.tep, ban: F.ban })).kiem; veKiem(); $('ktab').querySelectorAll('button').forEach(b => { const k = b.dataset.k, q = (F.kiem[k] || []).filter(x => x.muc !== 'tin').length; b.querySelector('small').textContent = F.ban[k].dang ? (q ? q + ' lưu ý' : 'sẵn sàng') : 'không đăng'; b.classList.toggle('tat', !F.ban[k].dang); }); } catch (e) { } }, 500);
+}
+$('goc').oninput = () => { F.goc = $('goc').value; if (F.ban) { F.ban.fb.noiDung = F.goc; if (K === 'fb') { $('kNd').value = F.goc; demChu(); } kiemLai(); } cat(); };
+$('nguoiDuyet').oninput = () => { F.nguoiDuyetGoc = $('nguoiDuyet').value; cat(); };
+$('kDang').onchange = () => { F.ban[K].dang = $('kDang').checked; kiemLai(); veBan(); };
+$('kTd').oninput = $('kNd').oninput = $('kThe').oninput = $('kGio').oninput = () => {
+  const b = F.ban[K]; b.gio = $('kGio').value; if (K !== 'fb') { b.noiDung = $('kNd').value; b.tieuDe = $('kTd').value; b.the = $('kThe').value.split(/[\s,]+/).filter(Boolean); if (!/, có sửa$/.test(b.soan)) b.soan += ', có sửa'; }
+  demChu(); kiemLai();
+};
+$('ktab').onclick = e => { const b = e.target.closest('[data-k]'); if (b) { K = b.dataset.k; veBan(); } };
+$('tepDs').onclick = e => { const b = e.target.closest('[data-bo]'); if (b) { F.tep.splice(+b.dataset.bo, 1); cat(); veNhap(); if (F.ban) kiemLai(); } };
+$('tepThem').onclick = () => {
+  const u = $('tepLink').value.trim(), m = /(?:\/d\/|[?&]id=)([-\w]{20,})/.exec(u);
+  if (!m) return SHS.toast('Dán link chia sẻ của tệp trên Drive.', 'err');
+  const v = $('goc').value && /video|reel|\.mp4/i.test(u + $('goc').value);
+  SHS.modal({ title: 'Tệp này là gì?', html: '<p>Chọn đúng loại, vì mỗi kênh đăng ảnh và video theo cách khác nhau.</p>', buttons: [{ label: 'Ảnh', cls: v ? '' : 'primary', value: 'anh' }, { label: 'Video', cls: v ? 'primary' : '', value: 'video' }] }).then(x => { if (x) themTep({ id: m[1], loai: x, ten: (x === 'anh' ? 'Ảnh' : 'Video') + ' từ Drive' }); });
+};
+function themTep(t) { F.tep.push(t); $('tepLink').value = ''; cat(); veNhap(); if (F.ban) kiemLai(); }
+const giayCua = f => new Promise(r => { if (!/^video/.test(f.type)) return r(0); const v = document.createElement('video'), u = URL.createObjectURL(f), x = n => { URL.revokeObjectURL(u); r(n); }; v.preload = 'metadata'; v.onloadedmetadata = () => x(Math.round(v.duration) || 0); v.onerror = () => x(0); v.src = u; });
+const b64 = bl => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || ''); f.onerror = () => j(new Error('Không đọc được tệp.')); f.readAsDataURL(bl); });
+async function taiTep(fs) {
+  for (const f of fs) {
+    const t = { id: '', loai: /^video/.test(f.type) ? 'video' : 'anh', ten: f.name, mb: Math.round(f.size / 104857.6) / 10, giay: await giayCua(f), rieng: true, cho: 'đang tải 0%' };
+    F.tep.push(t); veNhap();
+    try {
+      const p = await api('tep.mo', { ten: f.name, loai: f.type, byte: f.size }); let r = null;
+      for (let i = 0; i < f.size; i += p.khoi) { r = await api('tep.gui', { phien: p.phien, tu: i, duLieu: await b64(f.slice(i, i + p.khoi)) }); t.cho = 'đang tải ' + Math.min(100, Math.round((i + p.khoi) / f.size * 100)) + '%'; veNhap(); }
+      t.id = r.id; delete t.cho;
+    } catch (e) { F.tep.splice(F.tep.indexOf(t), 1); SHS.toast(e.message, 'err'); }
+    cat(); veNhap(); if (F.ban) kiemLai();
+  }
+}
+$('tha').onclick = () => $('tepChon').click();
+$('tha').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('tepChon').click(); } };
+$('tepChon').onchange = () => { taiTep([].slice.call($('tepChon').files)); $('tepChon').value = ''; };
+['dragover', 'dragleave', 'drop'].forEach(n => $('tha').addEventListener(n, e => { e.preventDefault(); $('tha').classList.toggle('on', n === 'dragover'); if (n === 'drop') taiTep([].slice.call(e.dataTransfer.files)); }));
+$('soan').onclick = () => lam($('soan'), async () => {
+  if (F.tep.some(t => t.cho)) throw new Error('Đợi tệp tải xong.');
+  if (F.ban && KS.some(k => /có sửa$/.test(F.ban[k].soan || '')) && !await SHS.confirm('Soạn lại từ đầu?', 'Phần anh/chị đã sửa ở YouTube, LinkedIn sẽ bị thay.', 'Soạn lại')) return;
+  $('soan').textContent = 'Đang soạn…';
+  try { const r = await api('soan', { goc: F.goc, tep: F.tep }); F.ban = r.ban; F.kiem = r.kiem; K = F.tep.some(t => t.loai === 'video') ? 'yt' : 'li'; cat(); veBan(); $('ban').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  finally { $('soan').textContent = 'Soạn bản cho từng kênh'; }
+});
+$('moi').onclick = () => { F = trong(); K = 'fb'; cat(); veNhap(); };
+async function guiDi(gui) {
+  if (F.tep.some(t => t.cho)) throw new Error('Đợi tệp tải xong.');
+  const r = await api('luu', { id: F.id, rev: F.rev, goc: F.goc, tep: F.tep, nguoiDuyetGoc: F.nguoiDuyetGoc, ban: F.ban, gui: gui }); F.id = r.id; F.rev = r.rev; return r;
+}
+$('luu').onclick = () => lam($('luu'), async () => { await guiDi(false); cat(); LOC = 'nhap'; await tai(); SHS.toast('Đã lưu nháp.', 'ok'); });
+$('gui').onclick = () => lam($('gui'), async () => { await guiDi(true); $('moi').onclick(); LOC = 'cho'; await tai(); SHS.toast('Đã gửi duyệt.', 'ok'); });
+$('duyetLuon').onclick = () => lam($('duyetLuon'), async () => {
+  const r = await guiDi(true); await duyet(r.id, r.rev, (S.bai.find(b => b.id === r.id) || {}).xacNhan); $('moi').onclick();
+});
+async function duyet(id, rev, xacNhan) {
+  if (xacNhan && !await SHS.confirm('Xác nhận trước khi đăng', 'Đã được xác nhận: ' + esc(xacNhan) + '?', 'Đã xác nhận, duyệt')) { await tai(); return; }
+  await api('duyet', { id: id, rev: rev, xacNhan: !!xacNhan }); LOC = 'lich'; await tai(); SHS.toast('Đã duyệt và lên lịch.', 'ok');
+}
+
+/* ---------- Lịch ---------- */
+const MAU = { 'Chờ duyệt': 'cho', 'Đã lên lịch': 'ok', 'Đã đăng': 'ok', 'Đã chạy thử': 'thu', 'Lỗi': 'do', 'Cần người xem': 'do', 'Đang đăng': 'cho' };
+const NHOM = { nhap: ['Nháp', b => b.status === 'Nháp'], cho: ['Chờ duyệt', b => b.status === 'Chờ duyệt'], lich: ['Sắp đăng', b => b.status === 'Đã duyệt' && b.luot.some(l => ['Đã lên lịch', 'Đang đăng'].includes(l.status))],
+  xem: ['Cần xử lý', b => b.luot.some(l => ['Lỗi', 'Cần người xem'].includes(l.status))], xong: ['Đã xong', b => b.status === 'Đã duyệt' && !b.luot.some(l => ['Đã lên lịch', 'Đang đăng'].includes(l.status))], tat: ['Tất cả', () => true] };
+function veLuot(l) {
+  const n = [], d = ['d7', 'd3', 'd1'].find(x => l.so && l.so[x]);
+  if (S.canAdmin && l.status === 'Đã lên lịch') n.push(['doigio', 'Đổi giờ']);
+  if (S.canAdmin && l.status === 'Lỗi') n.push(['thulai', 'Gửi lại']);
+  if (S.canAdmin && l.status === 'Cần người xem') n.push(['daxem', 'Đã xem trên kênh']);
+  if (S.canAdmin && ['Đã lên lịch', 'Lỗi', 'Cần người xem'].includes(l.status)) n.push(['huy', 'Hủy kênh này']);
+  return '<div class="luot"><b>' + KENH[l.kenh] + '</b><div>' + (l.status === 'Đã đăng' || l.status === 'Đã chạy thử' ? 'Lúc ' + gioVN(l.dangLuc) : l.gio ? gioVN(l.gio) : 'Chưa xếp giờ') +
+    (/^https:\/\//.test(l.link) ? ' · <a href="' + esc(l.link) + '" target="_blank" rel="noopener">Mở bài</a>' : '') + (l.lyDo ? '<div class="ly">' + esc(l.lyDo) + '</div>' : '') +
+    (d ? '<div class="ly">Sau ' + d.slice(1) + ' ngày: ' + (l.so[d].xem !== null ? so(l.so[d].xem) + ' lượt xem' : '') + (l.so[d].tt !== null ? ', ' + so(l.so[d].tt) + ' tương tác' : '') + '</div>' : '') +
+    n.map(x => '<button class="lnk' + (x[0] === 'huy' ? ' do' : '') + '" type="button" data-v="' + x[0] + '" data-l="' + esc(l.id) + '">' + x[1] + '</button>').join(' &nbsp; ') + '</div><span class="st ' + (MAU[l.status] || '') + '">' + esc(l.status) + '</span>' +
+    '<details><summary>Xem nội dung và nhật ký</summary><pre>' + esc((l.tieuDe ? l.tieuDe + '\n\n' : '') + l.noiDung + (l.the ? '\n\n' + l.the : '')) + '</pre>' + (l.nhatKy ? '<pre>' + esc(l.nhatKy) + '</pre>' : '') + '</details></div>';
+}
+function veDs() {
+  $('loc').innerHTML = Object.keys(NHOM).map(k => { const n = S.bai.filter(NHOM[k][1]).length; return '<button type="button" data-loc="' + k + '" class="' + (k === LOC ? 'on' : '') + '">' + NHOM[k][0] + (n ? ' ' + n : '') + '</button>'; }).join('');
+  $('ds').innerHTML = S.bai.filter(NHOM[LOC][1]).map(b => '<article class="bai"><h3>' + esc(b.ten) + '</h3><div class="meta">' + esc(b.nguon) + ', nhập bởi ' + esc(b.by) + (b.nguoiDuyetGoc ? '. Nội dung gốc: ' + esc(b.nguoiDuyetGoc) + ' duyệt' : '') + (b.duyetBy ? '. Duyệt đăng: ' + esc(b.duyetBy) : '') + '</div>' +
+    (b.note ? '<div class="xn">' + esc(b.note) + '</div>' : '') + (b.xacNhan && b.status !== 'Đã duyệt' ? '<div class="xn">Cần TT Phân tích xác nhận: ' + esc(b.xacNhan) + '</div>' : '') + b.luot.map(veLuot).join('') +
+    '<div class="hang" style="margin-top:8px">' + (S.canAdmin && b.status === 'Chờ duyệt' ? '<button class="btn cam" type="button" data-v="duyet" data-b="' + b.id + '">Duyệt và lên lịch</button><button class="btn nhe" type="button" data-v="tralai" data-b="' + b.id + '">Trả lại</button>' : '') +
+    (S.canEdit && b.status !== 'Đã hủy' && !b.luot.some(l => ['Đang đăng', 'Đã đăng', 'Cần người xem'].includes(l.status)) ? '<button class="lnk" type="button" data-v="sua" data-b="' + b.id + '">Sửa</button>' : '') +
+    (S.canEdit && ['Nháp', 'Chờ duyệt'].includes(b.status) ? '<button class="lnk do" type="button" data-v="huybai" data-b="' + b.id + '">Hủy bài</button>' : '') + '</div></article>').join('') || '<p class="trong">Chưa có bài nào ở mục này.</p>';
+}
+$('loc').onclick = e => { const b = e.target.closest('[data-loc]'); if (b) { LOC = b.dataset.loc; veDs(); } };
+const hoi = (title, nhan, kieu, ok) => SHS.modal({ title: title, html: '<label class="f" for="hoiO">' + nhan + '</label><input id="hoiO" type="' + kieu + '">', buttons: [{ label: 'Bỏ', value: null }, { label: ok, cls: 'primary', collect: bg => bg.querySelector('#hoiO').value.trim() }] });
+$('ds').onclick = e => {
+  const n = e.target.closest('[data-v]'); if (!n) return;
+  const v = n.dataset.v, l = n.dataset.l, b = S.bai.find(x => x.id === n.dataset.b);
+  lam(n, async () => {
+    if (v === 'duyet') return duyet(b.id, b.rev, b.xacNhan);
+    if (v === 'sua') { F = { id: b.id, rev: b.rev, goc: b.goc, tep: b.tep, nguoiDuyetGoc: b.nguoiDuyetGoc, kiem: {}, ban: {} }; KS.forEach(k => { const x = b.luot.find(y => y.kenh === k && y.status !== 'Đã hủy'); F.ban[k] = x ? { dang: true, tieuDe: x.tieuDe, noiDung: x.noiDung, the: x.the ? x.the.split(' ') : [], soan: x.soan, gio: '' } : { dang: false, tieuDe: '', noiDung: k === 'fb' ? b.goc : '', the: [], soan: '' }; }); if (!b.luot.length) F.ban = null; K = 'fb'; veNhap(); if (F.ban) kiemLai(); $('nhap').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (v === 'tralai') { const c = await hoi('Trả lại bài', 'Cần sửa gì', 'text', 'Trả lại'); if (c === null) return; await api('tralai', { id: b.id, note: c }); }
+    if (v === 'huybai') { if (!await SHS.confirm('Hủy bài?', esc(b.ten), 'Hủy bài', true)) return; await api('huy', { id: b.id }); }
+    if (v === 'huy') await api('huy', { luot: l });
+    if (v === 'thulai') await api('thulai', { luot: l });
+    if (v === 'doigio') { const g = await hoi('Đổi giờ đăng', 'Giờ mới', 'datetime-local', 'Đổi giờ'); if (!g) return; await api('doigio', { luot: l, gio: g }); }
+    if (v === 'daxem') { const u = await hoi('Bài đã lên kênh chưa?', 'Đã lên thì dán link, chưa lên thì để trống', 'text', 'Xong'); if (u === null) return; await api('daxem', { luot: l, len: !!u, link: u }); }
+    await tai();
+  });
+};
+function veKhac() {
+  const that = S.that.map(k => KENH[k]);
+  $('baos').innerHTML = (S.dung ? '<div class="bao dung"><b>Đang dừng.</b> Không bài nào được gửi đi. ' + esc(S.dung.by) + ' bấm lúc ' + gioVN(S.dung.at) + '.</div>' : '') +
+    '<div class="bao' + (that.length ? ' that' : '') + '">' + (that.length ? '<b>Đăng thật:</b> ' + that.join(', ') + (that.length < 3 ? '. Kênh còn lại chạy thử.' : '.') : '<b>Đang chạy thử.</b> Bài đi hết các bước nhưng không gửi gì lên Facebook, YouTube hay LinkedIn.') + (S.ai ? '' : ' Chưa có key AI nên bản YouTube, LinkedIn chỉ là bản cắt gọn.') + '</div>';
+  $('dung').hidden = !S.canAdmin; $('dung').textContent = S.dung ? 'Cho chạy lại' : 'Dừng mọi bài';
+  $('nhap').hidden = !S.canEdit; $('duyetLuon').hidden = !S.canAdmin; $('gui').classList.toggle('nhe', S.canAdmin);
+  $('dxCard').hidden = !S.deXuat.length;
+  $('dx').innerHTML = S.deXuat.map(d => '<div class="bai"><h3>' + esc(d.noi) + '</h3><div class="meta">' + esc(d.canCu) + '</div>' + (S.canAdmin ? '<div class="hang" style="margin-top:0"><button class="btn" type="button" data-dx="' + d.id + '" data-ap="1">Áp dụng</button><button class="btn nhe" type="button" data-dx="' + d.id + '">Bỏ qua</button></div>' : '') + '</div>').join('');
+  $('cai').hidden = !S.canAdmin; $('bc').querySelectorAll('input').forEach(i => { i.checked = i.value === S.bestcut; });
+  $('thatBox').hidden = !S.isSuper; $('that').innerHTML = KS.map(k => '<label style="display:flex;gap:6px;cursor:pointer"><input type="checkbox" value="' + k + '"' + (S.that.includes(k) ? ' checked' : '') + '> ' + KENH[k] + '</label>').join('');
+}
+$('dung').onclick = () => lam($('dung'), async () => { await api('dung', { on: !S.dung }); await tai(); });
+$('dx').onclick = e => { const n = e.target.closest('[data-dx]'); if (n) lam(n, async () => { await api('dexuat', { id: n.dataset.dx, ap: !!n.dataset.ap }); await tai(); }); };
+$('bc').onchange = e => lam(null, async () => { try { await api('bestcut', { cheDo: e.target.value }); } finally { await tai(); } });
+$('that').onchange = () => lam(null, async () => {
+  const k = [].slice.call($('that').querySelectorAll('input:checked')).map(i => i.value), them = k.filter(x => !S.that.includes(x));
+  try { if (them.length && !await SHS.confirm('Bật đăng thật?', 'Bài đã duyệt sẽ lên ' + them.map(x => KENH[x]).join(', ') + ' công khai. Bài duyệt lúc chạy thử phải duyệt lại.', 'Bật', true)) return; await api('kenhthat', { kenh: k }); }
+  finally { await tai(); }
+});
+async function tai() { S = await api('state'); veKhac(); veDs(); if (window.sauKhiTai) window.sauKhiTai(S); }
+
+SHS.requireLogin({ title: 'Ma Loa', lead: 'Nhập key truy cập do TT.Marcom cấp.' }).then(async user => {
+  if (!SHS.guard(user, 'dangbai')) return;
+  $('userSlot').appendChild(SHS.userChip(user)); $('wrap').hidden = false;
+  $('heroMa').innerHTML = window.MAG ? MAG.draw('Ma Loa', 2) : '';
+  try { F = JSON.parse(localStorage.getItem(NHO)); } catch (e) { F = null; }
+  if (!F || !Array.isArray(F.tep)) F = trong();
+  F.tep = F.tep.filter(t => t.id);
+  try { await tai(); if (!S.bai.some(NHOM.cho[1])) { LOC = S.bai.some(NHOM.lich[1]) ? 'lich' : 'tat'; veDs(); } } catch (e) { $('baos').innerHTML = '<div class="bao err">' + esc(e.message) + '</div>'; }
+  veNhap(); if (F.ban) kiemLai();
+  window.taiLichDang = tai;
+});
+})();
+</script>
+</body>
+</html>

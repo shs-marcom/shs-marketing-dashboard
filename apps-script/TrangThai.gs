@@ -21,6 +21,7 @@ var TT = {
   LICH: {
     maxo: { gio: ['10:52', '13:52', '16:52'], cho: 90, thu: [1, 2, 3, 4, 5, 6, 7] },
     macat: { gio: ['09:37'], cho: 270, thu: [1] },
+    maloa: { cho: 60 },    // lịch 15 phút, quá 60 phút không chạy là trễ
     maso: { gio: ['14:00'], cho: 120, thu: [1, 2, 3, 4, 5] },
     mlc: { gio: ['08:30'], cho: 60, thu: [1, 2, 3, 4, 5] },
     kenh: { gio: ['07:00'], cho: 120, thu: [1, 2, 3, 4, 5, 6, 7] },
@@ -103,6 +104,10 @@ function ttDoc_() {
     }),
     macat: nk.hong ? nk : { mail: nk.macat, la: la(MAXO.MAIL.macat.to) },
     mabut: ttThu_(function () { return { ai: !!mbAIConf_().ok, dung: nk.mabut || '' }; }),
+    maloa: ttThu_(function () {
+      var ds = dbDocLuot_(), dem = function (t) { return ds.filter(function (l) { return l.status === t; }).length; };
+      return { nhip: dbProp_(DB.P_NHIP), dung: !!dbProp_(DB.P_DUNG), that: Object.keys(DB.KENH).filter(dbLaThat_).map(function (k) { return DB.KENH[k]; }), loi: dem(DB_LT.LOI), xem: dem(DB_LT.XEM), cho: dem(DB_LT.LICH) };
+    }),
     mlc: nk.hong ? nk : ttThu_(function () { return { bat: mlcHasTrigger_(), mode: mlcMode_(), mail: nk.mlc }; }),
     maso: { hoi: String(props.getProperty(TT.P_MASO) || '') },
     kenh: ttThu_(function () {
@@ -183,6 +188,20 @@ function ttCham_(src) {
     l = ttLuot_(now, L.macat, 2);
     v = nguoiNhan(s.la).concat(tre(s.mail, l, 'Chưa thấy mail best cut của thứ Hai ' + (l[0] ? ttNgay_(l[0]) : '') + '. Tuần không có livestream thì bỏ qua.'));
     them('macat', 'Ma Cắt', 'studio', s.mail, v, 'xanh', 'Đã gửi mail best cut lúc ' + (s.mail ? ttLuc_(s.mail) : '') + '.');
+  }
+
+  /* Ma Loa */
+  s = src.maloa;
+  if (!s || s.hong) hong('maloa', 'Ma Loa', 'xuatban');
+  else if (!s.nhip) them('maloa', 'Ma Loa', 'xuatban', '', [], 'xam', 'Chưa bật lịch đăng.');
+  else {
+    v = [];
+    if (ttMs_(now) - ttMs_(s.nhip) > L.maloa.cho * 60000) v.push({ ma: 'tre', mau: 'do', chu: 'Lịch đăng không chạy từ ' + ttLuc_(s.nhip) + '.' });
+    if (s.xem) v.push({ ma: 'xem', mau: 'do', chu: s.xem + ' lượt đăng không rõ kết quả, mở kênh xem rồi xác nhận trên trang Ma Loa.' });
+    if (s.loi) v.push({ ma: 'loi', mau: 'vang', chu: s.loi + ' lượt đăng bị lỗi, chưa lên kênh.' });
+    var tt = s.that.length ? 'Đăng thật: ' + s.that.join(', ') + '.' : 'Đang chạy thử, chưa đăng thật kênh nào.';
+    if (s.dung) them('maloa', 'Ma Loa', 'xuatban', s.nhip, v, 'xam', 'Đang tạm dừng theo cài đặt trên trang Ma Loa.');
+    else them('maloa', 'Ma Loa', 'xuatban', s.nhip, v, 'xanh', tt + (s.cho ? ' ' + s.cho + ' lượt chờ tới giờ.' : ' Không có bài chờ.'));
   }
 
   /* Ma Bút: chạy khi có người bấm, chỉ xem AI đã sẵn sàng chưa */

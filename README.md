@@ -249,3 +249,15 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 3. Chạy `ttBatLich` một lần. Tắt: `ttTatLich`.
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
+
+## API 2.15.0 (Ma Loa đăng bài đã duyệt, 29/12/2026)
+
+Trang `dangbai.html`: nhập caption Facebook đã duyệt kèm ảnh, video; Ma Loa viết lại cho YouTube, LinkedIn; người có quyền Quản lý duyệt cả ba bản; máy chọn giờ, đăng, đo sau 1, 3, 7 ngày. Best cut của Ma Cắt tự vào hàng chờ duyệt. Mặc định chạy thử, chỉ Super Admin bật đăng thật từng kênh.
+
+1. Dự án chủ kênh YouTube (tài khoản chủ kênh, KHÔNG phải tài khoản dashboard): dán `youtube-chu-kenh/`, Script property `MLY_CHO` = email tài khoản chạy dashboard, triển khai web app.
+2. Dashboard: thêm file `DangBai.gs`, `DangBaiKenh.gs`; dán đè `Code.gs` (Mã.gs), `TrangThai.gs`, `appsscript.json`; Lưu.
+3. Script properties: `DB_FB_TOKEN`, `DB_BUFFER_KEY` (khóa, chỉ dán ở đây), `DB_YT_URL` (địa chỉ `/exec` của bước 1), `DB_MAIL_TO` (người nhận mail báo lỗi, bỏ trống thì không gửi).
+4. Chạy `dbChuanBi`: Google hỏi thêm quyền (tệp Drive do dashboard tạo, thẻ danh tính), rồi kiểm ba kênh và bật lịch. Không đăng gì.
+5. **Quản lý các bản triển khai → Phiên bản mới**. Làm bước 4 trước để dashboard không bị ngắt vì thiếu quyền.
+
+`appsscript.json` từ bản này khai rõ `oauthScopes`; thêm dịch vụ Google mới thì phải thêm quyền vào đó. Tắt lịch: `dbTatLich`. Thử không cần Google: `node tools/thu-dang-bai.js`.

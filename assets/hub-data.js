@@ -6,7 +6,7 @@
  *  sys, next: chữ tự do, xuống dòng bằng \n
  */
 window.HUB_DATA = {
-  at: '2026-12-28',
+  at: '2026-12-29',
   rows: [
   { id: 'chihuy', name: 'Đài chỉ huy', state: 'Đang chạy', label: 'Điều phối',
     agent: 'Ma Lôm Côm | giữ Bảng việc Marcom: đi khắp tàu khen, trêu nhẹ và nhắc việc, sáng ngày làm việc gửi mail riêng | chạy\nMa Vắt | vắt hạn mức token dư: tối thứ Hai đến thứ Sáu 20h41, thứ Bảy 9h47, Chủ nhật 15h47 (Chủ nhật làm nháp checklist tuần tới). Đề xuất 2–3 việc cho anh Hiệp chọn; sau khoảng 1,5 giờ chưa có phản hồi thì tự làm bản nháp hoặc PR nháp. Không gửi, không đăng, không merge | chạy', people: 'Mr Hiệp | Trưởng TT.Marcom, duyệt cao nhất mọi nội dung | ảnh: A1',
@@ -34,11 +34,11 @@ window.HUB_DATA = {
   { id: 'studio', name: 'SH Studio', state: 'Đang chạy', label: 'Ma Cắt đang làm việc',
     agent: 'Ma Cắt | cắt best cut từ livestream Market Navigator: 9h37 sáng thứ Hai hằng tuần lấy bản HD, chọn đoạn đáng giữ, dựng 1–3 reel dọc kèm phụ đề và caption. Đưa file lên Drive Marcom và gửi mail cho anh Hiệp, Ms Diễm; không đăng | chạy', people: 'Ms Diễm | duyệt livestream | ảnh: A5\nMr An | quay, chụp, dựng video, setup livestream | ảnh: A2\nMr Nam | thiết kế graphic | ảnh: A3\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Video, graphic, livestream',
     next: 'Cập nhật người phụ trách và việc cần tự động' },
-  { id: 'xuatban', name: 'Xuất bản', state: 'Đề xuất', label: 'Đề xuất, nên làm tiếp',
-    agent: 'Ma Lịch | lịch nội dung, hẹn giờ đăng Fanpage, YouTube sau khi duyệt | đề xuất', people: '',
-    sys: 'Nguyên tắc: không bài nào lên kênh khi chưa có người duyệt đúng bài đó', next: 'Anh chọn có làm mảng này trước không' },
+  { id: 'xuatban', name: 'Xuất bản', state: 'Đang chạy', label: 'Ma Loa đang làm việc',
+    agent: 'Ma Loa | nhận nội dung đã duyệt, viết lại cho YouTube và LinkedIn, chọn giờ, đăng Facebook, YouTube, LinkedIn, đo sau 1, 3, 7 ngày và đề xuất cải tiến; chỉ đăng bài có người duyệt | chạy', people: '',
+    sys: 'Trang Ma Loa trên dashboard (cần quyền Ma Loa)\nNguyên tắc: không bài nào lên kênh khi chưa có người duyệt đúng bài đó', next: 'Bật đăng thật từng kênh sau khi kiểm xong' },
   { id: 'noibo', name: 'Truyền thông nội bộ', state: 'Đang chạy', label: 'Ma Xó đang làm việc',
-    agent: 'Ma Xó | tự quét bài mới ở kênh nội bộ và trang của SHS, biên tập, hẹn giờ đăng lên trang nội bộ (anh Hiệp và Ms Nhi hậu kiểm); chỉ gửi email khi có bài lên; khoảng 11h, 14h, 17h hằng ngày | chạy\nMa Loa | soạn sẵn tin chia sẻ bài mới cho Zalo, Teams | đề xuất', people: 'Ms Nhi | VHDN & TTNB | ảnh: A4\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Trang Ma Xó trên dashboard (cần quyền Ma Xó)\nGửi bài Ma Xó bỏ sót, yêu cầu gỡ bài hẹn: Ma Xó làm ở lượt quét kế tiếp\nTạm dừng, danh sách loại trừ, nhật ký từng lượt quét',
+    agent: 'Ma Xó | tự quét bài mới ở kênh nội bộ và trang của SHS, biên tập, hẹn giờ đăng lên trang nội bộ (anh Hiệp và Ms Nhi hậu kiểm); chỉ gửi email khi có bài lên; khoảng 11h, 14h, 17h hằng ngày | chạy', people: 'Ms Nhi | VHDN & TTNB | ảnh: A4\nMs Phương | hỗ trợ chung | ảnh: A8', sys: 'Trang Ma Xó trên dashboard (cần quyền Ma Xó)\nGửi bài Ma Xó bỏ sót, yêu cầu gỡ bài hẹn: Ma Xó làm ở lượt quét kế tiếp\nTạm dừng, danh sách loại trừ, nhật ký từng lượt quét',
     next: 'Ma Xó tự đăng, anh Hiệp và Ms Nhi hậu kiểm' },
   { id: 'sukien', name: 'Sự kiện', state: 'Còn trống', label: 'Còn trống', agent: '', people: '', sys: '',
     next: 'Anh bổ sung người phụ trách và việc' },

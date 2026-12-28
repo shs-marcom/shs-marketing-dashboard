@@ -1,0 +1,191 @@
+/* Bài thử Ma Loa (apps-script/DangBai.gs, DangBaiKenh.gs) trên dịch vụ Google giả lập. Không gọi mạng, không đăng gì.
+ * Chạy: node tools/thu-dang-bai.js        thêm --xem để in gói tin của một bài chạy thử */
+const fs = require('fs'), path = require('path');
+const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
+const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
+const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
+const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_'.split(' ');
+
+const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
+
+⚡ Cả năm về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Hai con số này không mâu thuẫn với nhau.
+
+Ông Phạm Hồng Sơn – Phó Giám đốc Trung tâm Phân tích SHS phân tích bức tranh nguồn cung điện 2027:
+🔹 Tính cả năm, mức thiếu nếu có chỉ khoảng 0,7%
+🔹 Áp lực dồn vào buổi tối mùa khô, chủ yếu ở miền Bắc từ tháng 5 đến tháng 8
+🔹 Hai nguyên nhân: El Nino và tiến độ nguồn điện mới còn chậm. Trong 116 GW cần thêm giai đoạn 2025–2030, mới 4% đi vào vận hành
+🔹 Năm 2028 dự kiến còn căng thẳng hơn trong kịch bản bất lợi
+
+🎙️ Trích Market Navigator số 28/12/2026: "Điện năng – Quyền năng mới trong thời đại AI".
+
+📺 Xem lại livestream đầy đủ tại:
+▶️ YouTube: https://www.youtube.com/@ChungKhoanSHSOfficial/
+▶️ Facebook: https://www.facebook.com/ChungKhoanSHSOfficial/
+📊 Báo cáo phân tích mới nhất: https://www.shs.com.vn/trung-tam-phan-tich/
+☕️ MARKET NAVIGATOR phát sóng 08h10 sáng Thứ Hai hằng tuần trên YouTube và Facebook Chứng khoán SHS.
+#SHS #ChungKhoanSHS #MarketNavigator #SHSResearch #ChienLuocThiTruong`;
+const VID = { id: 'A'.repeat(33), loai: 'video', ten: 'reel.mp4', giay: 117 }, ANH = i => ({ id: 'B'.repeat(32) + i, loai: 'anh', ten: 'a' + i + '.jpg', mb: 1 });
+const AI_TOT = { youtube: { nen_dang: true, ly_do: 'Câu hỏi nhiều người tìm.', tieu_de: 'Năm 2027 có thiếu điện không?', noi_dung: 'Cả năm về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Mức thiếu cả năm nếu có chỉ khoảng 0,7%.', hashtag: ['SHS', '#MarketNavigator'] },
+  linkedin: { nen_dang: true, ly_do: 'Hợp người đọc trong ngành.', noi_dung: 'Cả năm 2027 về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Năm 2028 dự kiến còn căng thẳng hơn trong kịch bản bất lợi.', hashtag: ['#SHS'] } };
+const AI_XAU = JSON.parse(JSON.stringify(AI_TOT)); AI_XAU.linkedin.noi_dung += ' Nhu cầu tăng 12,5% mỗi năm. Cổ phiếu POW đáng chú ý.';
+
+function may(o) {
+  o = o || {};
+  const fb = [['Post ID', 'Ngày đăng', 'Link', 'Lượt xem', 'Cảm xúc', 'Bình luận', 'Chia sẻ']].concat(o.fb || []);
+  let lanAI = 0;
+  const g = giaLap({ dongBang: true, bayGio: o.bayGio || '2026-12-29T09:00', props: Object.assign({ GEMINI_API_KEY: o.ai ? 'k' : '', DB_MAIL_TO: 'a@b.vn' }, o.props),
+    sheetNgoai: { '1lIYlT_HAJ428XF5wWet0xfj9L8pcKrBu8T655acQE6I': { FB_Bai_viet: fb, YT_Video: [['Video ID', 'Ngày đăng', 'Link', 'Lượt xem', 'Lượt thích', 'Bình luận']], Phan_loai_noi_dung: [['Kênh', 'ID']] } },
+    mang(url, opt) {
+      if (/generativelanguage/.test(url)) { const r = o.ai[Math.min(lanAI++, o.ai.length - 1)]; return r ? { code: 200, text: JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(r) }] } }] }) } : { code: 400, text: '{}' }; }
+      if (/drive/.test(url)) { const m = /bytes=(\d+)-(\d+)/.exec(opt.headers.Range), n = o.byte || 7057162; return { code: 206, head: { 'Content-Range': 'bytes ' + m[1] + '-' + m[2] + '/' + n }, bytes: o.byteThat ? Array.from({ length: Math.min(+m[2], n - 1) - +m[1] + 1 }, (_, i) => (+m[1] + i) % 251) : { length: Math.min(+m[2], n - 1) - +m[1] + 1, forEach() { } } }; }
+      return (o.mang || (() => ({ nem: 'KHÔNG ĐƯỢC GỌI MẠNG' })))(url, opt, g);
+    } });
+  const ten = Object.keys(g.dich), m = new Function(...ten, 'console', MA + '\nreturn {' + XUAT.join(',') + '};')(...ten.map(k => g.dich[k]), { log() { }, warn() { } });
+  // key thật đi qua route_: tạo 3 người với 3 mức quyền
+  const sh = g.sheet.insertSheet('Key'); sh.o = [['ID', 'Tên', 'Loại', 'Chủ hệ thống', 'Salt', 'Hash', 'Trạng thái', 'Tạo lúc', 'Tạo bởi', 'Dùng lần cuối', 'Ghi chú', 'Quyền', 'Thành viên'],
+    ['k1', 'Hiệp', 'super', '', 's', m.hashKey_('s', 'sep')], ['k2', 'Huệ', 'member', '', 's', m.hashKey_('s', 'ql'), '', '', '', '', '', 'dangbai:quanly'], ['k3', 'Phương', 'member', '', 's', m.hashKey_('s', 'lam'), '', '', '', '', '', 'dangbai:lam'], ['k4', 'Khách', 'guest', '', 's', m.hashKey_('s', 'kh'), '', '', '', '', '', 'hub:xem']];
+  // Phiên thật hết hạn sau 6 giờ, mà bài thử cho đồng hồ chạy nhiều ngày: mỗi lần gọi thì đăng nhập lại.
+  const api = (ai, viec, b) => m.route_(Object.assign({ action: 'dangbai.' + viec, token: m.route_({ action: 'login', key: ai }).token }, b));
+  const ngoai = () => g.goi.filter(c => /facebook|buffer|chu-kenh/.test(c.url));
+  const bai = id => api('sep', 'state').bai.find(b => b.id === id);
+  const nhap = (o2) => { const s = o2 && o2.ban ? { ban: o2.ban } : api('lam', 'soan', { goc: CAP, tep: [VID] }); return api((o2 || {}).ai || 'lam', 'luu', Object.assign({ goc: CAP, tep: [VID], nguoiDuyetGoc: 'Hiệp', ban: s.ban, gui: true }, o2 && o2.them)); };
+  const chay = phut => { for (let i = 0; i < phut; i += 15) { g.tua(15); m.dbQuet(); } };
+  return { g, m, api, ngoai, bai, nhap, chay };
+}
+const loi = fn => { try { fn(); return ''; } catch (e) { return e.message; } };
+const luot = (x, k) => x.luot.find(l => l.kenh === k);
+/* Nền tảng giả trả lời đúng, để thử đường đăng thật */
+const that = { DB_KENH_THAT: 'fb,yt,li', DB_FB_TOKEN: 'T'.repeat(60), DB_FB_PAGE: '100', DB_BUFFER_KEY: 'k', DB_BUFFER_ORG: 'o', DB_BUFFER_LI: 'c', DB_YT_URL: 'https://chu-kenh/exec' };
+function nenTang(sua) {
+  const dem = {};
+  return (url, opt, g) => {
+    const p = opt.payload || {}, dau = (k, r) => { dem[k] = (dem[k] || 0) + 1; return sua && sua(k, dem[k], g) || r; };
+    if (/graph-video/.test(url)) {
+      const n = 7057162;
+      if (p.upload_phase === 'start') return dau('fb-mo', { text: JSON.stringify({ upload_session_id: 'u', video_id: '999', start_offset: '0', end_offset: '4000000' }) });
+      if (p.upload_phase === 'transfer') { const tu = +p.start_offset, den = Math.min(tu + 4000000, n); return { text: JSON.stringify({ start_offset: String(den), end_offset: String(Math.min(den + 4000000, n)) }) }; }
+      return dau('fb-dang', { text: '{"success":true}' });
+    }
+    if (/permalink_url/.test(url)) return { text: '{"permalink_url":"/reel/999/"}' };
+    if (/chu-kenh/.test(url)) {
+      const y = JSON.parse(p);
+      if (y.viec === 'gui') return dau('yt-dang', { text: '{"ok":true,"id":"yt1","cheDo":"public"}' });
+      return dau('yt-' + y.viec, { text: '{"ok":true,"phien":"p","ten":"Chứng khoán SHS"}' });
+    }
+    if (/uploads\.buffer/.test(url)) return { code: 201, text: '{"id":"as1"}' };
+    if (/api\.buffer/.test(url)) return /createPost/.test(p) ? dau('li-dang', { text: '{"data":{"createPost":{"post":{"id":"b1","status":"sending"}}}}' }) : dau('li-hoi', { text: '{"data":{"post":{"status":"sent","externalLink":"https://www.linkedin.com/feed/update/1"}}}' });
+    return { nem: 'lạ ' + url };
+  };
+}
+
+let hong = 0, dem = 0;
+const ca = (ten, fn) => { dem++; let r; try { r = fn(); } catch (e) { r = e.stack; } if (r !== true) hong++; console.log((r === true ? 'ĐẠT   ' : 'HỎNG  ') + ten + (r === true ? '' : '\n       → ' + (typeof r === 'string' ? r.split('\n').slice(0, 3).join(' ') : JSON.stringify(r)))); };
+
+console.log('— Soạn bản từng kênh');
+ca('Facebook giữ nguyên từng chữ bản đã duyệt', () => may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: CAP, tep: [VID] }).ban.fb.noiDung === CAP);
+ca('AI viết lại: có tiêu đề, hashtag riêng, không lưu ý', () => { const r = may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: CAP, tep: [VID] }); return r.ai && r.ban.yt.tieuDe === 'Năm 2027 có thiếu điện không?' && r.ban.yt.the.join() === '#SHS,#MarketNavigator' && !r.kiem.li.some(x => x.muc !== 'tin') || r; });
+ca('AI thêm số lạ lần đầu: tự bắt viết lại', () => { const x = may({ ai: [AI_XAU, AI_TOT] }), r = x.api('lam', 'soan', { goc: CAP, tep: [VID] }); return !/12,5/.test(r.ban.li.noiDung) && x.g.goi.length >= 2; });
+ca('AI vẫn thêm số và mã lạ: cảnh báo đúng số, đúng mã', () => { const k = may({ ai: [AI_XAU] }).api('lam', 'soan', { goc: CAP, tep: [VID] }).kiem.li.map(x => x.chu).join(); return /12,5/.test(k) && /POW/.test(k) || k; });
+ca('Bỏ hết chữ dè dặt: cảnh báo', () => { const k = may().m.dbKiem_('li', { noiDung: 'Năm 2027 thiếu 4.300 MW, năm 2028 căng thẳng hơn.' }, CAP, []); return k.some(x => /có thể, khoảng/.test(x.chu)) || k; });
+ca('Không có AI: mẫu tạm, bỏ link Facebook, hạ chữ hoa, ghi rõ cần người sửa', () => { const r = may().api('lam', 'soan', { goc: CAP, tep: [VID] }); return r.ban.yt.tieuDe === 'Năm 2027 có thiếu điện không?' && !/facebook\.com/.test(r.ban.yt.noiDung) && !/https?:|🔹/u.test(r.ban.li.noiDung) && /Cần người sửa/.test(r.ban.li.lyDo) || r.ban; });
+ca('Bài chỉ có ảnh: YouTube tự tắt', () => may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: CAP, tep: [ANH(1)] }).ban.yt.dang === false);
+ca('Caption thật 28/12 không bị chặn nhầm', () => { const k = may().m.dbKiem_('fb', { noiDung: CAP }, CAP, [VID]); return !k.some(x => x.muc === 'chan') || k; });
+ca('Khuyến nghị mua bán: có lưu ý', () => may().m.dbKiem_('fb', { noiDung: 'Nhà đầu tư nên mua ngay.' }, 'x', []).some(x => /khuyến nghị/i.test(x.chu)));
+
+console.log('— Quyền và duyệt');
+ca('Khách không vào được', () => /chưa được cấp quyền/.test(loi(() => may().api('kh', 'state'))));
+ca('Mức Làm không duyệt được', () => { const x = may(), r = x.nhap(); return /chưa được cấp quyền/.test(loi(() => x.api('lam', 'duyet', r))); });
+ca('Mức Quản lý không tự bật đăng thật', () => /Super Admin/.test(loi(() => may().api('ql', 'kenhthat', { kenh: ['fb'] }))));
+ca('Bật đăng thật khi thiếu khóa: báo ngay', () => /DB_FB_TOKEN/.test(loi(() => may().api('sep', 'kenhthat', { kenh: ['fb'] }))));
+ca('Gửi duyệt mà không ghi ai duyệt nội dung gốc: chặn', () => /ai đã duyệt/.test(loi(() => may().nhap({ them: { nguoiDuyetGoc: '' } }))));
+ca('Chưa duyệt thì tới giờ cũng không đăng', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.chay(1440); return x.ngoai().length === 0 && x.bai(r.id).status === 'Chờ duyệt'; });
+ca('Nhập trùng caption hoặc trùng tệp: chặn', () => { const x = may(); x.nhap(); return /Trùng với bài/.test(loi(() => x.nhap())) && /Trùng với bài/.test(loi(() => x.nhap({ them: { goc: CAP + ' khác hẳn' } }))); });
+ca('Sửa sau khi duyệt: quay về chờ duyệt, lượt cũ không chạy', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); const b = x.bai(r.id); x.nhap({ them: { id: r.id, rev: b.rev, goc: CAP + '\nThêm câu.' } }); x.chay(2880); return x.bai(r.id).status === 'Chờ duyệt' && x.ngoai().length === 0; });
+ca('Hai người cùng sửa: người sau bị báo', () => { const x = may(), r = x.nhap(); x.nhap({ them: { id: r.id, rev: r.rev } }); return /vừa sửa/.test(loi(() => x.nhap({ them: { id: r.id, rev: r.rev } }))); });
+ca('Sửa thẳng trong Sheet sau khi duyệt: không đăng, bắt duyệt lại', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); const ds = x.m.dbDocLuot_(); ds[0].noiDung += ' lén sửa'; x.m.dbGhiLuot_(ds); x.chay(2880); return x.ngoai().length === 0 && x.bai(r.id).status === 'Chờ duyệt' && x.g.mail.length > 0; });
+
+console.log('— Chọn giờ');
+const M = may().m, gio = (k, mau, som, hen) => M.dbChonGio_(k, mau, som, hen || [], M.DB.KHUNG[k]);
+const rai = (h, xem, n) => Array.from({ length: n }, (_, i) => ({ gio: '2026-11-' + String(2 + i % 5 + 7 * Math.floor(i / 5)).padStart(2, '0') + 'T' + h, xem, loai: 'anh' }));
+ca('Không có số: vẫn ra giờ hợp lệ, nói rõ chưa đủ mẫu', () => { const r = gio('fb', [], '2026-12-29T09:30'); return r.gio >= '2026-12-29T09:30' && /chưa đủ/.test(r.lyDo) || r; });
+ca('Khung 19:30 xem gấp đôi, đủ mẫu: chọn 19:30', () => { const r = gio('fb', [].concat(rai('07:30', 900, 15), rai('11:30', 1000, 15), rai('17:00', 1000, 3), rai('19:30', 2000, 15), rai('20:45', 1000, 15)), '2026-12-29T09:30'); return r.gio === '2026-12-29T19:30' && /cao hơn/.test(r.lyDo) || r; });
+ca('Vài bài đột biến không đủ kéo cả lịch', () => { const r = gio('fb', [].concat(rai('07:30', 1000, 20), rai('11:30', 1000, 20), rai('19:30', 1300, 20), rai('17:00', 1500, 1)), '2026-12-29T09:30'); return !/cao hơn/.test(r.lyDo) || r.gio.slice(11) === '19:30' || r; });
+ca('LinkedIn không đăng cuối tuần', () => { const r = gio('li', [], '2027-01-01T17:00'); return r.gio.slice(0, 10) === '2027-01-04' || r; });
+ca('Tránh giờ phát Market Navigator sáng thứ Hai', () => { M.DB.KHUNG.fb.push('08:30'); const r = M.dbChonGio_('fb', [], '2027-01-04T07:45', [], ['08:30', '09:15', '11:30']); M.DB.KHUNG.fb.pop(); return r.gio !== '2027-01-04T08:30' && r.gio !== '2027-01-04T09:15' || r; });
+ca('Hai bài cùng kênh cách nhau từ 2,5 giờ', () => { const r = gio('fb', [], '2026-12-29T16:00', ['2026-12-29T19:00']); return Math.abs(Date.parse(r.gio) - Date.parse('2026-12-29T19:00')) >= 150 * 60000 || r; });
+
+console.log('— Chạy thử và đăng');
+ca('Mặc định: đi hết luồng, KHÔNG gọi Facebook, YouTube, Buffer', () => { const x = may(), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); const b = x.bai(r.id); if (process.argv.includes('--xem')) b.luot.forEach(l => console.log('\n' + l.kenh + '\n' + l.nhatKy)); return x.ngoai().length === 0 && b.luot.length === 3 && b.luot.every(l => l.status === 'Đã chạy thử') || b.luot.map(l => l.status); });
+ca('Đăng thật (nền tảng giả): 3 kênh, mỗi kênh đúng một lần, có link', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); const b = x.bai(r.id), n = x.ngoai(); const d = n.filter(c => (c.opt.payload || {}).upload_phase === 'finish').length, li = n.filter(c => /createPost/.test(c.opt.payload)).length; return d === 1 && li === 1 && b.luot.every(l => l.status === 'Đã đăng' && /^https/.test(l.link)) || b.luot.map(l => [l.kenh, l.status, l.link, l.nhatKy]); });
+ca('Người hẹn 23h: đăng trong 15 phút sau 23h, đúng một lần', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); const l = luot(x.bai(r.id), 'fb'); x.api('ql', 'doigio', { luot: l.id, gio: '2026-12-29T23:00' }); x.chay(1440); const y = luot(x.bai(r.id), 'fb'); return y.status === 'Đã đăng' && y.dangLuc >= '2026-12-29T23:00' && y.dangLuc <= '2026-12-29T23:16' || y; });
+ca('Bấm dừng trước giờ: không gửi gì; chạy lại muộn thì chọn giờ mới, không đăng dồn', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); x.api('ql', 'dung', { on: true }); x.chay(1440); if (x.ngoai().length) return 'đã gửi khi đang dừng'; x.api('ql', 'dung', { on: false }); x.g.tua(15); x.m.dbQuet(); return x.ngoai().length === 0 && /Lỡ giờ/.test(x.bai(r.id).luot.map(l => l.nhatKy).join()) || x.bai(r.id).luot; });
+ca('Facebook từ chối (HTTP 400): Lỗi, báo mail, gửi lại được', () => { const x = may({ props: that, mang: nenTang((k, n) => k === 'fb-dang' && n === 1 && { code: 400, text: '{"error":{"message":"bad token ' + 'T'.repeat(60) + '"}}' }) }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); let l = luot(x.bai(r.id), 'fb'); if (l.status !== 'Lỗi' || /TTTTTT/.test(l.nhatKy) || !x.g.mail.length) return l; x.api('ql', 'thulai', { luot: l.id }); x.chay(60); return luot(x.bai(r.id), 'fb').status === 'Đã đăng'; });
+ca('Mất mạng đúng lúc đăng: Cần người xem, KHÔNG tự gửi lại, KHÔNG cho bấm gửi lại', () => { const x = may({ props: that, mang: nenTang(k => k === 'fb-dang' && { nem: 'timeout' }) }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); const l = luot(x.bai(r.id), 'fb'), n = x.ngoai().filter(c => (c.opt.payload || {}).upload_phase === 'finish').length; return l.status === 'Cần người xem' && n === 1 && /Chỉ gửi lại được/.test(loi(() => x.api('ql', 'thulai', { luot: l.id }))) || [l.status, n]; });
+ca('Script bị ngắt giữa chừng khi đang đăng: sau 20 phút thành Cần người xem', () => { const x = may({ props: that, mang: nenTang() }), r = x.nhap(); x.api('ql', 'duyet', r); const ds = x.m.dbDocLuot_(); ds[0].status = 'Đang đăng'; ds[0].dangLuc = x.g.luc() + ':00'; x.m.dbGhiLuot_(ds); x.chay(45); return x.bai(r.id).luot.find(l => l.id === ds[0].id).status === 'Cần người xem'; });
+ca('Buffer báo lỗi sau khi nhận: thành Lỗi', () => { const x = may({ props: that, mang: nenTang(k => k === 'li-hoi' && { text: '{"data":{"post":{"status":"error","error":{"message":"channel disconnected"}}}}' }) }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); return luot(x.bai(r.id), 'li').status === 'Lỗi'; });
+ca('Bật đăng thật không làm bài duyệt lúc chạy thử tự lên thật', () => { const x = may({ mang: nenTang(), props: { DB_FB_TOKEN: 't', DB_FB_PAGE: '1' } }), r = x.nhap(); x.api('ql', 'duyet', r); x.api('sep', 'kenhthat', { kenh: ['fb'] }); x.chay(4320); return x.ngoai().length === 0 && x.bai(r.id).status === 'Chờ duyệt'; });
+ca('Hủy một kênh: các kênh khác vẫn đăng', () => { const x = may(), r = x.nhap(); x.api('ql', 'duyet', r); x.api('ql', 'huy', { luot: luot(x.bai(r.id), 'li').id }); x.chay(4320); const b = x.bai(r.id); return luot(b, 'li').status === 'Đã hủy' && luot(b, 'fb').status === 'Đã chạy thử' || b.luot.map(l => l.status); });
+ca('3 ảnh: Facebook tải ẩn từng ảnh rồi đăng một bài', () => { const x = may(), s = x.api('lam', 'soan', { goc: CAP, tep: [ANH(1), ANH(2), ANH(3)] }), r = x.nhap({ ban: s.ban, them: { tep: [ANH(1), ANH(2), ANH(3)] } }); x.api('ql', 'duyet', r); x.chay(4320); return (luot(x.bai(r.id), 'fb').nhatKy.match(/tải ảnh/g) || []).length === 3; });
+
+console.log('— Dự án chủ kênh YouTube (chạy mã thật của youtube-chu-kenh/ trên Google giả)');
+/* Dashboard giả gọi thẳng vào doPost của dự án chủ kênh giả; YouTube giả ghép lại các phần nhận được. */
+function haiDuAn(sua) {
+  sua = sua || {};
+  const nhan = { byte: [], phan: 0, meta: null, dang: 0 }, ck = giaLap({ bayGio: '2026-12-29T09:00', props: { MLY_CHO: 'Marcom@x.vn' },
+    mang(url, opt) {
+      if (/tokeninfo/.test(url)) return { text: JSON.stringify(Object.assign({ iss: 'https://accounts.google.com', email: 'marcom@x.vn', email_verified: 'true', aud: 'du-an-1', exp: String(Date.parse('2027-12-29') / 1000) }, sua.the)) };
+      if (/channels\?/.test(url)) return { text: JSON.stringify({ items: [{ id: sua.kenh || 'UCP77GJg6ESxst6GZBdOuM_w', snippet: { title: 'Chứng khoán SHS' } }] }) };
+      if (/uploadType=resumable/.test(url)) { nhan.meta = JSON.parse(opt.payload); return { head: { Location: 'https://tai/1' }, text: '{}' }; }
+      const c = /bytes (\d+)-(\d+)\/(\d+)/.exec(opt.headers['Content-Range']); nhan.phan++; nhan.byte = nhan.byte.concat(opt.payload);
+      if (+c[2] + 1 < +c[3]) return { code: 308 };
+      nhan.dang++; return sua.cuoi || { text: '{"id":"yt9","status":{"privacyStatus":"public"}}' };
+    } });
+  ck.dich.ContentService.createTextOutput = t => ({ setMimeType: () => t });
+  const ten = Object.keys(ck.dich), M2 = new Function(...ten, fs.readFileSync(path.join(__dirname, '../youtube-chu-kenh/MaLoaYouTube.gs'), 'utf8') + '\nMLY.KHOI = 1000; return { doPost, MLY };')(...ten.map(k => ck.dich[k]));
+  const nen = nenTang(), x = may({ byte: 2500, byteThat: true, props: that, mang: (u, o, g) => /chu-kenh/.test(u) ? (sua.dut && sua.dut(JSON.parse(o.payload)) ? { nem: 'timeout' } : { text: M2.doPost({ postData: { contents: sua.doi ? sua.doi(o.payload) : o.payload } }) }) : nen(u, o, g) });
+  x.m.DBK.KHOI = 1000;
+  return { x, nhan, ck, M2 };
+}
+const quaYt = h => { const r = h.x.nhap(); h.x.api('ql', 'duyet', r); h.x.chay(4320); return luot(h.x.bai(r.id), 'yt'); };
+ca('Video đi qua 3 phần, tới YouTube đủ từng byte, công khai, đúng tiêu đề', () => { const h = haiDuAn(), l = quaYt(h); return l.status === 'Đã đăng' && /watch\?v=yt9$/.test(l.link) && h.nhan.phan === 3 && h.nhan.byte.length === 2500 && h.nhan.byte.every((b, i) => (b & 255) === i % 251) && h.nhan.meta.status.privacyStatus === 'public' && h.nhan.meta.snippet.title.length > 5 || [l, h.nhan.phan, h.nhan.byte.length]; });
+ca('Người khác gọi (sai email): không làm gì', () => { const h = haiDuAn({ the: { email: 'la@x.vn' } }), l = quaYt(h); return l.status === 'Lỗi' && !h.nhan.meta && /Không có quyền/.test(l.nhatKy) || l; });
+ca('Thẻ hết hạn, thẻ của dự án khác, thiếu thẻ: đều chặn', () => {
+  const goi = (h, the) => JSON.parse(h.M2.doPost({ postData: { contents: JSON.stringify({ viec: 'xem', the }) } }));
+  const a = goi(haiDuAn({ the: { exp: '1000' } }), 'a.b.c'), h = haiDuAn(); goi(h, 'a.b.c'); h.ck.props.MLY_AUD = 'du-an-khac'; const b = goi(h, 'a.b.c'), c = goi(haiDuAn(), ''), d = goi(haiDuAn(), 'a.b.c');
+  return [a, b, c].every(k => /Không có quyền/.test(k.hong)) && d.ten === 'Chứng khoán SHS' || [a, b, c, d];
+});
+ca('Tài khoản không phải chủ kênh SHS: không mở phiên tải', () => { const h = haiDuAn({ kenh: 'UCkhac' }), l = quaYt(h); return l.status === 'Lỗi' && !h.nhan.meta || l; });
+ca('Đứt mạng ở phần cuối: Cần người xem, không gửi lại', () => { const h = haiDuAn({ dut: y => y.viec === 'gui' && y.tu === 2000 }), l = quaYt(h); return l.status === 'Cần người xem' && h.nhan.phan === 2 || [l, h.nhan.phan]; });
+ca('YouTube từ chối phần cuối (HTTP 400): Lỗi, biết chắc chưa lên', () => { const l = quaYt(haiDuAn({ cuoi: { code: 400, text: '{"error":{"message":"invalidTitle"}}' } })); return l.status === 'Lỗi' && /invalidTitle/.test(l.nhatKy) || l; });
+ca('YouTube để video riêng tư: vẫn ghi đã đăng nhưng nhắc xem', () => { const l = quaYt(haiDuAn({ cuoi: { text: '{"id":"yt9","status":{"privacyStatus":"private"}}' } })); return l.status === 'Đã đăng' && /private/.test(l.nhatKy) || l; });
+
+console.log('— Chuẩn bị khóa');
+const cb = (kenhLi, fbSua) => may({ props: { DB_FB_TOKEN: 'he-thong', DB_BUFFER_KEY: 'k', DB_YT_URL: 'https://chu-kenh/exec' }, mang: (u, o) => {
+  const H = (o.headers || {}).Authorization;
+  if (/me\?fields/.test(u)) return { text: JSON.stringify(H === 'Bearer trang' ? { id: '100641540024606', name: 'Chứng khoán SHS' } : { id: '5', name: 'may' }) };
+  if (/access_token/.test(u) && !/debug/.test(u)) return { text: JSON.stringify(fbSua || { access_token: 'trang' }) };
+  if (/debug_token/.test(u)) return { text: '{"data":{"scopes":["pages_manage_posts"]}}' };
+  if (/organizations/.test(o.payload)) return { text: '{"data":{"account":{"organizations":[{"id":"o1"}]}}}' };
+  if (/channels\(/.test(o.payload)) return { text: JSON.stringify({ data: { channels: kenhLi } }) };
+  if (/chu-kenh/.test(u)) return { text: '{"ok":true,"ten":"Chứng khoán SHS"}' };
+  return { nem: 'lạ ' + u }; } });
+ca('Dán token người dùng hệ thống: tự đổi sang token của trang, nối đúng trang công ty, bật lịch, chưa đăng thật kênh nào', () => { const x = cb([{ id: 'p', name: 'hiep', service: 'linkedin', type: 'profile' }, { id: 't', name: 'shs', service: 'linkedin', type: 'page' }]), k = x.m.dbChuanBi(); return (k.match(/^ĐẠT/gm) || []).length === 3 && x.g.props.DB_FB_TOKEN === 'trang' && x.g.props.DB_BUFFER_LI === 't' && x.g.trig.length === 2 && !x.g.props.DB_KENH_THAT || k; });
+ca('Buffer nối nhầm trang cá nhân: báo rõ, không lưu', () => { const x = cb([{ id: 'p', name: 'hiep', service: 'linkedin', type: 'profile' }]), k = x.m.dbChuanBi(); return /CHƯA ĐẠT {2}LinkedIn: .*trang cá nhân/.test(k) && !x.g.props.DB_BUFFER_LI || k; });
+
+console.log('— Best cut của Ma Cắt');
+const BC = (them) => ({ ngay: '2026-12-28', reels: [{ ten: 'Năm 2027 có thiếu điện không?', dai: '1:57', id: 'C'.repeat(33), caption: CAP, canXacNhan: [] }, Object.assign({ ten: 'REE', dai: '2:08', id: 'D'.repeat(33), caption: CAP.replace('2027', '2027 (REE)'), canXacNhan: ['gần 43% Thác Mơ'] }, them), { ten: 'Thứ ba', dai: '2:37', id: 'E'.repeat(33), caption: CAP }] });
+ca('Chế độ duyệt: 2 reel vào chờ duyệt, reel thứ ba bỏ, quét lại không trùng', () => { const x = may({ ai: [AI_TOT] }); x.m.dbNhapBestCut_(BC()); x.m.dbNhapBestCut_(BC()); const b = x.api('sep', 'state').bai; return b.length === 2 && b.every(y => y.status === 'Chờ duyệt') || b.map(y => [y.ten, y.status]); });
+ca('Chế độ tự động: reel sạch tự lên lịch sau ít nhất 3 giờ, reel còn số cần xác nhận thì chờ', () => { const x = may({ ai: [AI_TOT], props: { DB_BESTCUT: 'tudong' } }); x.m.dbNhapBestCut_(BC()); const b = x.api('sep', 'state').bai, a = b.find(y => /thiếu điện/.test(y.ten)), c = b.find(y => y.ten === 'REE'); return a.status === 'Đã duyệt' && a.duyetBy === 'Tự động (best cut)' && a.luot.every(l => l.gio >= '2026-12-29T12:00') && c.status === 'Chờ duyệt' || b.map(y => [y.ten, y.status, y.note]); });
+ca('Chế độ tự động nhưng chưa có AI: không tự đăng', () => { const x = may({ props: { DB_BESTCUT: 'tudong' } }); x.m.dbNhapBestCut_(BC()); return x.api('sep', 'state').bai.every(y => y.status === 'Chờ duyệt'); });
+ca('Bài có mục cần xác nhận: phải tick mới duyệt được', () => { const x = may({ ai: [AI_TOT] }); x.m.dbNhapBestCut_(BC()); const c = x.api('sep', 'state').bai.find(y => y.ten === 'REE'); return /cần xác nhận/.test(loi(() => x.api('ql', 'duyet', { id: c.id, rev: c.rev }))) && x.api('ql', 'duyet', { id: c.id, rev: c.rev, xacNhan: true }).ok; });
+ca('File Ma Cắt bản cũ (chưa có caption): vào nháp, ghi thiếu caption', () => { const x = may(); x.m.dbNhapBestCut_({ ngay: '2026-12-28', reels: [{ ten: 'A', dai: '1:57', id: 'C'.repeat(33) }], canXacNhan: ['Reel REE: 27.400 tỷ'] }); const b = x.api('sep', 'state').bai[0]; return b.status === 'Nháp' && /caption/.test(b.note) && /27\.400/.test(b.xacNhan); });
+
+console.log('— Đo và cải tiến');
+ca('Đo sau 1, 3, 7 ngày từ Sheet Số liệu kênh, khớp theo link', () => { const x = may({ props: that, mang: nenTang(), fb: [['100_5', '2026-12-29 19:30', 'https://www.facebook.com/reel/999/', 1234, 10, 2, 3]] }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); for (let i = 0; i < 9; i++) { x.g.tua(1440); x.m.dbDo_(); } const so = luot(x.bai(r.id), 'fb').so; return so.d7 && so.d7.xem === 1234 && so.d7.tt === 15 || so; });
+const LI = [['Giờ đăng', 'Loại', 'Hiển thị']].concat(Array.from({ length: 8 }, (_, i) => ['2026-10-' + (10 + i) + ' 10:00', 'nhieuanh', 700]), Array.from({ length: 20 }, (_, i) => ['2026-09-' + String(1 + i).padStart(2, '0') + ' 14:30', 'anh', 350]));
+ca('Đề xuất chỉ nằm chờ; áp dụng rồi mới vào chỉ dẫn viết', () => { const x = may({ ai: [AI_TOT] }); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = LI; const d = x.m.dbDeXuat_().find(y => y.loai === 'Cách viết'); if (!d || x.g.props.DB_GHICHU) return d || 'không có đề xuất'; x.api('ql', 'dexuat', { id: x.api('sep', 'state').deXuat.find(y => y.loai === 'Cách viết').id, ap: true }); x.api('lam', 'soan', { goc: CAP, tep: [VID] }); return /nhiều ảnh/.test(x.g.goi.find(c => /generativelanguage/.test(c.url)).opt.payload); });
+ca('Có số tương tác: so tương tác; khung giờ dưới 10 bài thì không đề xuất', () => { const x = may(); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = [['Giờ đăng', 'Loại', 'Hiển thị', 'Tương tác']].concat(Array.from({ length: 7 }, (_, i) => ['2026-10-' + (12 + i) + ' 10:00', 'nhieuanh', 500, 90]), Array.from({ length: 20 }, (_, i) => ['2026-09-' + String(1 + i).padStart(2, '0') + ' 14:30', 'anh', 400, 20])); const d = x.m.dbDeXuat_(); return d.length === 1 && /90 tương tác/.test(d[0].canCu) || d; });
+ca('Đề xuất đã nêu trong 30 ngày thì không nhắc lại', () => { const x = may(); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = LI; x.m.dbDeXuat_(); return x.m.dbDeXuat_().length === 0; });
+
+console.log(hong ? hong + '/' + dem + ' ca HỎNG' : 'Tất cả ' + dem + ' ca đạt');
+process.exit(hong ? 1 : 0);
