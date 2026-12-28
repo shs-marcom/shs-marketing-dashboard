@@ -39,6 +39,11 @@ const MOUTH={
  yell:`<path d="M-6-6q6 12 12 0z" fill="#7a1f2b" stroke="#3a0e14" stroke-width="1.1"/>`,
  hum:`<path d="M-3-4q3 2.6 6 0" stroke="#3a0e14" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
 };
+/* đồ nghề của Ma Cắt: kéo (góc mở a), cuộn phim dọc, khung video dọc */
+const kNua=(k,a)=>`<g transform="rotate(${k*a})"><path d="M${-2.3*k} 2.5L${-1.4*k}-15.5Q${1.6*k}-13.5 ${2.1*k} 1.5z" fill="#eef3fb" stroke="#33415f" stroke-width="1" stroke-linejoin="round"/><path d="M0 1L${-2.6*k} 6" stroke="#c22a1c" stroke-width="3" stroke-linecap="round"/><ellipse cx="${-3.6*k}" cy="10.4" rx="3.7" ry="4.5" fill="none" stroke="#7a1409" stroke-width="3.8"/><ellipse cx="${-3.6*k}" cy="10.4" rx="3.7" ry="4.5" fill="none" stroke="#ff5b3d" stroke-width="2.2"/></g>`;
+const keo=(x,y,r,a,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${kNua(1,a)}${kNua(-1,a)}<circle r="1.4" fill="#33415f"/></g>`;
+const phim=(x,y,n,r,sao)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-5.5" width="11" height="${n*8.5+1}" rx="1" fill="#151a2b" stroke="#8fa0c4" stroke-width=".7"/>${Array.from({length:n},(_,i)=>`<rect x="-3" y="${i*8.5+1.6}" width="6" height="6.2" rx=".7" fill="${i===sao?'#ffe27a':'#6fb6ff'}"/><path d="M-4.4 ${i*8.5+2.4}v1.4M-4.4 ${i*8.5+5.6}v1.4M4.4 ${i*8.5+2.4}v1.4M4.4 ${i*8.5+5.6}v1.4" stroke="#fff" stroke-width="1"/>`).join('')}</g>`;
+const reel=(x,y,r,s=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><rect x="-7" y="-12" width="14" height="24" rx="2.6" fill="#151a2b" stroke="#fff" stroke-width="1.4"/><rect x="-5" y="-9.6" width="10" height="19" rx="1" fill="#ff5b3d"/><path d="M-2.4-4.4v7.6L4-.6z" fill="#fff"/><path d="M-3.4 6.4h6.8" stroke="#ffe27a" stroke-width="1.5" stroke-linecap="round"/></g>`;
 const X={
  sweat:`<path d="M15-26q3 4 0 6q-3-2 0-6z" fill="#7fd3ff" stroke="#3a8ab5" stroke-width=".6"/>`,
  bulb:`<g transform="translate(22 -38)"><circle r="6" fill="#fff36b" stroke="#a88a00" stroke-width="1"/><rect x="-2.6" y="5" width="5.2" height="4" rx="1" fill="#9fb0d0"/><path d="M-10-4h-4M10-4h4M-7-10l-3-3M7-10l3-3M0-10v-5" stroke="#fff36b" stroke-width="1.6" stroke-linecap="round"/></g>`,
@@ -61,6 +66,10 @@ const X={
  drops:`<path d="M23 7q2 3 0 4.6q-2-1.6 0-4.6zM18 11q1.6 2.4 0 3.7q-1.6-1.3 0-3.7z" fill="#7fd3ff" stroke="#3a8ab5" stroke-width=".5"/>`,
  pen:`<g transform="translate(26 -34) rotate(35)"><rect x="-2" y="-9" width="4" height="14" rx="1.4" fill="#ffd36b" stroke="#33507f" stroke-width=".8"/><path d="M-2 5l2 4.5 2-4.5z" fill="#3a0e14"/></g>`,
  mail:`<g transform="translate(26 -34)"><rect x="-9" y="-6" width="18" height="12" rx="2" fill="#fff" stroke="#33507f" stroke-width="1.1"/><path d="M-9-5l9 6 9-6" stroke="#33507f" stroke-width="1.1" fill="none"/></g>`+`<g transform="translate(-30 -30) scale(.8)"><circle r="7" fill="#3fcf6a" stroke="#145c2b" stroke-width="1"/><path d="M-3.5 0l2.5 2.8L4-3" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></g>`,
+ cat:phim(-37,-34.5,4,0,-1)+phim(-36.8,9.5,3,5,0)+keo(-26,3,-90,17,1.05),
+ live:`<g transform="translate(30 -37)"><rect x="-14" y="-5.5" width="28" height="11" rx="5.5" fill="#ff3b4e" stroke="#7a0f1c" stroke-width="1"/><circle cx="-8.5" r="2" fill="#fff"/><text x="3" y="2.5" text-anchor="middle" textLength="15" lengthAdjust="spacingAndGlyphs" font-size="7" font-weight="800" fill="#fff" font-family="system-ui,sans-serif">LIVE</text></g>`,
+ trung:keo(-27,-9,-16,20,1.05)+`<g transform="translate(30 -31) rotate(7)"><rect x="-12" y="-8.5" width="24" height="17" rx="2" fill="#151a2b" stroke="#ffe27a" stroke-width="1.8"/>${star(0,0,1.25)}</g>`,
+ raReel:keo(-26,-3,-14,3,1)+reel(28,-7,10,1.15)+star(-32,-33,.6)+star(33,-36,.8),
  moon:`<g transform="translate(-32 -34)"><path d="M4-6a7 7 0 1 0 0 12a5.5 5.5 0 1 1 0-12z" fill="#fff3b0" stroke="#a88a00" stroke-width=".8"/></g>`
 };
 /* đồ riêng của từng chú: vẽ trên thân (trước) hoặc sau thân */
@@ -79,6 +88,8 @@ const ACC={
  xo:{front:`<g stroke="#b9c6de" stroke-width=".8" fill="none" opacity=".9"><path d="M-40-50l16 16M-40-50v22M-40-50h22"/><path d="M-40-41q5 0 7-7M-40-34q9 1 12-12M-40-36.5q6.5 0 9.5-9.5"/></g>`+
    `<g transform="translate(-22 6) rotate(-20)"><path d="M0 7v11" stroke="#6b4a2a" stroke-width="3.2" stroke-linecap="round"/><circle r="7.5" fill="#e6fbff" fill-opacity=".45" stroke="#33507f" stroke-width="2.2"/><path d="M-3.5-3a5 5 0 0 1 4-2" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></g>`+
    `<g transform="translate(22 8) rotate(10)"><rect x="-6" y="-7" width="12" height="15" rx="1.4" fill="#eef3fb" stroke="#33507f" stroke-width=".9" transform="rotate(-8)"/><rect x="-6" y="-8" width="12" height="15" rx="1.4" fill="#fff" stroke="#33507f" stroke-width=".9"/><path d="M-3.5-4h7M-3.5-1h7M-3.5 2h5" stroke="#33507f" stroke-width=".8"/></g>`},
+ cat:{front:`<g transform="translate(0 -31) rotate(-5)"><g stroke="#a47a42" stroke-width="1.2" stroke-linejoin="round"><rect x="-15" y="-4" width="30" height="7.5" rx="1.6" fill="#fff"/><path d="M-10.5-4h5l-3.5 7.5h-5zM-.5-4h5L1 3.5h-5zM9.5-4h4.5L10.5 3.5h-5z" fill="#151a2b" stroke="none"/></g>`+
+   `<g transform="translate(-14.5 -4.5) rotate(-17)" stroke="#a47a42" stroke-width="1.2" stroke-linejoin="round"><rect y="-6.5" width="31" height="6.5" rx="1.6" fill="#fff"/><path d="M3.5-6.5h5l3.5 6.5H7zM13.5-6.5h5L22 0h-5zM23.5-6.5h4L30.5-1v1H27z" fill="#151a2b" stroke="none"/></g><circle cx="-14" cy="-4" r="2" fill="#ff5b3d" stroke="#151a2b" stroke-width=".8"/></g>`},
  vat:{front:`<path d="M-17-23q17-6 34 0" stroke="#5f6f00" stroke-width="3.2" fill="none"/><path d="M15-23l8-4M15-22l8 2" stroke="#5f6f00" stroke-width="2" stroke-linecap="round"/>`+
    `<g transform="translate(22 -2) rotate(-12)"><path d="M-6-4q6 3 12 0v6q-6 3-12 0z" fill="#ffd23f" stroke="#8a6d00" stroke-width="1"/>${T(-2.6,3,7,'#8a6d00','T')}</g>`}
 };
@@ -116,6 +127,10 @@ const SPEC={
   {n:'Quét bài',e:'side',m:'hum',x:''},
   {n:'Biên tập',e:'focus',m:'tongue',b:'knit',x:X.pen},
   {n:'Đã lên bài',e:'happy',m:'grin',x:X.mail}]},
+ 'Ma Cắt':{c:'#f4dfb6',dk:'#7a5528',lt:'#ffffff',acc:'cat',job:'cắt best cut livestream',moods:[
+  {n:'Đang cắt',e:'focus',m:'tongue',x:X.cat+X.live},
+  {n:'Trúng đoạn hay',e:'star',m:'grin',x:X.trung},
+  {n:'Ra reel',e:'happy',m:'grin',x:X.raReel}]},
  'Ma Quỹ':{c:'#f2cf3a',dk:'#8a6d00',lt:'#fff4c2',acc:'quy',job:'ngân sách',moods:[
   {n:'Đếm quỹ',e:'focus',m:'hum',x:X.coins},
   {n:'Vượt ngân sách',e:'wide',m:'o',b:'worried',x:X.overArrow},
