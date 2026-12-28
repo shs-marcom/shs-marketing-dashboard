@@ -14,13 +14,14 @@
  *  - Ma Bút: rà nội dung trước khi phát hành, bộ lọc từ khóa + Claude (file MaBut.gs); nhãn mục đích, học từ bài đã đăng, đề xuất định kỳ (file MaButHoc.gs); checklist tiêu chí, chuẩn kênh, SEO, AI search (file MaButCheck.gs).
  *  - Ma Xó: bàn điều khiển agent đăng bài nội bộ, nhật ký, mail báo bài; gửi mail thay Ma Cắt (file MaXo.gs).
  *  - Ma Cắt: tự gửi mail best cut khi folder Drive có số mới, theo lịch của Google (file MaCat.gs).
+ *  - Đèn trạng thái các Ma trên trang chủ, mail cảnh báo khi có lỗi mới (file TrangThai.gs).
  *  - Trạm lắng nghe: đọc số liệu SHS Listening qua SLGoc.gs (tệp riêng, không có trong repo) (file Langnghe.gs).
  *
  * Cài đặt: xem README.md trong repo. Chạy hàm setup() MỘT LẦN, đọc key chủ trong Nhật ký thực thi.
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.13.0';
+var API_VERSION = '2.14.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -144,6 +145,7 @@ function route_(b) {
   if (action.indexOf('mabut.') === 0) { requirePerm_(s, 'mabut.edit'); return maButRoute_(action, s, b); } // Ma Bút rà nội dung (MaBut.gs)
   switch (action) {
     case 'me': return { ok: true, user: publicUser_(s) };
+    case 'hub.status': requirePerm_(s, 'hub'); return hubStatus_(); // đèn trạng thái các Ma (TrangThai.gs)
     case 'logout': CacheService.getScriptCache().remove('sess_' + b.token); return { ok: true };
     case 'key.self': return changeOwnKey_(s, b);
     case 'data': requirePerm_(s, 'product'); return getData_(s);

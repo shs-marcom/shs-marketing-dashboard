@@ -161,6 +161,20 @@ dd{margin:0}
 .who.ghost{background:transparent;border:1px dashed #7d8fb8;color:#cfd8ee}
 .moods{display:inline-flex;gap:2px;vertical-align:middle;margin:0 6px 4px 0}.moods svg{width:30px;height:32px}
 .agrow{display:block;margin-bottom:4px}
+/* đèn trạng thái các Ma */
+.lamps{background:#0c2047;border:1px solid var(--hline);border-radius:14px;padding:12px 14px;margin:12px 0 4px}
+.lamps h2{font-size:16px;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.lamps h2 span{font-size:13px;font-weight:400;color:var(--mute)}
+.lrow{display:flex;flex-wrap:wrap;gap:8px}
+.lbtn{display:inline-flex;align-items:center;gap:7px;background:#0d2150;color:var(--hink);border:1px solid var(--hline);border-radius:999px;padding:5px 12px 5px 7px;font:600 14px/1.3 inherit;font-family:inherit;cursor:pointer}
+.lbtn:hover,.lbtn:focus-visible{border-color:var(--or);outline:none}
+.lamp{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;font:800 12px/1 system-ui,sans-serif;color:#06152f;flex:none}
+.lamp.xanh{background:#4CD787}.lamp.vang{background:#FFC83D}.lamp.do{background:#FF6B5E}.lamp.xam{background:#8a99bb}
+.lnote{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:5px;font-size:14.5px}
+.lnote li{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:start}
+.lnote .lamp{margin-top:2px}
+.lst{display:flex;gap:7px;align-items:flex-start;font-size:14px;color:var(--mute);margin:2px 0 8px}
+.lampG text{font:800 10px system-ui,sans-serif;fill:#06152f}
 footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--hbg2)}
 </style>
 </head>
@@ -175,6 +189,7 @@ footer{color:var(--dim);font-size:13px;padding:18px 16px 30px;background:var(--h
   <p class="sub">Trang chủ TT.Marcom: mỗi khoang tàu là một mảng việc. Phi hành gia là người, các chú Ma là agent, cùng làm việc trên tàu.</p>
   <div id="banner"></div>
   <div class="stats" id="stats"></div>
+  <section class="lamps" id="lamps" aria-label="Đèn trạng thái các Ma" hidden></section>
 </div></header>
 
 <div class="map"><div class="wrap mapgrid"><div>
@@ -257,6 +272,12 @@ const lines = v => String(v||'').split(/\n+/).map(x=>x.trim()).filter(Boolean);
 const parts = l => l.split('|').map(x=>x.trim());
 const initials = n => n.split(/\s+/).map(w=>w[0]||'').join('').toUpperCase().slice(0,2);
 let ROWS = null, HUBUSER = null;
+/* Đèn trạng thái (máy chủ chấm mỗi giờ, xem apps-script/TrangThai.gs). Máy chủ chưa có đèn thì trang giữ như cũ. */
+let LAMPS = null;
+const LAMP = {xanh:['✓','đúng nhịp','#4CD787'],vang:['!','cần để ý','#FFC83D'],do:['×','có lỗi','#FF6B5E'],xam:['–','đang tắt hoặc chưa nối','#8a99bb']};
+const lampOf = n => LAMPS && LAMPS.items.find(x=>x.ten===n);
+const lampDot = m => `<span class="lamp ${m}" role="img" aria-label="${LAMP[m][1]}">${LAMP[m][0]}</span>`;
+const lampSvg = (m,x,y) => `<g class="lampG" transform="translate(${x},${y})"><circle r="7" fill="${LAMP[m][2]}" stroke="#0a1a3c" stroke-width="2"/><text y="3.6" text-anchor="middle">${LAMP[m][0]}</text></g>`;
 const MLC_NAME = 'Ma Lôm Côm'; /* Ma đi khắp tàu, không đứng yên trong khoang (xem phần Ma Lôm Côm) */
 function buildK(rows){
  const by = Object.fromEntries((rows||[]).map(r=>[r.id,r]));
@@ -267,7 +288,8 @@ function buildK(rows){
   const people=lines(r.people).map(l=>{const p=parts(l);const av=(p.find(x=>/^ảnh\s*:/i.test(x))||'').replace(/^ảnh\s*:\s*/i,'');return [p[0],p.slice(1).filter(x=>!/^ảnh\s*:/i.test(x)).join(' | '),av]});
   /* Ma đứng yên trong khoang của mình (tối đa 2 Ma đang chạy). Người đi lại, xem phần Phi hành gia. */
   const ants=agent.filter(a=>a[0]!==MLC_NAME).map(a=>({t:'a',n:a[0],b:initials(a[0])})).slice(0,2);
-  return Object.assign({},L,{name:r.name||L.name,st:STATE_OF(r.state),stt:r.label||r.state||'',agent,people,sys:lines(r.sys),next:r.next||'',ants});
+  const hong=LAMPS&&LAMPS.items.some(x=>x.khoang===L.id&&x.mau==='do');
+  return Object.assign({},L,{name:r.name||L.name,st:STATE_OF(r.state),stt:hong?'Cần xem lại':r.label||r.state||'',agent,people,sys:lines(r.sys),next:r.next||'',ants});
  });
 }
 let K = buildK(null);
@@ -436,6 +458,7 @@ $('chambers').innerHTML=K.map(k=>{
   <rect class="cav" x="${k.x-k.rx+14}" y="${k.y-k.ry+6}" width="${2*k.rx-28}" height="${2*k.ry-12}" rx="30" fill="url(#cav)" stroke="${col}" stroke-width="${run?3.5:2.5}" ${k.st==='plan'||k.st==='empty'?'stroke-dasharray="9 7"':''}/>
   <text class="lbl" x="${k.x}" y="${k.y-k.ry+30}" text-anchor="middle">${esc(k.name)}</text>
   ${k.prop?props[k.prop](k.x,k.y):''}
+  ${(x=>x?lampSvg(x.mau,k.x-k.rx+34,k.y-k.ry+24):'')(LAMPS&&LAMPS.items.find(x=>x.khoang===k.id&&!k.agent.some(a=>a[0]===x.ten)))}
   <g transform="translate(${k.x},${k.y+k.ry-16})"><rect x="${-chipW/2}" y="-11" width="${chipW}" height="20" rx="10" fill="${run?'#F7941D':k.st==='sys'?'#14427f':'#16244a'}" stroke="${col}" ${k.st==='plan'?'stroke-dasharray="3 3"':''}/><text class="chip" y="4" text-anchor="middle" fill="${run?'#2a1300':'#dce6ff'}">${esc(k.stt)}</text></g>
  </g>`}).join('');
 
@@ -447,8 +470,10 @@ const moodsOf=n=>{let L=[];
  if(n===MLC_NAME&&window.MLC)L=['Khen','Soi','Hóa đá'].map(m=>[MLC.draw(m),m]);
  else if(window.MAG&&MAG.has(n))L=MAG.spec(n).moods.map((m,i)=>[MAG.draw(n,i),m.n]);
  return L.length?`<span class="moods">${L.map(([svg,t])=>`<span title="${esc(n+': '+t)}">${svg}</span>`).join('')}</span>`:''};
-const card=(k,pid)=>`<article class="card" ${pid?`id="${pid}"`:''}>${st(k)}<h3>${esc(k.name)}</h3><dl>
- ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="agrow"><span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span>${moodsOf(a[0])} ${esc(a[1])}</span>`).join(''):'Chưa có')}
+const lampLine=x=>x?`<span class="lst">${lampDot(x.mau)}<span>${esc(x.chu)}</span></span>`:'';
+const roomLamp=k=>LAMPS&&LAMPS.items.find(x=>x.khoang===k.id&&!k.agent.some(a=>a[0]===x.ten));
+const card=(k,pid)=>`<article class="card" ${pid?`id="${pid}"`:''}>${st(k)}<h3>${esc(k.name)}</h3>${lampLine(roomLamp(k))}<dl>
+ ${row('Agent',k.agent.length?k.agent.map(a=>`<span class="agrow"><span class="who ${a[2]==='a'?'ai':'ghost'}">${esc(a[0])}${a[2]==='g'?' (đề xuất)':''}</span>${moodsOf(a[0])} ${lampLine(lampOf(a[0]))}${esc(a[1])}</span>`).join(''):'Chưa có')}
  ${row('Người',k.people.length?k.people.map(p=>`<span class="who" data-p="${esc(p[0])}" role="button" tabindex="0" title="Xem thẻ ${esc(p[0])}">${esc(p[0])}</span>${esc(p[1])}`).join('<br>'):'Chưa cập nhật')}
  ${k.sys.length?row('Hệ thống',k.sys.map(esc).join('<br>')):''}
  ${k.next?row('Tiếp theo',esc(k.next)):''}</dl>${(k.links||[]).filter(l=>!HUBUSER||SHS.canPage(HUBUSER,l[0])).map(l=>`<a class="lnk" href="${l[0]}">${esc(l[1])} →</a>`).join('<br>')}</article>`;
@@ -463,7 +488,24 @@ $('stats').innerHTML=S.map(([n,t,on])=>`<div class="stat ${on?'on':''}"><b>${n}<
 
 buildCrew();
 bind();
+drawLamps();
 }
+
+/* ===== Bảng đèn trạng thái dưới tiêu đề ===== */
+function drawLamps(){const box=$('lamps');if(!LAMPS||!LAMPS.items.length){box.hidden=true;return;}
+ const xau=LAMPS.items.filter(x=>x.mau==='do'||x.mau==='vang').sort((a,b)=>(a.mau==='do'?0:1)-(b.mau==='do'?0:1));
+ const at=LAMPS.at, luc=at.slice(11,16)+(at.slice(0,10)===LAMPS.now.slice(0,10)?'':' ngày '+at.slice(8,10)+'/'+at.slice(5,7));
+ box.hidden=false;
+ box.innerHTML=`<h2>${LAMPS.cu?'Đèn trạng thái chưa cập nhật':xau.length?xau.length+' chỗ cần xem':'Các Ma đang chạy đúng nhịp'}<span>Kiểm tra lúc ${esc(luc)}</span></h2>
+  <div class="lrow">${LAMPS.items.map(x=>`<button type="button" class="lbtn" data-k="${esc(x.khoang)}" title="${esc(x.chu)}">${lampDot(x.mau)}${esc(x.ten)}</button>`).join('')}</div>
+  ${xau.length?`<ul class="lnote">${xau.map(x=>`<li>${lampDot(x.mau)}<span><b>${esc(x.ten)}:</b> ${esc(x.chu)}</span></li>`).join('')}</ul>`:''}`;
+ box.querySelectorAll('.lbtn').forEach(b=>b.addEventListener('click',()=>pick(b.dataset.k,true)));}
+/* Lần kiểm đã cũ hơn 2 giờ trong khung 7h–21h (lịch chạy mỗi giờ) thì không tin đèn nữa: chuyển hết sang xám. */
+function setLamps(d){if(!d||!Array.isArray(d.items)||!d.items.length||!d.at)return;
+ const ms=t=>Date.parse(t.slice(0,16)+':00Z'),h=+d.now.slice(11,13);
+ const cu=(ms(d.now)-ms(d.at))>(h>=9&&h<22?2:12)*36e5;
+ const items=d.items.filter(x=>LAMP[x.mau]).map(x=>cu?Object.assign({},x,{mau:'xam',chu:'Chưa có lần kiểm mới. Trước đó: '+x.chu}):x);
+ LAMPS={at:d.at,now:d.now,cu,items};K=buildK(ROWS);render();}
 
 /* ===== Phi hành gia: mỗi người chỉ ở 1 khoang tại một thời điểm, đi qua lại các khoang mình phụ trách,
  * thỉnh thoảng mặc đồ phi hành gia ra ngoài tàu làm việc rồi quay về. Ma đứng ở khoang của mình. ===== */
@@ -476,6 +518,7 @@ function relayout(id,d){const k=byId(id);if(!k)return;const figs=[...(AG[id]||[]
 function figEl(inner,name,person){const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','pp'+(person?' person':''));
  if(person){g.setAttribute('data-p',name);g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label','Xem thẻ '+name);}
  g.innerHTML=`<g class="ppi"><g transform="scale(${SC})">${inner}</g></g>`+(name?`<text class="tag" y="40" text-anchor="middle">${esc(name)}</text>`:'')
+  +(!person&&lampOf(name)?lampSvg(lampOf(name).mau,17,-27):'')
   +(person?`<g transform="translate(12,-43) scale(.78)"><g class="emo"><path d="M-12-11h24a8 8 0 0 1 8 8v4a8 8 0 0 1-8 8H-4l-6 6 1-6h-3a8 8 0 0 1-8-8v-4a8 8 0 0 1 8-8z" fill="#fff" stroke="#c9d6f2" stroke-width="1"/><text x="0" y="3.4" text-anchor="middle"></text></g></g>`:'');$('crew').appendChild(g);return g;}
 function buildCrew(){
  GEN++;clearInterval(TICK);$('crew').innerHTML='';AG={};OCC={};CREW=[];
@@ -606,6 +649,7 @@ MOBILE.addEventListener?MOBILE.addEventListener('change',relayoutShip):MOBILE.ad
  ROWS = T.rows||[]; K = buildK(ROWS); render();
  /* Số thật trên Bảng việc cho câu nói của Ma Lôm Côm; lỗi thì Ma nói câu chung. */
  if(SHS.can(user,'kanban')) SHS.api('kanban.board',{}).then(d=>{KBP={};(d.people||[]).forEach(x=>{KBP[x.title]=x;});}).catch(()=>{});
+ SHS.api('hub.status',{}).then(setLamps).catch(()=>{});
  $('note').textContent = 'Cập nhật ' + (T.at ? T.at.split('-').reverse().join('/') : '–') + '.';
 })();
 }

@@ -21,7 +21,8 @@ var MAXO = {
   // Người gửi email. Người nhận đặt trong Script property ở mục "to", cách nhau dấu phẩy, không ghi vào mã.
   MAIL: {
     maxo: { name: 'Ma Xó', to: 'MAXO_MAIL_TO', count: 'MAXO_MAIL_', perDay: 5 },
-    macat: { name: 'Ma Cắt', to: 'MACAT_MAIL_TO', count: 'MACAT_MAIL_', perDay: 3 }
+    macat: { name: 'Ma Cắt', to: 'MACAT_MAIL_TO', count: 'MACAT_MAIL_', perDay: 3 },
+    tau: { name: 'Tàu Marcom', to: 'TT_MAIL_TO', count: 'TT_MAIL_', perDay: 3, noiBo: true } // chỉ TrangThai.gs dùng, phiên Ma Xó không gọi được
   },
   BOT_DAYS: 60,          // phiên Ma Xó hết hạn sau 60 ngày, cấp lại trên trang Ma Xó
   TYPES: ['Đăng thêm', 'Gỡ bài hẹn'],
@@ -268,7 +269,7 @@ function maXoBotLog_(b) {
  *  của từng tên, lời gọi không đổi được người nhận. Mỗi tên có bộ đếm và mức tối đa riêng mỗi ngày. */
 function maXoBotMail_(b) {
   var id = String(b.sender || 'maxo');
-  if (!Object.prototype.hasOwnProperty.call(MAXO.MAIL, id)) throw apiError_('Tên người gửi email không hợp lệ.', 'bad_input');
+  if (!Object.prototype.hasOwnProperty.call(MAXO.MAIL, id) || MAXO.MAIL[id].noiBo) throw apiError_('Tên người gửi email không hợp lệ.', 'bad_input');
   var lock = lock_();
   try { return maXoGuiMail_(id, b.subject, b.html); } finally { lock.releaseLock(); }
 }

@@ -715,6 +715,7 @@ function mtCacheGet_() {
  * b.kinds: ['Tuần','Tháng','Quý'] (mặc định cả ba). b.force: viết lại kể cả khi đã có bản Claude đủ kỳ.
  */
 function marcomInsightPending_(s, b) {
+  PropertiesService.getScriptProperties().setProperty(TT.P_MASO, nowIso_()); // đèn trạng thái của Ma Số
   var kinds = (b && b.kinds && b.kinds.length ? b.kinds : INS_KINDS).filter(function (k) { return INS_KINDS.indexOf(k) >= 0; });
   var data = marcomOverview_(s, { fresh: true });
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
