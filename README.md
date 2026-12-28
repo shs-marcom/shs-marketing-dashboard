@@ -228,3 +228,10 @@ Dán đè `Code.gs` (Mã.gs), `Kanban.gs`, `MaLomCom.gs`, `MaXo.gs`, `MarcomTong
 - Chặn chèn công thức vào Sheet (`safeCell_`), sửa/xóa thảo luận Bảng việc trong khóa, escape mã thẻ trên Bảng việc, tắt chạy công thức trong lưới Quản trị dữ liệu.
 - Overview: bỏ tên Ngân hàng TMCP Sài Gòn - Hà Nội (SHB) trước khi dò SHS, giống SHS Listening (25/12); chuẩn hóa tiêu đề và sắc thái trước khi lọc.
 - Sukien.gs: chiều GA4 nào lỗi thì giữ số cũ của chiều đó.
+
+## API 2.12.0 (Ma Cắt gửi mail bằng tên riêng, 28/12/2026)
+
+1. Script properties: thêm `MACAT_MAIL_TO` (người nhận, cách nhau dấu phẩy). `MAXO_MAIL_TO` giữ nguyên.
+2. Dán đè `Code.gs` (Mã.gs), `MaXo.gs`, Lưu, **Quản lý các bản triển khai → Phiên bản mới**.
+
+Mail đi từ tài khoản triển khai Apps Script, hiện tên "Ma Cắt", tối đa 3 mail/ngày. Gọi từ `maxo.html?ma=1` trên trình duyệt đã cấp phiên Ma Xó: `await MAXO.mail(tiêu đề, html, 'macat')`.
