@@ -54,7 +54,7 @@ var DB_LT = { CHO: 'Chờ duyệt', LICH: 'Đã lên lịch', DANG: 'Đang đăn
 var DB_BAI_COLS = [
   ['id', 'ID'], ['nguon', 'Nguồn'], ['ten', 'Tên bài'], ['goc', 'Caption Facebook đã duyệt'], ['tep', 'Ảnh, video (JSON)'],
   ['nguoiDuyetGoc', 'Ai duyệt nội dung gốc'], ['xacNhan', 'Cần xác nhận trước khi đăng'], ['status', 'Trạng thái'],
-  ['by', 'Người nhập'], ['at', 'Nhập lúc'], ['duyetBy', 'Người duyệt đăng'], ['duyetAt', 'Duyệt lúc'], ['van', 'Vân tay lúc duyệt'], ['note', 'Ghi chú'], ['rev', 'Bản'], ['bang', 'Ảnh chụp lúc duyệt']
+  ['by', 'Người nhập'], ['at', 'Nhập lúc'], ['duyetBy', 'Người duyệt đăng'], ['duyetAt', 'Duyệt lúc'], ['van', 'Vân tay lúc duyệt'], ['note', 'Ghi chú'], ['rev', 'Bản'], ['bang', 'Ảnh chụp lúc duyệt'], ['boKenh', 'Kênh không đề xuất và lý do (JSON)']
 ];
 var DB_LUOT_COLS = [
   ['id', 'ID'], ['bai', 'ID bài'], ['kenh', 'Kênh'], ['tieuDe', 'Tiêu đề'], ['noiDung', 'Nội dung'], ['the', 'Hashtag'],
@@ -139,7 +139,7 @@ function dbState_(s) {
   luot.forEach(function (l) { l.so = dbJson_(l.so, {}); l.dong = dbJson_(l.dong, []); (theoBai[l.bai] = theoBai[l.bai] || []).push(l); });
   var bai = dbDocBai_().map(function (x) {
     return { id: x.id, nguon: x.nguon, ten: x.ten, goc: x.goc, tep: dbJson_(x.tep, []), nguoiDuyetGoc: x.nguoiDuyetGoc, xacNhan: x.xacNhan,
-      status: x.status, by: x.by, at: x.at, duyetBy: x.duyetBy, duyetAt: x.duyetAt, note: x.note, rev: x.rev, bang: x.bang, luot: theoBai[x.id] || [],
+      status: x.status, by: x.by, at: x.at, duyetBy: x.duyetBy, duyetAt: x.duyetAt, note: x.note, rev: x.rev, bang: x.bang, boKenh: dbJson_(x.boKenh, {}), luot: theoBai[x.id] || [],
       vuong: x.status === DB_ST.CHO ? dbLyDoDuyet_(x, theoBai[x.id] || []) : [] };
   });
   bai.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
@@ -205,6 +205,9 @@ function dbLuu_(s, b) {
     var daDuyet = x.status === DB_ST.OK;
     x.ten = (String(b.ten || '').trim() || mbFirstLine_(goc)).slice(0, 150); x.goc = goc; x.tep = JSON.stringify(tep);
     x.nguoiDuyetGoc = String(b.nguoiDuyetGoc || '').trim().slice(0, 100); x.bang = /^[-\w]{20,}$/.test(String(b.bang || '')) ? String(b.bang) : '';
+    var bo = {}, boCu = dbJson_(x.boKenh, {});   // vì sao Ma Loa không đề xuất kênh này; kênh người dùng tự bỏ thì không ghi
+    Object.keys(DB.KENH).forEach(function (k) { var v = ban[k] || {}, l = !v.dang && (v.viBo !== undefined ? v.viBo : boCu[k]); if (l) bo[k] = String(l).slice(0, 160); });
+    x.boKenh = Object.keys(bo).length ? JSON.stringify(bo) : '';
     x.status = b.gui ? DB_ST.CHO : DB_ST.NHAP; x.duyetBy = ''; x.duyetAt = ''; x.van = ''; x.rev = String((+x.rev || 0) + 1);
     if (daDuyet) x.note = 'Sửa sau khi duyệt lúc ' + now.slice(0, 16).replace('T', ' ') + ', cần duyệt lại.';
     luot = luot.filter(function (l) { return l.bai !== x.id; }).concat(dbTaoLuot_(x, ban));
@@ -260,12 +263,14 @@ function dbLyDoDuyet_(x, luot) {
   if (!ten) o.push('Chưa ghi ai đã duyệt nội dung');
   else if (!ds.some(function (d) { return d.toLowerCase() === ten.toLowerCase(); })) o.push(ten + ' chưa có trong danh sách người duyệt');
   if (x.xacNhan) o.push('Cần xác nhận số liệu: ' + x.xacNhan);
+  var bo = dbJson_(x.boKenh, {}); Object.keys(bo).forEach(function (k) { ban[k] = { dang: false, viBo: bo[k] }; });
   luot.forEach(function (l) { if (l.status !== DB_LT.HUY) ban[l.kenh] = { dang: true, tieuDe: l.tieuDe, noiDung: l.noiDung, the: dbThe_(l.the), soan: l.soan }; });
   return o.concat(dbLyDoBan_(ban, x.goc, dbJson_(x.tep, [])));
 }
 function dbLyDoBan_(ban, goc, tep) {
   var o = [], kiem = dbKiemHet_(ban, goc, tep);
   Object.keys(DB.KENH).forEach(function (k) {
+    if (ban[k] && !ban[k].dang && /^AI đang bận/.test(ban[k].viBo || '')) o.push('Bài chưa được AI xét có hợp ' + DB.KENH[k] + ' không');
     if (!ban[k] || !ban[k].dang) return;
     if (k !== 'fb' && ban[k].soan === 'Mẫu tạm') o.push('Bản ' + DB.KENH[k] + ' chưa được AI viết lại');
     kiem[k].forEach(function (v) { if (v.muc !== 'tin') o.push(DB.KENH[k] + ': ' + v.chu); });
@@ -623,7 +628,7 @@ function dbNhapBestCut_(d) {
     // Bản cũ của Ma Cắt để chung một danh sách cho mọi reel: không tách được thì gắn cho tất cả.
     var xn = (Array.isArray(r.canXacNhan) ? r.canXacNhan : chung).join('; ');
     var soan = goc ? dbSoan_(goc, tep) : null, x = { id: newId_(), nguon: 'Ma Cắt', ten: String(r.ten).slice(0, 150), goc: goc, tep: JSON.stringify(tep), nguoiDuyetGoc: '',
-      xacNhan: xn, status: goc ? DB_ST.CHO : DB_ST.NHAP, by: 'Ma Cắt', at: nowIso_(), duyetBy: '', duyetAt: '', van: '', note: goc ? '' : 'Thiếu caption, cần bổ sung.', rev: '1' };
+      xacNhan: xn, status: goc ? DB_ST.CHO : DB_ST.NHAP, by: 'Ma Cắt', at: nowIso_(), duyetBy: '', duyetAt: '', van: '', note: goc ? '' : 'Thiếu caption, cần bổ sung.', rev: '1', boKenh: soan ? JSON.stringify(dbViBo_(soan.ban)) : '' };
     var vuong = soan ? dbVuong_(x, soan) : ['thiếu caption'], tuDong = dbProp_(DB.P_BC) === 'tudong' && !vuong.length, mau = tuDong ? dbMau_() : null, lock = lock_();
     try {
       var bai = dbDocBai_(), luot = dbDocLuot_();

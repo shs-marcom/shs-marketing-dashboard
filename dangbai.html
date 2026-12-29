@@ -129,7 +129,7 @@ pre.full{white-space:pre-wrap;font:inherit;font-size:13.5px;margin:0;overflow-wr
           <div class="chip" id="ai"></div>
           <input type="text" id="nguoiDuyet" placeholder="Tên người duyệt" style="margin-top:8px" hidden>
           <div id="bangO" style="margin-top:6px"></div><input type="file" id="bangChon" accept="image/jpeg,image/png" hidden>
-          <button class="btn cam to" type="button" id="soan">Soạn bản cho 3 kênh</button>
+          <button class="btn cam to" type="button" id="soan">Soạn bản từng kênh</button>
         </div>
         <div class="card" id="nhapCu" hidden><h3>Bản nháp</h3><div id="nhapDs"></div></div>
       </div>
@@ -210,7 +210,7 @@ function veXem() {
       '<div data-kiem="' + k + '">' + (b.dang ? dsKiem(F.kiem[k]) : '') + '</div>' +
       (b.dang && k !== 'fb' ? dongKhac(k, b) : '') +
       (b.dang && b.chuAnh ? '<div class="khac"><b>Chữ gợi ý trên ảnh bìa</b>' + esc(b.chuAnh) + '</div>' : '') +
-      (b.lyDo && k !== 'fb' ? '<details' + (b.dang ? '' : ' open') + '><summary>Vì sao Ma Loa viết thế này</summary><p>' + esc(b.lyDo) + (b.soan ? ' Soạn bởi ' + esc(b.soan) + '.' : '') + '</p></details>' : k === 'fb' ? '<details open style="padding-top:2px"><summary style="display:none"></summary><p>Giữ đúng chữ caption, chỉ viết hoa dòng đầu. Muốn sửa thì sửa ở ô bên trái.</p></details>' : '') + '</article>';
+      (!b.dang && b.viBo ? '<details open><summary>Vì sao Ma Loa không đề xuất kênh này</summary><p>' + esc(b.viBo.charAt(0).toUpperCase() + b.viBo.slice(1)) + '. Muốn đăng thì tick "Đăng kênh này".</p></details>' : b.lyDo && k !== 'fb' ? '<details' + (b.dang ? '' : ' open') + '><summary>Vì sao Ma Loa viết thế này</summary><p>' + esc(b.lyDo) + (b.soan ? ' Soạn bởi ' + esc(b.soan) + '.' : '') + '</p></details>' : k === 'fb' ? '<details open style="padding-top:2px"><summary style="display:none"></summary><p>Giữ đúng chữ caption, chỉ viết hoa dòng đầu. Muốn sửa thì sửa ở ô bên trái.</p></details>' : '') + '</article>';
   }).join('') + '</div>';
   veChot();
 }
@@ -253,7 +253,10 @@ $('xem').onclick = e => {
   if (s) { SUA = SUA === s.dataset.sua ? '' : s.dataset.sua; veXem(); if (SUA) $('sNd').focus(); }
   if (g) hoiGio('Giờ đăng ' + KENH[g.dataset.gio], F.ban[g.dataset.gio].gio, true).then(v => { if (v === null) return; F.ban[g.dataset.gio].gio = v; cat(); veXem(); });
 };
-$('xem').onchange = e => { const k = e.target.dataset.dang; if (k) { F.ban[k].dang = e.target.checked; veXem(); kiemLai(); } };
+$('xem').onchange = e => { const k = e.target.dataset.dang; if (!k) return; const b = F.ban[k]; b.dang = e.target.checked; if (!b.dang) b.viBo = '';
+  // Bài mở lại không còn bản của kênh đã bỏ: tick thêm thì soạn riêng kênh đó.
+  if (b.dang && !b.noiDung) lam(e.target, async () => { SHS.toast('Đang soạn bản ' + KENH[k] + ', khoảng 1 phút…'); try { const r = await api('soan', { goc: F.goc, tep: F.tep }); F.ban[k] = Object.assign(r.ban[k], { dang: true }); } finally { if (!F.ban[k].noiDung) F.ban[k].dang = false; veXem(); kiemLai(); } });
+  else { veXem(); kiemLai(); } };
 $('xem').oninput = e => {
   if (!SUA || !/^s(Td|Nd|The)$/.test(e.target.id)) return; const b = F.ban[SUA];
   b.noiDung = $('sNd').value; b.the = theCua($('sThe').value); if (SUA === 'yt') { b.tieuDe = $('sTd').value; $('sDem').textContent = b.tieuDe.length + ' ký tự, nên dưới 70'; }
@@ -290,7 +293,7 @@ $('soan').onclick = () => lam($('soan'), async () => {
   if (F.ban && KS.some(k => /có sửa$/.test(F.ban[k].soan)) && !await SHS.confirm('Soạn lại?', 'Phần chữ đã sửa tay ở YouTube, LinkedIn sẽ bị thay.', 'Soạn lại')) return;
   $('soan').textContent = 'Đang soạn, khoảng 1 phút…';
   try { const r = await api('soan', { goc: F.goc, tep: F.tep }); F.ban = r.ban; F.kiem = r.kiem; F.vuong = []; SUA = ''; MO = {}; veXem(); kiemLai(true); if (innerWidth < 1080) $('xem').scrollIntoView({ behavior: 'smooth' }); }
-  finally { $('soan').textContent = 'Soạn bản cho 3 kênh'; }
+  finally { $('soan').textContent = 'Soạn bản từng kênh'; }
 });
 function xoaNhap() { F = trong(); KHAC = false; SUA = ''; cat(); veNhap(); }
 $('moi').onclick = async () => { if (F.goc && !await SHS.confirm('Bỏ bài đang soạn?', 'Phần chưa lưu sẽ mất.', 'Bỏ')) return; xoaNhap(); };
@@ -374,7 +377,7 @@ function veKet() {
 function veZalo() {
   const z = S.zalo; if (!z) return '';
   return '<div class="card"><h3>Duyệt qua bot Zalo</h3>' + (!z.co ? '<p class="phu">Chưa có bot. Super Admin tạo bot trên Zalo rồi dán token vào Script property DB_ZALO_TOKEN.</p>' :
-    '<p class="phu">' + (z.nhom ? 'Bài chờ duyệt vào nhóm Zalo do ' + esc(z.nhom.by) + ' nối. Gửi bài, sửa và duyệt ngay trong nhóm, chỉ người có tên dưới đây duyệt được.' : 'Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Muốn duyệt trong nhóm: thêm bot vào nhóm, tag bot rồi nhắn "nối nhóm".') + '</p>' +
+    '<p class="phu">' + (z.nhom ? 'Bài chờ duyệt vào nhóm Zalo do ' + esc(z.nhom.by) + ' nối. Gửi bài, sửa và duyệt ngay trong nhóm, chỉ người có tên dưới đây duyệt được.' : 'Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Muốn duyệt trong nhóm: thêm bot vào nhóm, tag bot rồi nhắn "nối nhóm".') + (z.tin >= 0 ? ' Tháng này bot đã gửi khoảng ' + z.tin.toLocaleString('vi-VN') + '/' + z.han.toLocaleString('vi-VN') + ' tin miễn phí.' : '') + '</p>' +
     z.nguoi.map(n => '<div class="tep"><span><b>' + esc(n.ten) + '</b></span>' + (n.toi || S.isSuper ? '<button class="lnk do" type="button" data-zgo="' + esc(n.kid) + '">Gỡ</button>' : '') + '</div>').join('') +
     '<button class="btn' + (z.nguoi.some(n => n.toi) ? ' nhe' : '') + '" type="button" id="zNoi" style="margin-top:10px">' + (z.nguoi.some(n => n.toi) ? 'Đổi Zalo của tôi' : 'Nối Zalo của tôi') + '</button>') + '</div>';
 }
@@ -410,7 +413,7 @@ $('v-cai').onchange = e => {
 /* ---------- Chung ---------- */
 const nut = { duyet: b => duyet(b.id, b.rev, b.xacNhan), zalo: b => nhanZalo(b),
   sua: b => { F = Object.assign(trong(), { id: b.id, rev: b.rev, goc: b.goc, tep: b.tep, nguoiDuyetGoc: b.nguoiDuyetGoc, bang: b.bang ? { id: b.bang, ten: 'đã đính' } : null, ban: {} });
-    KS.forEach(k => { const x = b.luot.find(y => y.kenh === k && y.status !== 'Đã hủy'); F.ban[k] = x ? { dang: true, tieuDe: x.tieuDe, noiDung: x.noiDung, the: theCua(x.the), soan: x.soan, gio: x.cach === 'Người chọn' ? x.gio : '', dongDau: x.dong || [] } : { dang: false, tieuDe: '', noiDung: k === 'fb' ? hoa(b.goc) : '', the: [], soan: '' }; });
+    KS.forEach(k => { const x = b.luot.find(y => y.kenh === k && y.status !== 'Đã hủy'); F.ban[k] = x ? { dang: true, tieuDe: x.tieuDe, noiDung: x.noiDung, the: theCua(x.the), soan: x.soan, gio: x.cach === 'Người chọn' ? x.gio : '', dongDau: x.dong || [] } : { dang: false, viBo: (b.boKenh || {})[k] || '', tieuDe: '', noiDung: k === 'fb' ? hoa(b.goc) : '', the: [], soan: '' }; });
     if (!b.luot.length) F.ban = null; KHAC = false; SUA = ''; doi('dang'); veNhap(); kiemLai(true); scrollTo({ top: 0 }); },
   tralai: async b => { const c = await SHS.modal({ title: 'Trả lại bài', html: '<div class="chip" style="margin-bottom:10px">' + ['Sửa câu chữ', 'Kiểm lại số liệu', 'Đổi ảnh, video', 'Chưa đăng lúc này'].map(t => '<button type="button" aria-pressed="false" data-ly="' + t + '">' + t + '</button>').join('') + '</div><label class="f" for="hoiO">Ghi rõ thêm nếu cần</label><textarea id="hoiO" rows="3"></textarea>',
       onOpen: bg => { bg.querySelectorAll('[data-ly]').forEach(n => { n.onclick = () => n.setAttribute('aria-pressed', n.getAttribute('aria-pressed') !== 'true'); }); },

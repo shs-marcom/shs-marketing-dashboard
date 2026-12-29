@@ -250,6 +250,19 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.19.0 (Ma Loa: bot Zalo gửi ít tin hơn, nói tự nhiên hơn, tự chọn kênh hợp nội dung, 29/12/2026)
+
+- Mỗi bài đúng một tin tóm tắt: giờ dự kiến và dòng đầu từng kênh, điểm nên xem lại, link `#bai=` để xem đủ. Nhiều bài cùng lúc thì ghép chung tin.
+- Bản sửa: một tin, kèm nguyên văn phần vừa sửa, làm ngay trong lượt nhận tin. Bỏ các tin báo đã nhận; chỉ hỏi khi thiếu caption. Bài được sửa trên trang thì chỉ báo ngắn mã mới.
+- Đăng xong mọi kênh mới báo, gộp một tin. Kênh lỗi hoặc cần người xem thì báo ngay.
+- Một vòng gửi, sửa một lần, duyệt, đăng tốn 4 tin; mỗi lần sửa thêm là một tin.
+- Lời bot viết sẵn trong mã, đổi câu mở theo mã bài (`dbzCau_`), không gọi AI.
+- Chọn kênh: AI xét luôn trong lượt soạn bài (`DB_HOP` ở DangBaiKenh.gs là tiêu chí). Kênh không hợp thì không tạo lượt đăng, lý do lưu ở cột cuối tab Bài và hiện trên trang, trong tin chờ duyệt. AI bận thì chỉ để Facebook, best cut không tự đăng.
+- `thêm LinkedIn`, `bỏ YouTube`, `chỉ đăng Facebook`: đổi kênh bằng một câu, ra mã mới, phải duyệt lại. Bản của kênh bị bỏ giữ 6 giờ nên thêm lại không gọi AI. Bài đã duyệt thì người duyệt chỉ bớt được kênh. Caption có dòng đầu hoặc dòng cuối dặn kênh thì làm theo.
+- Sửa chữ theo lời nhắn dùng Flash Lite trước, để dành lượt model viết hay cho lúc soạn bài. Bản sửa rơi mất nhiều chữ hoặc đụng kênh không được nhờ thì bỏ phần đó.
+- `xem 4821`, `xem 4821 LinkedIn`: gửi nguyên văn cho người không mở được dashboard. Lời cảm ơn, chuyện phiếm thì bot không đáp.
+- Thẻ Cài đặt hiện số tin đã gửi trong tháng so với hạn mức 3.000 (`DB_ZALO_DEM`, đếm gần đúng).
+
 ## API 2.18.0 (Ma Loa: gửi và duyệt bài trong nhóm Zalo, 29/12/2026)
 
 - File mới `DangBaiNhom.gs`. Thêm bot vào nhóm, người đã nối Zalo tag bot và nhắn `nối nhóm`; từ đó bài chờ duyệt vào nhóm. `gỡ nhóm` để quay lại nhắn riêng. Mỗi lúc một nhóm.
@@ -270,7 +283,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - An toàn: quyền Quản lý được kiểm lại ở mỗi tin trả lời; mã bài gắn với đúng bản đã gửi, bài sửa sau đó phải duyệt bằng mã mới; "ok nhưng..." không được tính là duyệt.
 - 2.17.1: nhận tin bằng webhook, địa chỉ `/exec?zalo=<khóa>`; khóa máy tự tạo, nằm ở Script property `DB_ZALO_KHOA`. Bản 2.17.0 hỏi tin mỗi phút bằng `getUpdates` nên bỏ sót tin. Bấm "Nối Zalo của tôi" là đăng ký lại địa chỉ, cần làm sau khi đổi token hoặc tạo deployment mới.
 - Lịch mỗi phút (`dbZalo`) chỉ để gửi bài mới chờ duyệt, gửi xong tự tắt.
-- Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng. Một bài ba kênh tốn 5 tin trở lên cho mỗi người duyệt.
+- Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng.
 
 ## API 2.16.0 (Ma Loa: giao diện mới, duyệt theo Zalo, chuẩn viết từng kênh, 29/12/2026)
 
