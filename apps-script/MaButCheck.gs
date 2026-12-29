@@ -128,9 +128,9 @@ function mbChannelKey_(kind, channel) {
 var MB_KENH = {
   fb: { ten: 'Fanpage Facebook', nguyen_tac: [
     'Người đọc là nhà đầu tư cá nhân, đang lướt nhanh: giải thích thuật ngữ bằng một vế ngắn, mỗi bài một ý.',
-    'Dòng đầu viết hoa hết, dưới 100 ký tự, nói thẳng kết quả, con số hoặc câu hỏi người đọc đang có. Không mở bằng tên chương trình, lời chào hay khẩu hiệu.',
-    'Caption ngắn: bài ảnh dưới khoảng 90 tiếng, reel khoảng 50–90 tiếng. Phần cần giải thích dài đưa vào album ảnh hoặc video.',
-    'Ảnh, album, video là nội dung chính; link chỉ là đường đi tiếp, đặt cuối bài. Reel dưới 90 giây.',
+    'Dòng đầu viết hoa hết, dưới 100 ký tự, nói thẳng kết quả hoặc con số. Câu hỏi chỉ nên dùng cho video. Không mở bằng "SHS Research |", tên chương trình, lời chào hay khẩu hiệu.',
+    'Độ dài theo nội dung: đủ ý thì dừng, mỗi đoạn 1–2 câu, ý chính nằm trong ba dòng đầu. Reel nên viết ngắn hơn bài ảnh vì người xem đang xem video.',
+    'Có từ ba ảnh thật thì đăng album, ưu tiên hơn một ảnh thiết kế. Link chỉ là đường đi tiếp, đặt cuối bài. Reel dưới 90 giây.',
     'Một lời kêu gọi, nói rõ bấm vào được gì. Câu hỏi cuối bài phải là câu hỏi thật; không "like nếu", "share ngay", "tag bạn bè" (Facebook giảm hiển thị).',
     '2–4 hashtag ở cuối: một thương hiệu, một chương trình hoặc chủ đề. Hashtag để phân loại, không phải để tăng tiếp cận.',
     'Chữ trên ảnh tối đa khoảng 8 chữ, bổ sung chứ không chép lại dòng đầu. Trích video thì phải thêm phần giải thích của SHS, không đăng lại nguyên của người khác.'] },
@@ -197,7 +197,7 @@ var MB_AI_SEARCH = [
 ];
 
 /** Dòng đầu mở bằng tên chương trình, nhãn hoặc khuôn gọi tên chủ đề. */
-function mbMoDauKem_(d) { return /^[^A-Za-zÀ-ỹ0-9]*(\[|\(?livestream|market navigator|stock story|điểm tin|cập nhật|bức tranh|toàn cảnh|góc nhìn từ|những điều cần biết)/i.test(String(d || '')) || /bức tranh .* qua góc nhìn/i.test(d); }
+function mbMoDauKem_(d) { return /^[^A-Za-zÀ-ỹ0-9]*(\[|\(?livestream|market navigator|stock story|shs research|điểm tin|cập nhật|bức tranh|toàn cảnh|góc nhìn từ|những điều cần biết)/i.test(String(d || '')) || /bức tranh .* qua góc nhìn/i.test(d); }
 /** Số tiếng của phần chữ, không tính link và hashtag. */
 function mbSoTieng_(t) { return (String(t).replace(/https?:\/\/\S+|#\S+/g, ' ').match(/[A-Za-zÀ-ỹ0-9][^\s]*/g) || []).length; }
 function mbFirstLine_(text) { var l = String(text).split(/\n/).filter(function (x) { return x.trim(); }); return l.length ? l[0].trim() : ''; }
@@ -212,7 +212,7 @@ function mbChannelChecks_(text, key, kw) {
   if (key === 'fb') {
     add(first.length <= 100, 'Dòng mở đầu ngắn, nêu ý chính (≤ 100 ký tự)', 'Dòng đầu ' + first.length + ' ký tự: tách ý chính thành câu mở ngắn');
     add(!mbMoDauKem_(first), 'Dòng đầu nói ý chính, không phải tên chương trình', 'Đưa ý chính lên đầu, tên chương trình và ngày xuống sau');
-    add(mbSoTieng_(raw) <= 120, 'Caption ngắn (nên dưới khoảng 90 tiếng)', 'Đang khoảng ' + mbSoTieng_(raw) + ' tiếng: chuyển phần giải thích sang album ảnh hoặc video');
+    add(mbSoTieng_(raw) <= 400, 'Caption không quá dài (≤ 400 tiếng)', 'Đang khoảng ' + mbSoTieng_(raw) + ' tiếng: chuyển bớt phần giải thích sang album ảnh hoặc video');
     add(f.tags <= 4, 'Không quá 4 hashtag', 'Đang có ' + f.tags + ' hashtag: giữ 2–4 hashtag đúng chủ đề');
     add(!bait, 'Không có câu kéo tương tác (like nếu, share ngay, tag bạn bè)', 'Thay bằng một câu hỏi thật để mời bình luận');
     add(!/https?:\/\//.test(raw) || f.len < 200, 'Link không chiếm vai trò chính', 'Bài chèn link thường ít hiển thị: cân nhắc để link ở bình luận đầu hoặc dùng ảnh có QR');
