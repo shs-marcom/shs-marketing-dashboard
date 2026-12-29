@@ -498,7 +498,7 @@ function autoMatchAdmin_(admins, typed) {
 function autoAIGuess_(posts, warnings) {
   var out = {};
   var conf;
-  try { conf = mbAIConf_(); } catch (e) { return out; }
+  try { conf = mbAIConf_('phanloai'); } catch (e) { return out; }
   if (!conf.ok) return out;
   var q = {};
   try { readQueue_().forEach(function (r) { q[r.key] = r; }); } catch (e) { return out; }

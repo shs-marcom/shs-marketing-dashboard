@@ -240,7 +240,7 @@ function maButReview_(s, b) {
   var hits = mbRuleHits_(text);
   var pChecks = mbPurposeChecks_(text, purpose, cmp);
   var cChecks = mbChannelChecks_(text, chKey, keyword);
-  var conf = mbAIConf_(), AIN = conf.name;
+  var conf = mbAIConf_('ra'), AIN = conf.name;
   var out = { ok: true, rules: hits, ai: null, aiNote: '', aiName: AIN,
     purpose: { chon: chosen, dung: purpose, kiem_tra: pChecks }, style: mbhPublicCmp_(cmp),
     kenh: { key: chKey, ten: MB_KENH[chKey] ? MB_KENH[chKey].ten : '' } };
@@ -302,7 +302,7 @@ function maButReview_(s, b) {
     out.aiNote = String(e && e.message || e) + ' Dưới đây là kết quả bộ lọc nhanh, không tính lượt.';
     return finish(null);
   }
-  if (conf.modelUsed) out.aiNote = 'Model chính đang quá tải nên Ma Bút dùng model dự phòng ' + conf.modelUsed + '.';
+  if (conf.modelUsed && /lite/.test(conf.modelUsed)) out.aiNote = 'Hai bản Gemini tốt hơn đã hết lượt hôm nay hoặc quá tải, nên bài này do ' + mbTenModel_(conf) + ' rà. Đọc kỹ hơn bình thường.';
   if (!wantFix) out.ai.ban_sua = '';
   return finish(out.ai);
 }
