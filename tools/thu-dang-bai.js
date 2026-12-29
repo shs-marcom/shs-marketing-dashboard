@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo'];
 const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo'.split(' ');
+const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -33,7 +33,7 @@ function may(o) {
   o = o || {};
   const fb = [['Post ID', 'Ngày đăng', 'Link', 'Lượt xem', 'Cảm xúc', 'Bình luận', 'Chia sẻ']].concat(o.fb || []);
   let lanAI = 0;
-  const g = giaLap({ dongBang: true, bayGio: o.bayGio || '2026-12-29T09:00', props: Object.assign({ GEMINI_API_KEY: o.ai ? 'k' : '', DB_MAIL_TO: 'a@b.vn' }, o.props),
+  const g = giaLap({ diaChi: o.diaChi, dongBang: true, bayGio: o.bayGio || '2026-12-29T09:00', props: Object.assign({ GEMINI_API_KEY: o.ai ? 'k' : '', DB_MAIL_TO: 'a@b.vn' }, o.props),
     sheetNgoai: { '1lIYlT_HAJ428XF5wWet0xfj9L8pcKrBu8T655acQE6I': { FB_Bai_viet: fb, YT_Video: [['Video ID', 'Ngày đăng', 'Link', 'Lượt xem', 'Lượt thích', 'Bình luận']], Phan_loai_noi_dung: [['Kênh', 'ID']] } },
     mang(url, opt) {
       if (/generativelanguage/.test(url)) { if (o.model && o.model.test(url)) return { code: 429, text: '{"error":{"message":"quota"}}' }; const r = o.ai[Math.min(lanAI++, o.ai.length - 1)]; return r ? { code: 200, text: JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(r) }] } }] }) } : { code: 400, text: '{}' }; }
@@ -197,27 +197,29 @@ ca('Chế độ tự động nhưng chưa có AI: không tự đăng', () => { c
 ca('Bài có mục cần xác nhận: phải tick mới duyệt được', () => { const x = may({ ai: [AI_TOT] }); x.m.dbNhapBestCut_(BC()); const c = x.api('sep', 'state').bai.find(y => y.ten === 'REE'); return /cần xác nhận/.test(loi(() => x.api('ql', 'duyet', { id: c.id, rev: c.rev }))) && x.api('ql', 'duyet', { id: c.id, rev: c.rev, xacNhan: true }).ok; });
 ca('File Ma Cắt bản cũ (chưa có caption): vào nháp, ghi thiếu caption', () => { const x = may(); x.m.dbNhapBestCut_({ ngay: '2026-12-28', reels: [{ ten: 'A', dai: '1:57', id: 'C'.repeat(33) }], canXacNhan: ['Reel REE: 27.400 tỷ'] }); const b = x.api('sep', 'state').bai[0]; return b.status === 'Nháp' && /caption/.test(b.note) && /27\.400/.test(b.xacNhan); });
 
+ca('Không để lại Script property trống (trang Cài đặt dự án sẽ không cho lưu)', () => { const x = may({ ai: [AI_TOT] }), r = x.nhap(); x.api('sep', 'kenhthat', { kenh: [] }); x.api('sep', 'cachduyet', { cach: 'hai', nguoi: '' }); x.api('sep', 'huy', { id: r.id }); const t = Object.keys(x.g.props).filter(k => /^DB_/.test(k) && x.g.props[k] === ''); return !t.length || t; });
 console.log('— Duyệt qua bot Zalo');
 /* Zalo giả: hop = tin người duyệt nhắn, chưa đọc; gui = tin bot đã gửi. Token giả để kiểm không bị lộ. */
 const TK = '123456:' + 'Z'.repeat(40);
 function zalo(o) {
-  o = o || {}; const hop = [], gui = []; let n = 0;
-  const x = may({ ai: [AI_TOT], props: Object.assign({ DB_ZALO_TOKEN: TK }, o.props), mang(url, opt) {
+  o = o || {}; const gui = [], dat = []; let n = 0;
+  const x = may({ ai: [AI_TOT], diaChi: o.diaChi, props: Object.assign({ DB_ZALO_TOKEN: TK }, o.props), mang(url, opt) {
     const v = /zaloplatforms\.com\/bot(.+)\/(\w+)$/.exec(url), p = JSON.parse(opt.payload || '{}'); if (!v) return { nem: 'lạ ' + url };
     if (o.hong) return o.hong(v[2]);
     if (v[1] !== TK) return { text: '{"ok":false,"error_code":401,"description":"Unauthorized"}' };
     if (v[2] === 'getMe') return { text: '{"ok":true,"result":{"id":"1","account_name":"bot.x","display_name":"Bot Ma Loa SHS"}}' };
-    if (v[2] === 'getUpdates') return { text: hop.length ? JSON.stringify({ ok: true, result: o.lap ? hop[0] : hop.shift() }) : '{"ok":false,"error_code":408,"description":"Request timeout"}' };
+    if (v[2] === 'setWebhook') { dat.push(p); return { text: '{"ok":true,"result":{"url":"u","verification":{"ok":false,"status_code":302,"outcome":"webhook.http.other"}}}' }; }
     if (v[2] === 'sendMessage') { if (p.text.length > 2000) return { nem: 'dài quá' }; gui.push(p); return { text: '{"ok":true,"result":{"message_id":"m"}}' }; }
     return { nem: 'lạ' };
   } });
-  const nhan = (ai, chu, loai) => { hop.push({ message: { from: { id: ai, display_name: 'A', is_bot: false }, chat: { id: ai, chat_type: loai || 'PRIVATE' }, text: chu, message_id: 'm' + n++, date: 1 }, event_name: 'message.text.received' }); };
+  // Zalo gọi doPost ngay khi có tin; khoa: đổi khóa để thử người ngoài giả làm Zalo.
+  const nhan = (ai, chu, loai, khoa, ma) => JSON.parse(x.m.doPost({ parameter: { zalo: khoa || (dat.length ? new URL(dat[dat.length - 1].url).searchParams.get('zalo') : '') }, postData: { contents: JSON.stringify({ ok: true, result: { message: { from: { id: ai, display_name: 'A', is_bot: false }, chat: { id: ai, chat_type: loai || 'PRIVATE' }, text: chu, message_id: ma || 'm' + n++, date: 1 }, event_name: 'message.text.received' } }) } }));
   const phut = (k) => { for (let i = 0; i < (k || 1); i++) { x.g.tua(1); x.m.dbZalo(); } };
-  const noi = (vai, id) => { const r = x.api(vai, 'zalo.ma'); nhan(id, r.ma); phut(); return r; };
+  const noi = (vai, id) => { const r = x.api(vai, 'zalo.ma'); nhan(id, r.ma); return r; };
   const cuoi = () => gui.length ? gui[gui.length - 1].text : '', lich = () => x.g.trig.filter(t => t.getHandlerFunction() === 'dbZalo').length;
   const ma = () => { const h = gui.map(t => /^\[(\d{4})\] CHỜ DUYỆT/.exec(t.text)).filter(Boolean); return h.length ? h[h.length - 1][1] : ''; };
   const hoi = (ai, chu) => { const k = gui.length; nhan(ai, chu); phut(); return gui.slice(k).map(t => t.text).join('\n---\n'); };
-  return Object.assign(x, { hop, gui, nhan, phut, noi, cuoi, lich, ma, hoi });
+  return Object.assign(x, { dat, gui, nhan, phut, noi, cuoi, lich, ma, hoi });
 }
 ca('Chưa có token: mọi thứ chạy như cũ, không gọi Zalo, không tạo lịch', () => { const x = may({ ai: [AI_TOT] }), r = x.nhap(); x.chay(30); return !x.g.goi.some(c => /zalo/.test(c.url)) && !x.g.trig.length && x.api('sep', 'state').zalo.co === false && !!loi(() => x.api('sep', 'zalo.ma')) && !!r.id; });
 ca('Nối tài khoản bằng mã 6 số, mã chỉ dùng một lần', () => { const x = zalo(), r = x.noi('ql', 'z1'); const a = /Đã nối Zalo này với Huệ/.test(x.cuoi()), b = /không đúng/.test(x.hoi('z2', r.ma)); return r.bot === 'Bot Ma Loa SHS' && a && b && x.api('sep', 'state').zalo.nguoi.map(n => n.ten).join() === 'Huệ'; });
@@ -233,11 +235,14 @@ ca('Bài sửa sau khi gửi: mã cũ không duyệt được, bot gửi bản m
 ca('Bài đã duyệt trên trang: trả lời sau được báo ai đã duyệt, không duyệt lại', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const m = x.ma(); x.api('sep', 'duyet', r); x.g.tua(4); return /Hiệp đã duyệt/.test(x.hoi('z1', 'ok ' + m) || (x.chay(15), x.cuoi())) || x.cuoi(); });
 ca('Mất quyền Quản lý hoặc bị khóa key: tin Zalo hết hiệu lực ngay', () => ['Quyền', 'Trạng thái'].every(c => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const o = x.g.sheet.getSheetByName('Key').o; o[2][o[0].indexOf(c)] = c === 'Quyền' ? 'dangbai:lam' : 'Khóa'; const t = x.hoi('z1', 'ok ' + x.ma()); return x.bai(r.id).status === 'Chờ duyệt' && /không còn quyền/.test(t) && !x.api('sep', 'state').zalo.nguoi.length; }));
 ca('Người lạ nhắn "ok": không duyệt, trả lời một lần; tin trong nhóm bị bỏ qua', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const a = x.hoi('la', 'ok ' + x.ma()), b = x.hoi('la', 'ok ' + x.ma()); x.nhan('z1', 'ok ' + x.ma(), 'GROUP'); x.phut(); return /chưa nối/.test(a) && !b && x.bai(r.id).status === 'Chờ duyệt'; });
-ca('Zalo trả lặp một tin: chỉ xử lý một lần, không quẩn', () => { const x = zalo({ lap: true }), r = x.api('ql', 'zalo.ma'); x.nhan('z1', r.ma); x.phut(3); return x.gui.length === 1 || x.gui.length; });
+ca('Zalo gửi lại cùng một tin (vì nhận 302): chỉ xử lý một lần', () => { const x = zalo(), r = x.api('ql', 'zalo.ma'); for (let i = 0; i < 3; i++) x.nhan('z1', r.ma, 'PRIVATE', '', 'cung-ma'); return x.gui.length === 1 || x.gui.length; });
+ca('Đăng ký địa chỉ nhận tin: đúng /exec, khóa dài, không đổi khóa khi bấm lại', () => { const x = zalo(); x.api('ql', 'zalo.ma'); x.api('ql', 'zalo.ma'); const a = x.dat.map(d => d.url); return a.length === 2 && a[0] === a[1] && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec\?zalo=[0-9a-f]{64}$/.test(a[0]) || a; });
+ca('Sai khóa, thiếu khóa, gói tin lạ: không xử lý, không lộ gì', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const k = x.gui.length, a = x.nhan('z1', 'ok ' + x.ma(), 'PRIVATE', 'sai'), y = zalo(), b = JSON.parse(y.m.doPost({ parameter: { zalo: 'undefined' }, postData: { contents: '{}' } })), c = JSON.parse(x.m.doPost({ parameter: { zalo: x.g.props.DB_ZALO_KHOA }, postData: { contents: '{"ok":true}' } })); return JSON.stringify([a, b, c]) === '[{"ok":false},{"ok":false},{"ok":true}]' && x.bai(r.id).status === 'Chờ duyệt' && x.gui.length === k || [a, b, c]; });
+ca('Địa chỉ dashboard không phải /exec: báo lỗi, không đăng ký', () => { const x = zalo({ diaChi: 'https://script.google.com/macros/s/x/dev' }); return /Không lấy được địa chỉ/.test(loi(() => x.api('ql', 'zalo.ma'))) && !x.dat.length; });
 ca('Bài cần xác nhận số: "ok" thường chưa duyệt, phải ghi xác nhận', () => { const x = zalo(); x.noi('ql', 'z1'); x.m.dbNhapBestCut_(BC()); x.phut(); const c = x.api('sep', 'state').bai.find(b => b.xacNhan), m = JSON.parse(x.g.props.DB_ZALO_BAI).find(d => d.id === c.id).ma; const t = x.hoi('z1', 'ok ' + m); if (x.bai(c.id).status !== 'Chờ duyệt' || !/cần xác nhận/.test(t)) return t; x.hoi('z1', 'ok ' + m + ' xác nhận'); return x.bai(c.id).status === 'Đã duyệt'; });
 ca('Zalo hỏng: vẫn lưu, vẫn duyệt được trên trang; không lộ token ở lỗi hay nhật ký', () => { let hong = false; const x = zalo({ hong: null }); x.noi('ql', 'z1'); const y = zalo({ props: { DB_ZALO_NGUOI: '{"z1":{"kid":"k2","ten":"Huệ"}}' }, hong: () => ({ nem: 'Address unavailable: https://bot-api.zaloplatforms.com/bot' + TK + '/x' }) }), r = y.nhap(); y.phut(5); const e = loi(() => y.api('ql', 'zalo.ma')); y.api('sep', 'duyet', r); return y.bai(r.id).status === 'Đã duyệt' && /mất kết nối/.test(e) && !/ZZZ/.test(e + JSON.stringify(y.g.sheet)) || e; });
 ca('Token sai: báo rõ khi bấm nối', () => /token không đúng/.test(loi(() => zalo({ props: { DB_ZALO_TOKEN: 'sai' } }).api('ql', 'zalo.ma'))));
-ca('Lịch mỗi phút chỉ bật khi có bài chờ, hết bài thì tự tắt', () => { const x = zalo(); x.noi('ql', 'z1'); x.phut(17); const a = x.lich(); const r = x.nhap(), b = x.lich(); x.phut(); x.hoi('z1', 'ok ' + x.ma()); x.phut(); return a === 0 && b === 1 && x.lich() === 0 && !!r.id || [a, b, x.lich()]; });
+ca('Lịch mỗi phút chỉ bật khi có bài chờ, hết bài thì tự tắt', () => { const x = zalo(); x.noi('ql', 'z1'); const a = x.lich(); const r = x.nhap(), b = x.lich(); x.phut(); return a === 0 && b === 1 && x.lich() === 0 && !!r.id || [a, b, x.lich()]; });
 ca('Chế độ duyệt ngoài trang, bài sạch lên lịch ngay: bot không nhắn thừa', () => { const x = zalo({ props: ZALO }); x.noi('ql', 'z1'); const k = x.gui.length, r = x.nhap(); x.api('lam', 'lenlich', r); x.phut(2); return x.gui.length === k; });
 ca('Nối lại bằng Zalo khác thì Zalo cũ mất quyền; gỡ của người khác cần Super', () => { const x = zalo(); x.noi('ql', 'z1'); x.noi('ql', 'z2'); const n = x.api('sep', 'state').zalo.nguoi.length; x.noi('sep', 'z3'); return n === 1 && !!loi(() => x.api('ql', 'zalo.go', { kid: 'k1' })) && !!x.api('sep', 'zalo.go', { kid: 'k2' }).ok && x.api('sep', 'state').zalo.nguoi.map(y => y.ten).join() === 'Hiệp'; });
 

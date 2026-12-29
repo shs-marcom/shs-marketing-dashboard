@@ -99,6 +99,8 @@ function dangBaiRoute_(action, s, b) {
 /* ---------------- Đọc, ghi ---------------- */
 
 function dbProp_(k) { return String(maXoProps_().getProperty(k) || ''); }
+/** Trống thì xóa hẳn: trang Cài đặt dự án không cho lưu khi có dòng trống. */
+function dbGhiProp_(k, v) { if (v) maXoProps_().setProperty(k, v); else maXoProps_().deleteProperty(k); }
 function dbJson_(t, macDinh) { try { return JSON.parse(t) || macDinh; } catch (e) { return macDinh; } }
 function dbDocBai_() { return readTable_(sheet_(DB.SHEET_BAI, DB_BAI_COLS), DB_BAI_COLS).map(function (r) { DB_BAI_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
 function dbDocLuot_() { return readTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), DB_LUOT_COLS).map(function (r) { DB_LUOT_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
@@ -111,7 +113,7 @@ function dbGhiLuot_(rows) {
     var g = l.status === DB_LT.LICH ? l.gio : (l.status === DB_LT.DANG ? '0' : '');   // Đang đăng: phải quay lại xem
     if (g && (!ke || g < ke)) ke = g;
   });
-  maXoProps_().setProperty(DB.P_KE, ke);
+  dbGhiProp_(DB.P_KE, ke);
 }
 function dbTim_(rows, id, ten) {
   var hit = rows.filter(function (r) { return r.id === String(id || ''); })[0];
@@ -295,7 +297,7 @@ function dbCachDuyet_(s, b) {
   if (['hai', 'zalo'].indexOf(b.cach) < 0) throw apiError_('Cách duyệt không hợp lệ.', 'validation');
   var ds = String(b.nguoi || '').split(',').map(function (t) { return t.trim().slice(0, 40); }).filter(Boolean);
   if (b.cach === 'zalo' && !ds.length) throw apiError_('Ghi ít nhất một người được duyệt.', 'validation');
-  maXoProps_().setProperty(DB.P_DUYET, b.cach); maXoProps_().setProperty(DB.P_NGUOI, ds.join(', '));
+  maXoProps_().setProperty(DB.P_DUYET, b.cach); dbGhiProp_(DB.P_NGUOI, ds.join(', '));
   log_(s.name, 'dangbai.cachduyet', b.cach + ': ' + ds.join(', '));
   return { ok: true };
 }
@@ -409,7 +411,7 @@ function dbKenhThat_(s, b) {
       luot.forEach(function (l) { if (l.bai === x.id && l.status === DB_LT.LICH) { l.status = DB_LT.CHO; l.gio = ''; l.cach = ''; l.lyDo = ''; } });
     });
     if (n) { dbGhiBai_(bai); dbGhiLuot_(luot); }
-    maXoProps_().setProperty(DB.P_THAT, k.join(','));
+    dbGhiProp_(DB.P_THAT, k.join(','));
   } finally { lock.releaseLock(); }
   log_(s.name, 'dangbai.kenhthat', k.join(', ') || 'không kênh nào');
   return { ok: true, that: k, duyetLai: n };
@@ -492,7 +494,7 @@ function dbQuet() {
   var now = nowIso_(), h = +now.slice(11, 13);
   maXoProps_().setProperty(DB.P_NHIP, now);   // đèn trạng thái xem lịch còn chạy không
   if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
-  ttThu_(function () { dbzQuet_(true); });   // lúc không có bài chờ, 15 phút đọc tin Zalo một lần
+  ttThu_(dbZalo);
   var ke = dbProp_(DB.P_KE);
   if (!ke || ke > now.slice(0, 16)) return;
   var t0 = Date.now();

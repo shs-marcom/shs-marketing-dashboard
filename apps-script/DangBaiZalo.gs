@@ -9,8 +9,10 @@
  * Mã 4 số gắn với đúng bản đã gửi: bài sửa sau khi gửi thì mã cũ không duyệt được, bot gửi bản mới kèm mã mới.
  * Bot chỉ nghe chat riêng, không nghe trong nhóm.
  *
- * Nhận tin bằng getUpdates (hỏi định kỳ), không dùng webhook: Apps Script trả lời bằng chuyển hướng 302 và không đọc
- * được header nên không kiểm được tin có phải từ Zalo. Lịch mỗi phút (dbZalo) chỉ tồn tại khi có bài chờ hoặc mã nối.
+ * Nhận tin bằng webhook: Zalo gọi thẳng địa chỉ /exec kèm khóa bí mật trên địa chỉ (?zalo=...), vì Apps Script không đọc
+ * được header. Không dùng getUpdates: Zalo không giữ tin gửi lúc không có ai đang hỏi, hỏi mỗi phút là mất tin (29/12/2026).
+ * Apps Script chạy xong doPost rồi mới trả 302, Zalo không đi theo 302 nên có thể báo webhook lỗi và gửi lại; tin trùng
+ * bị chặn theo message_id. Lịch mỗi phút (dbZalo) chỉ để gửi bài mới chờ duyệt, gửi xong thì tự tắt.
  *
  * Bật: dán token vào Script property DB_ZALO_TOKEN. Tắt: xóa property đó.
  * ========================================================================= */
@@ -20,12 +22,11 @@ var DBZ = {
   P_NGUOI: 'DB_ZALO_NGUOI',     // JSON { id Zalo: { kid, ten } }
   P_BAI: 'DB_ZALO_BAI',         // JSON [{ ma, id, rev, cho, gui, lan, luc }], bài gần nhất ở cuối
   P_LICH: 'DB_ZALO_LICH',       // '1' khi lịch mỗi phút đang bật
-  P_MA: 'DB_ZALO_MA',           // tới lúc nào còn mã nối đang chờ
+  P_KHOA: 'DB_ZALO_KHOA',       // khóa bí mật trên địa chỉ webhook, máy tự tạo
   URL: 'https://bot-api.zaloplatforms.com/bot',
   TRANG: 'https://shs-marcom.github.io/shs-marketing-dashboard/dangbai.html',
   DAI: 1900,                    // Zalo nhận tối đa 2.000 ký tự một tin
-  NHO: 60,                      // số mã giữ lại để trả lời "bài này đã xử lý"
-  NGHE_MAU: 180                 // sau chừng này phút thì 5 phút mới hỏi tin một lần
+  NHO: 60                       // số mã giữ lại để trả lời "bài này đã xử lý"
 };
 var DBZ_HD = 'Cách trả lời:\n• ok 4821: duyệt bài mã 4821\n• trả 4821 lý do: gửi lại người nhập\n• ds: xem các bài đang chờ';
 
@@ -45,7 +46,6 @@ function dbzGoi_(viec, p) {
   try { j = JSON.parse(res.getContentText()); } catch (e) { j = null; }
   if (j && j.ok) return j.result;
   var ma = j && j.error_code || res.getResponseCode();
-  if (viec === 'getUpdates' && +ma === 408) return null;   // không có tin mới
   throw dbLoi_('Zalo báo lỗi ' + ma + ' (' + viec + '): ' + (+ma === 401 || +ma === 404 ? 'token không đúng hoặc đã đổi' : +ma === 429 ? 'hết lượt tin của tháng' : dbSach_(j && j.description || 'không rõ lý do')) + '.', true);
 }
 function dbzNhan_(id, chu) { dbzCat_(chu).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); }); }
@@ -74,7 +74,7 @@ function dbzDanhDau_(bai) {
   });
   var bo = ds.length - DBZ.NHO; ds = ds.filter(function (d) { return d.cho || bo-- <= 0; });
   if (JSON.stringify(ds) !== cu) dbzGhi_(DBZ.P_BAI, ds);
-  if (ds.some(function (d) { return d.cho; })) dbzLich_(true);
+  if (dbzConGui_(ds)) dbzLich_(true);
 }
 function dbzMa_(ds) {
   for (var i = 0; i < 200; i++) { var m = String(1000 + Math.floor(Math.random() * 9000)); if (!ds.some(function (d) { return d.ma === m; })) return m; }
@@ -89,25 +89,19 @@ function dbzLich_(bat) {
   else maXoProps_().deleteProperty(DBZ.P_LICH);
 }
 
-/** Lịch gọi: gửi bài mới chờ duyệt, rồi đọc tin trả lời. */
-function dbZalo() { dbzQuet_(false); }
-/** ngay = true: đọc tin dù không có bài chờ (dbQuet gọi 15 phút một lần, để người duyệt nhắn lúc nào cũng có trả lời). */
-function dbzQuet_(ngay) {
-  if (!dbzCoBot_()) { dbzLich_(false); return; }
-  var c = CacheService.getScriptCache(), now = nowIso_();
+function dbzConGui_(ds) { return ds.some(function (d) { return d.cho && !d.gui && d.lan < 3; }); }
+
+/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 15 phút một lần, phòng khi lịch này hỏng. */
+function dbZalo() {
+  var c = CacheService.getScriptCache();
   if (c.get('dbz_chay')) return; c.put('dbz_chay', '1', 100);
-  try {
-    if (dbzBat_()) ttThu_(dbzGui_);
-    var ds = dbzBai_().filter(function (d) { return d.cho; }), noi = dbProp_(DBZ.P_MA) > now.slice(0, 16);
-    var moi = ds.some(function (d) { return !d.gui || dbMs_(now) - dbMs_(d.luc) < DBZ.NGHE_MAU * 60000; });
-    if (ngay || noi || moi || +now.slice(14, 16) % 5 === 0) dbzNghe_();
-    if (!noi && !dbzBai_().some(function (d) { return d.cho; })) dbzLich_(false);
-  } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); }
+  try { if (dbzBat_()) dbzGui_(); if (!dbzBat_() || !dbzConGui_(dbzBai_())) dbzLich_(false); }
+  catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); }
   finally { c.remove('dbz_chay'); }
 }
 
 function dbzGui_() {
-  if (!dbzBai_().some(function (d) { return d.cho && !d.gui && d.lan < 3; })) return;
+  if (!dbzConGui_(dbzBai_())) return;
   var lock = lock_(), viec = [];
   try {   // đánh dấu trước khi gửi: thà thiếu một tin còn hơn nhắn đi nhắn lại
     var bai = dbDocBai_(), luot = dbDocLuot_(), ds;
@@ -145,17 +139,21 @@ function dbzSoan_(d, x, luot) {
 
 /* ---------------- Đọc tin ---------------- */
 
-function dbzNghe_() {
-  var c = CacheService.getScriptCache(), t0 = Date.now();
-  for (var i = 0; i < 10 && Date.now() - t0 < 25000; i++) {
-    var r = dbzGoi_('getUpdates', { timeout: '2' }), ds = !r ? [] : Array.isArray(r) ? r : [r], moi = 0;
-    ds.forEach(function (u) {
-      var m = u && u.message; if (!m || !m.message_id || !m.from) return;
-      var k = 'dbz_tin_' + m.message_id; if (c.get(k)) return; c.put(k, '1', 21600); moi++;
-      try { dbzXuLy_(m); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); }
-    });
-    if (!moi) return;
-  }
+/** doPost gọi khi địa chỉ có ?zalo=. Sai khóa thì bỏ qua. Lỗi khi xử lý không trả ra ngoài. */
+function dbzHook_(khoa, body) {
+  if (!dbProp_(DBZ.P_KHOA) || khoa !== dbProp_(DBZ.P_KHOA) || !dbzCoBot_()) return { ok: false };
+  var u = body && (body.result || body), m = u && u.message, c = CacheService.getScriptCache();
+  if (!m || !m.message_id || !m.from) return { ok: true };   // Zalo gọi thử địa chỉ
+  var k = 'dbz_tin_' + m.message_id; if (c.get(k)) return { ok: true }; c.put(k, '1', 21600);
+  try { dbzXuLy_(m); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); }
+  return { ok: true };
+}
+/** Báo cho Zalo địa chỉ nhận tin. Zalo lưu địa chỉ kể cả khi lần gọi thử báo lỗi vì 302. */
+function dbzMoHook_() {
+  var url = String(ScriptApp.getService().getUrl() || '').replace(/\/a\/macros\/[^/]+\/s\//, '/macros/s/');
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)) throw apiError_('Không lấy được địa chỉ dashboard để nhận tin Zalo.', 'config');
+  if (!dbProp_(DBZ.P_KHOA)) maXoProps_().setProperty(DBZ.P_KHOA, randomToken_());
+  dbzGoi_('setWebhook', { url: url + '?zalo=' + encodeURIComponent(dbProp_(DBZ.P_KHOA)), secret_token: dbProp_(DBZ.P_KHOA) });
 }
 function dbzKhongDau_(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/\s+/g, ' ').trim(); }
 
@@ -223,11 +221,9 @@ function dbzDanhSach_() {
 function dbzMaNoi_(s) {
   if (!dbzCoBot_()) throw apiError_('Chưa có token bot Zalo. Dán token vào Script property DB_ZALO_TOKEN trước.', 'config');
   var bot;
-  try { bot = dbzGoi_('getMe'); } catch (e) { throw apiError_(e.message, 'config'); }
+  try { bot = dbzGoi_('getMe'); dbzMoHook_(); } catch (e) { throw apiError_(e.message, 'config'); }
   var ma = String(100000 + Math.floor(Math.random() * 900000));
   CacheService.getScriptCache().put('dbz_ma_' + ma, JSON.stringify({ kid: s.id, ten: s.name }), 600);
-  maXoProps_().setProperty(DBZ.P_MA, dbCong_(nowIso_(), 15));   // lâu hơn mã một chút để còn báo "mã đã hết hạn"
-  dbzLich_(true);
   return { ok: true, ma: ma, bot: String(bot && (bot.display_name || bot.account_name) || '') };
 }
 function dbzNoi_(id, ma) {

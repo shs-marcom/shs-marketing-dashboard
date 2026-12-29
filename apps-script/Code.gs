@@ -21,7 +21,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.17.0';
+var API_VERSION = '2.17.1';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -125,6 +125,7 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, error: 'Yêu cầu không hợp lệ.' });
   }
+  if (e && e.parameter && e.parameter.zalo) return json_(dbzHook_(e.parameter.zalo, body)); // tin của người duyệt từ bot Zalo (DangBaiZalo.gs)
   try {
     return json_(route_(body));
   } catch (err) {
