@@ -250,6 +250,11 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.15.1 (Ma Loa: dòng đầu viết hoa, 29/12/2026)
+
+- Caption Facebook, LinkedIn: dòng đầu tự viết hoa hết (`dbHoa_`), trừ link, hashtag, @tên. Dòng đầu dài hơn 120 ký tự thì để nguyên và nhắc tách dòng tiêu đề.
+- Tiêu đề YouTube: mặc định viết thường. Sáng thứ Hai Ma Loa so lượt xem hai kiểu tiêu đề của chính kênh, nhóm viết hoa hơn từ 25% (mỗi nhóm từ 8 video) thì đề xuất đổi.
+
 ## API 2.15.0 (Ma Loa đăng bài đã duyệt, 29/12/2026)
 
 Trang `dangbai.html`: nhập caption Facebook đã duyệt kèm ảnh, video; Ma Loa viết lại cho YouTube, LinkedIn; người có quyền Quản lý duyệt cả ba bản; máy chọn giờ, đăng, đo sau 1, 3, 7 ngày. Best cut của Ma Cắt tự vào hàng chờ duyệt. Mặc định chạy thử, chỉ Super Admin bật đăng thật từng kênh.

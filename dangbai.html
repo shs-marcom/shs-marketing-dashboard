@@ -83,7 +83,7 @@ textarea{resize:vertical}
     <div>
       <section class="card" id="nhap" hidden>
         <h2 id="nhapTen">1. Nội dung đã duyệt</h2>
-        <p>Facebook đăng đúng từng chữ bản này.</p>
+        <p>Facebook đăng đúng từng chữ bản này, riêng dòng đầu tự viết hoa.</p>
         <label class="f" for="goc">Caption Facebook đã duyệt</label>
         <textarea id="goc" rows="9" placeholder="Dán nguyên caption, kèm hashtag"></textarea>
         <label class="f">Ảnh hoặc video</label>
@@ -171,7 +171,9 @@ function kiemLai() {
   clearTimeout(henKiem); cat();
   henKiem = setTimeout(async () => { try { F.kiem = (await api('kiem', { goc: F.goc, tep: F.tep, ban: F.ban })).kiem; veKiem(); $('ktab').querySelectorAll('button').forEach(b => { const k = b.dataset.k, q = (F.kiem[k] || []).filter(x => x.muc !== 'tin').length; b.querySelector('small').textContent = F.ban[k].dang ? (q ? q + ' lưu ý' : 'sẵn sàng') : 'không đăng'; b.classList.toggle('tat', !F.ban[k].dang); }); } catch (e) { } }, 500);
 }
-$('goc').oninput = () => { F.goc = $('goc').value; if (F.ban) { F.ban.fb.noiDung = F.goc; if (K === 'fb') { $('kNd').value = F.goc; demChu(); } kiemLai(); } cat(); };
+// Bản sao của dbHoa_ (DangBaiKenh.gs): dòng đầu Facebook, LinkedIn viết hoa hết, trừ link, hashtag, @tên.
+function hoa(t) { const d = String(t || '').split('\n'), i = d.findIndex(x => x.trim()); if (i >= 0 && d[i].trim().length <= 120) d[i] = d[i].split(/(\s+)/).map(w => /^(https?:|www\.|#|@)/i.test(w) ? w : w.toUpperCase()).join(''); return d.join('\n'); }
+$('goc').oninput = () => { F.goc = $('goc').value; if (F.ban) { F.ban.fb.noiDung = hoa(F.goc); if (K === 'fb') { $('kNd').value = F.ban.fb.noiDung; demChu(); } kiemLai(); } cat(); };
 $('nguoiDuyet').oninput = () => { F.nguoiDuyetGoc = $('nguoiDuyet').value; cat(); };
 $('kDang').onchange = () => { F.ban[K].dang = $('kDang').checked; kiemLai(); veBan(); };
 $('kTd').oninput = $('kNd').oninput = $('kThe').oninput = $('kGio').oninput = () => {
@@ -258,7 +260,7 @@ $('ds').onclick = e => {
   const v = n.dataset.v, l = n.dataset.l, b = S.bai.find(x => x.id === n.dataset.b);
   lam(n, async () => {
     if (v === 'duyet') return duyet(b.id, b.rev, b.xacNhan);
-    if (v === 'sua') { F = { id: b.id, rev: b.rev, goc: b.goc, tep: b.tep, nguoiDuyetGoc: b.nguoiDuyetGoc, kiem: {}, ban: {} }; KS.forEach(k => { const x = b.luot.find(y => y.kenh === k && y.status !== 'Đã hủy'); F.ban[k] = x ? { dang: true, tieuDe: x.tieuDe, noiDung: x.noiDung, the: x.the ? x.the.split(' ') : [], soan: x.soan, gio: '' } : { dang: false, tieuDe: '', noiDung: k === 'fb' ? b.goc : '', the: [], soan: '' }; }); if (!b.luot.length) F.ban = null; K = 'fb'; veNhap(); if (F.ban) kiemLai(); $('nhap').scrollIntoView({ behavior: 'smooth' }); return; }
+    if (v === 'sua') { F = { id: b.id, rev: b.rev, goc: b.goc, tep: b.tep, nguoiDuyetGoc: b.nguoiDuyetGoc, kiem: {}, ban: {} }; KS.forEach(k => { const x = b.luot.find(y => y.kenh === k && y.status !== 'Đã hủy'); F.ban[k] = x ? { dang: true, tieuDe: x.tieuDe, noiDung: x.noiDung, the: x.the ? x.the.split(' ') : [], soan: x.soan, gio: '' } : { dang: false, tieuDe: '', noiDung: k === 'fb' ? hoa(b.goc) : '', the: [], soan: '' }; }); if (!b.luot.length) F.ban = null; K = 'fb'; veNhap(); if (F.ban) kiemLai(); $('nhap').scrollIntoView({ behavior: 'smooth' }); return; }
     if (v === 'tralai') { const c = await hoi('Trả lại bài', 'Cần sửa gì', 'text', 'Trả lại'); if (c === null) return; await api('tralai', { id: b.id, note: c }); }
     if (v === 'huybai') { if (!await SHS.confirm('Hủy bài?', esc(b.ten), 'Hủy bài', true)) return; await api('huy', { id: b.id }); }
     if (v === 'huy') await api('huy', { luot: l });
