@@ -209,6 +209,7 @@ function veXem() {
       (b.dang ? '<div class="gio"><span>' + (b.gio ? 'Đăng lúc ' + gioVN(b.gio) : 'Giờ đăng: Ma Loa chọn') + '</span><span class="hang">' + (k === 'fb' ? '' : '<button class="lnk" type="button" data-sua="' + k + '">' + (SUA === k ? 'Sửa xong' : 'Sửa chữ') + '</button>') + '<button class="lnk" type="button" data-gio="' + k + '">' + (b.gio ? 'Đổi giờ' : 'Đặt giờ') + '</button></span></div>' : '') +
       '<div data-kiem="' + k + '">' + (b.dang ? dsKiem(F.kiem[k]) : '') + '</div>' +
       (b.dang && k !== 'fb' ? dongKhac(k, b) : '') +
+      (b.dang && b.chuAnh ? '<div class="khac"><b>Chữ gợi ý trên ảnh bìa</b>' + esc(b.chuAnh) + '</div>' : '') +
       (b.lyDo && k !== 'fb' ? '<details' + (b.dang ? '' : ' open') + '><summary>Vì sao Ma Loa viết thế này</summary><p>' + esc(b.lyDo) + (b.soan ? ' Soạn bởi ' + esc(b.soan) + '.' : '') + '</p></details>' : k === 'fb' ? '<details open style="padding-top:2px"><summary style="display:none"></summary><p>Giữ đúng chữ caption, chỉ viết hoa dòng đầu. Muốn sửa thì sửa ở ô bên trái.</p></details>' : '') + '</article>';
   }).join('') + '</div>';
   veChot();
