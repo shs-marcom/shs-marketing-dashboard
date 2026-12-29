@@ -255,7 +255,8 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - File mới `DangBaiZalo.gs`. Bài vào "Chờ duyệt" thì bot nhắn đủ các bản kèm mã 4 số cho người duyệt; trả lời `ok 4821` để duyệt, `trả 4821 lý do` để gửi lại, `ds` để xem danh sách. Chỉ chat riêng, không nghe trong nhóm.
 - Bật: tạo bot ở OA Zalo Bot Manager, dán token vào Script property `DB_ZALO_TOKEN` (chỉ dán ở đây). Người có quyền Quản lý mở Ma Loa, thẻ Cài đặt, bấm "Nối Zalo của tôi" rồi nhắn mã 6 số cho bot. Tắt: xóa property.
 - An toàn: quyền Quản lý được kiểm lại ở mỗi tin trả lời; mã bài gắn với đúng bản đã gửi, bài sửa sau đó phải duyệt bằng mã mới; "ok nhưng..." không được tính là duyệt.
-- Nhận tin bằng `getUpdates` theo lịch mỗi phút (`dbZalo`), lịch chỉ tồn tại khi có bài chờ hoặc đang nối tài khoản. Không dùng webhook vì Apps Script trả 302 và không đọc được header để kiểm người gửi.
+- 2.17.1: nhận tin bằng webhook, địa chỉ `/exec?zalo=<khóa>`; khóa máy tự tạo, nằm ở Script property `DB_ZALO_KHOA`. Bản 2.17.0 hỏi tin mỗi phút bằng `getUpdates` nên bỏ sót tin. Bấm "Nối Zalo của tôi" là đăng ký lại địa chỉ, cần làm sau khi đổi token hoặc tạo deployment mới.
+- Lịch mỗi phút (`dbZalo`) chỉ để gửi bài mới chờ duyệt, gửi xong tự tắt.
 - Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng. Một bài ba kênh tốn 5 tin trở lên cho mỗi người duyệt.
 
 ## API 2.16.0 (Ma Loa: giao diện mới, duyệt theo Zalo, chuẩn viết từng kênh, 29/12/2026)

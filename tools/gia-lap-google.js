@@ -81,7 +81,7 @@
         return { getResponseCode: function () { return r.code || 200; }, getContentText: function () { return r.text || ''; }, getAllHeaders: function () { return r.head || {}; },
           getBlob: function () { return { getBytes: function () { return by; }, setName: function () { return this; } }; } };
       } },
-      ScriptApp: { getOAuthToken: function () { return 'token-gia'; }, getIdentityToken: function () { return cfg.the === undefined ? 'a.b.c' : cfg.the; }, getProjectTriggers: function () { return trig; }, deleteTrigger: function (t) { trig.splice(trig.indexOf(t), 1); },
+      ScriptApp: { getService: function () { return { getUrl: function () { return cfg.diaChi || 'https://script.google.com/macros/s/AKgia-lap_1/exec'; } }; }, getOAuthToken: function () { return 'token-gia'; }, getIdentityToken: function () { return cfg.the === undefined ? 'a.b.c' : cfg.the; }, getProjectTriggers: function () { return trig; }, deleteTrigger: function (t) { trig.splice(trig.indexOf(t), 1); },
         newTrigger: function (f) { var b = { getHandlerFunction: function () { return f; } }; ['timeBased', 'everyMinutes', 'everyHours', 'everyDays', 'atHour', 'inTimezone'].forEach(function (k) { b[k] = function () { return b; }; }); b.create = function () { trig.push(b); }; return b; } },
       MailApp: { sendEmail: function (m) { mail.push(m); } },
       ContentService: { MimeType: {}, createTextOutput: function (t) { return { setMimeType: function () { return t; } }; } },

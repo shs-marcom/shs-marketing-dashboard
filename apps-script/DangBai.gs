@@ -494,7 +494,7 @@ function dbQuet() {
   var now = nowIso_(), h = +now.slice(11, 13);
   maXoProps_().setProperty(DB.P_NHIP, now);   // đèn trạng thái xem lịch còn chạy không
   if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
-  ttThu_(function () { dbzQuet_(true); });   // lúc không có bài chờ, 15 phút đọc tin Zalo một lần
+  ttThu_(dbZalo);
   var ke = dbProp_(DB.P_KE);
   if (!ke || ke > now.slice(0, 16)) return;
   var t0 = Date.now();
