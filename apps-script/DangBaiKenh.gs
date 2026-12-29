@@ -430,6 +430,8 @@ function dbSoiFacebook() {
 }
 /** Cho AI thật viết lại một caption video cũ (ưu tiên bài trích Market Navigator), in ra để người đọc chấm. dbThuVietLite: cùng bài, ép dùng Flash Lite. */
 function dbThuVietLite() { return dbThuViet('gemini-3.5-flash-lite'); }
+function dbThuVietFlash() { return dbThuViet('gemini-3.8-flash'); }
+function dbThuVietFlash36() { return dbThuViet('gemini-3.6-flash'); }
 function dbThuViet(model) {
   model = typeof model === 'string' ? model : '';   // bấm Chạy trong trình soạn mã có thể truyền vào một đối tượng sự kiện
   var ds = dbFbCu_(100).filter(function (x) { return x.loai === 'video'; }), p = ds.filter(function (x) { return /trích/i.test(x.chu) && /(ông|bà)\s/i.test(x.chu); })[0] || ds[0];
