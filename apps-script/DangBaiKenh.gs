@@ -359,6 +359,53 @@ function dbChuanBi() {
   var o = viec.map(function (v) { try { return 'ĐẠT       ' + v[0] + ': ' + v[1](); } catch (e) { return 'CHƯA ĐẠT  ' + v[0] + ': ' + dbSach_(e && e.message || e); } });
   o.push(dbBatLich()); o = o.join('\n'); console.log(o); return o;
 }
+/* ---------------- Chạy tay để kiểm cách viết: chỉ đọc và ghi nhật ký, không đăng, không lưu gì ---------------- */
+
+/** Bài đã đăng của Fanpage, mới nhất trước: {ma, luc, chu, loai, tt (tương tác)}. */
+function dbFbCu_(toiDa) {
+  var page = dbProp_('DB_FB_PAGE') || DBK.FB_PAGE, sau = '', o = [], H = { headers: { Authorization: 'Bearer ' + dbProp_('DB_FB_TOKEN') } };
+  while (o.length < toiDa) {
+    var j = dbGoi_({ that: true, ghi: [] }, { viec: 'Facebook, đọc bài cũ', opt: H, url: DBK.FB + page + '/published_posts?limit=50&fields=' + encodeURIComponent('id,created_time,message,shares,attachments{media_type,type},reactions.limit(0).summary(total_count),comments.limit(0).summary(total_count)') + (sau ? '&after=' + encodeURIComponent(sau) : '') }).json;
+    (j.data || []).forEach(function (p) {
+      var a = p.attachments && p.attachments.data && p.attachments.data[0] || {}, t = function (x) { return x && x.summary ? +x.summary.total_count || 0 : 0; };
+      if (p.message) o.push({ ma: p.id, luc: p.created_time, chu: p.message, loai: a.media_type === 'album' ? 'nhiều ảnh' : a.media_type === 'photo' ? 'một ảnh' : /video/.test(a.media_type || '') ? 'video' : a.media_type ? 'link' : 'chữ', tt: t(p.reactions) + t(p.comments) + (p.shares ? +p.shares.count || 0 : 0) });
+    });
+    sau = j.paging && j.paging.next && j.paging.cursors ? j.paging.cursors.after : '';
+    if (!sau) break;
+  }
+  return o.slice(0, toiDa);
+}
+/** So các cách viết caption trên số thật của Fanpage. Đọc kết quả ở nhật ký thực thi. */
+function dbSoiFacebook() {
+  var ds = dbFbCu_(300), xem = {}, han = Date.now() - 3 * 86400000, L = [];
+  autoRows_(SpreadsheetApp.openById(AUTO.SRC_ID), AUTO.SRC_FB).forEach(function (r) { xem[String(r['Post ID']).split('_').pop()] = autoNum_(r['Lượt xem']); });
+  ds = ds.filter(function (p) { return Date.parse(String(p.luc).replace(/\+0000$/, 'Z')) < han; });
+  ds.forEach(function (p) { p.xem = xem[p.ma.split('_').pop()] || 0; p.dau = mbFirstLine_(p.chu); p.tieng = mbSoTieng_(p.chu); p.the = (p.chu.match(/#[^\s#]+/g) || []).length; });
+  var so = function (a) { var v = a.filter(function (p) { return p.xem > 0; }); return a.length + ' bài, tương tác ' + dbGiua_(a.map(function (p) { return p.tt; })) + ', lượt xem ' + Math.round(dbGiua_(v.map(function (p) { return p.xem; }))) + ' (' + v.length + ' bài có số)'; };
+  var chia = function (ten, f, a) { a = a || ds; L.push(ten + ' | CÓ: ' + so(a.filter(f)) + ' | KHÔNG: ' + so(a.filter(function (p) { return !f(p); }))); };
+  L.push('Tất cả: ' + so(ds) + ', từ ' + (ds.length ? ds[ds.length - 1].luc.slice(0, 10) + ' đến ' + ds[0].luc.slice(0, 10) : '-'));
+  ['một ảnh', 'nhiều ảnh', 'video', 'link', 'chữ'].forEach(function (k) { L.push(k + ': ' + so(ds.filter(function (p) { return p.loai === k; }))); });
+  ['một ảnh', 'nhiều ảnh', 'video'].forEach(function (k) {
+    var a = ds.filter(function (p) { return p.loai === k; }); if (a.length < 10) return;
+    [[0, 90], [90, 150], [150, 250], [250, 9999]].forEach(function (g) { L.push(k + ', ' + g[0] + '–' + g[1] + ' tiếng: ' + so(a.filter(function (p) { return p.tieng >= g[0] && p.tieng < g[1]; }))); });
+    chia(k + ', dòng đầu viết hoa hết', function (p) { return p.dau === p.dau.toUpperCase(); }, a);
+    chia(k + ', dòng đầu dưới 100 ký tự', function (p) { return p.dau.length < 100; }, a);
+    chia(k + ', dòng đầu có số', function (p) { return /\d/.test(p.dau); }, a);
+    chia(k + ', dòng đầu là câu hỏi', function (p) { return /\?/.test(p.dau); }, a);
+    chia(k + ', trên 4 hashtag', function (p) { return p.the > 4; }, a);
+    chia(k + ', có link', function (p) { return /https?:\/\//.test(p.chu); }, a);
+  });
+  var xep = ds.slice().sort(function (a, b) { return b.tt - a.tt; }), dong = function (p) { return p.tt + ' tt, ' + p.xem + ' xem, ' + p.loai + ', ' + p.tieng + ' tiếng, ' + p.luc.slice(0, 10) + ': ' + p.dau.slice(0, 110); };
+  L.push('CAO NHẤT'); xep.slice(0, 12).forEach(function (p) { L.push(dong(p)); });
+  L.push('THẤP NHẤT'); xep.slice(-8).forEach(function (p) { L.push(dong(p)); });
+  console.log(L.join('\n')); return L;
+}
+/** Cho AI thật viết lại caption dài nhất trong 15 bài video gần đây, in ra để người đọc chấm. */
+function dbThuViet() {
+  var p = dbFbCu_(50).filter(function (x) { return x.loai === 'video'; }).slice(0, 15).sort(function (a, b) { return b.chu.length - a.chu.length; })[0];
+  var r = dbSoan_(p.chu, [{ loai: 'video', giay: 90 }]), v = function (k) { var b = r.ban[k]; return '== ' + k + ' (' + b.soan + ', đăng: ' + b.dang + ')\nPhương án: ' + (b.dongDau || []).join(' / ') + '\nChữ ảnh bìa: ' + (b.chuAnh || '') + '\nTiêu đề: ' + b.tieuDe + '\n' + b.noiDung + '\n' + b.the.join(' ') + '\nVì sao: ' + b.lyDo + '\nKiểm: ' + (r.kiem[k] || []).map(function (x) { return x.muc + ' ' + x.chu; }).join('; '); };
+  var o = '== GỐC\n' + p.chu + '\n\n' + v('yt') + '\n\n' + v('li'); console.log(o); return o;
+}
 /** Object → GraphQL literal. { e: 'x' } là enum. */
 function dbGql_(v) {
   if (Array.isArray(v)) return '[' + v.map(dbGql_).join(', ') + ']';

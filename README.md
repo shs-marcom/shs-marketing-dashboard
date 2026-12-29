@@ -256,6 +256,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - Cách duyệt (Super Admin chọn ở Cài đặt): mặc định mọi bài có người duyệt trên trang; hoặc "đã duyệt trên Zalo" thì người nhập tự lên lịch bài sạch, bài có điểm lệch vẫn phải chờ. Script properties `DB_DUYET`, `DB_NGUOI_DUYET`.
 - Chuẩn viết Facebook, YouTube, LinkedIn viết lại, nằm ở `MB_KENH` trong `MaButCheck.gs`, dùng chung cho Ma Bút và Ma Loa. Sửa một chỗ là cả hai đổi.
 - Lời dặn viết lại: mỗi kênh một luận điểm, 3 phương án dòng đầu, gợi ý chữ trên ảnh bìa. Sửa lỗi bản LinkedIn viết thường đầu câu.
+- Chạy tay trong trình soạn mã, chỉ đọc: `dbSoiFacebook` so các cách viết trên số của Fanpage, `dbThuViet` cho AI viết lại một caption cũ.
 
 ## API 2.15.1 (Ma Loa: dòng đầu viết hoa, 29/12/2026)
 

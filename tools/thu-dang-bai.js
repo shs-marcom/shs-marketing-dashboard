@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
 const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_'.split(' ');
+const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -200,6 +200,11 @@ ca('File Ma Cắt bản cũ (chưa có caption): vào nháp, ghi thiếu caption
 console.log('— Đo và cải tiến');
 ca('Đo sau 1, 3, 7 ngày từ Sheet Số liệu kênh, khớp theo link', () => { const x = may({ props: that, mang: nenTang(), fb: [['100_5', '2026-12-29 19:30', 'https://www.facebook.com/reel/999/', 1234, 10, 2, 3]] }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); for (let i = 0; i < 9; i++) { x.g.tua(1440); x.m.dbDo_(); } const so = luot(x.bai(r.id), 'fb').so; return so.d7 && so.d7.xem === 1234 && so.d7.tt === 15 || so; });
 const LI = [['Giờ đăng', 'Loại', 'Hiển thị']].concat(Array.from({ length: 8 }, (_, i) => ['2026-10-' + (10 + i) + ' 10:00', 'nhieuanh', 700]), Array.from({ length: 20 }, (_, i) => ['2026-09-' + String(1 + i).padStart(2, '0') + ' 14:30', 'anh', 350]));
+ca('Soi bài cũ và thử viết: chỉ gọi GET, không đăng, không lộ khóa', () => {
+  const ds = Array.from({ length: 24 }, (_, i) => ({ id: '100_' + i, created_time: '2026-11-' + String(i + 1).padStart(2, '0') + 'T03:00:00+0000', message: i % 2 ? CAP : 'Bài ảnh ngắn số ' + i + '\nNội dung #SHS', attachments: { data: [{ media_type: i % 2 ? 'video' : 'photo' }] }, reactions: { summary: { total_count: i } } }));
+  const x = may({ ai: [AI_TOT], props: that, fb: ds.map((d, i) => [d.id, '2026-11-01 10:00', 'l', 100 + i, 1, 0, 0]), mang: () => ({ code: 200, text: JSON.stringify({ data: ds }) }) });
+  const L = x.m.dbSoiFacebook(), v = x.m.dbThuViet(), goi = x.ngoai();
+  return goi.length === 2 && goi.every(c => /published_posts/.test(c.url) && !/TTTT/.test(c.url) && !(c.opt || {}).method && !(c.opt || {}).payload) && /24 bài/.test(L[0]) && L.some(l => /một ảnh, dòng đầu viết hoa hết/.test(l)) && /== li/.test(v) && !/TTTT/.test(L.join() + v) || [goi, L[0], v.slice(0, 200)]; });
 ca('Đề xuất chỉ nằm chờ; áp dụng rồi mới vào chỉ dẫn viết', () => { const x = may({ ai: [AI_TOT] }); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = LI; const d = x.m.dbDeXuat_().find(y => y.loai === 'Cách viết'); if (!d || x.g.props.DB_GHICHU) return d || 'không có đề xuất'; x.api('ql', 'dexuat', { id: x.api('sep', 'state').deXuat.find(y => y.loai === 'Cách viết').id, ap: true }); x.api('lam', 'soan', { goc: CAP, tep: [VID] }); return /nhiều ảnh/.test(x.g.goi.find(c => /generativelanguage/.test(c.url)).opt.payload); });
 ca('Có số tương tác: so tương tác; khung giờ dưới 10 bài thì không đề xuất', () => { const x = may(); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = [['Giờ đăng', 'Loại', 'Hiển thị', 'Tương tác']].concat(Array.from({ length: 7 }, (_, i) => ['2026-10-' + (12 + i) + ' 10:00', 'nhieuanh', 500, 90]), Array.from({ length: 20 }, (_, i) => ['2026-09-' + String(1 + i).padStart(2, '0') + ' 14:30', 'anh', 400, 20])); const d = x.m.dbDeXuat_(); return d.length === 1 && /90 tương tác/.test(d[0].canCu) || d; });
 ca('Đề xuất đã nêu trong 30 ngày thì không nhắc lại', () => { const x = may(); x.g.sheet.insertSheet('Ma Loa – LinkedIn cũ').o = LI; x.m.dbDeXuat_(); return x.m.dbDeXuat_().length === 0; });
