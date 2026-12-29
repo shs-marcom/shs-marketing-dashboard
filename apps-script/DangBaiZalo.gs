@@ -22,13 +22,15 @@ var DBZ = {
   P_NGUOI: 'DB_ZALO_NGUOI',     // JSON { id Zalo: { kid, ten, xung } }
   P_BAI: 'DB_ZALO_BAI',         // JSON [{ ma, id, rev, cho, gui, lan, luc, doi, tu }], bài gần nhất ở cuối; doi, tu: kênh vừa sửa và mã của bản trước
   P_LICH: 'DB_ZALO_LICH',       // '1' khi lịch mỗi phút đang bật
+  P_DEM: 'DB_ZALO_DEM',         // "2026-12:43": số tin bot đã gửi trong tháng, để so với hạn mức
   P_KHOA: 'DB_ZALO_KHOA',       // khóa bí mật trên địa chỉ webhook, máy tự tạo
   URL: 'https://bot-api.zaloplatforms.com/bot',
   TRANG: 'https://shs-marcom.github.io/shs-marketing-dashboard/dangbai.html',
   DAI: 1900,                    // Zalo nhận tối đa 2.000 ký tự một tin
+  HAN: 3000,                    // gói Basic miễn phí: số tin mỗi tháng
   NHO: 60                       // số mã giữ lại để trả lời "bài này đã xử lý"
 };
-var DBZ_HD = 'Cách trả lời:\n• ok 4821: duyệt bài mã 4821\n• trả 4821 lý do: gửi lại người nhập\n• dừng 4821: không đăng bài này nữa\n• ds: xem các bài đang chờ\nHoặc cứ nói bình thường, em chưa chắc thì em hỏi lại.';
+var DBZ_HD = 'Cách trả lời:\n• ok 4821: duyệt bài mã 4821\n• trả 4821 lý do: gửi lại người nhập\n• dừng 4821: không đăng bài này nữa\n• xem 4821: gửi đủ nội dung các bản\n• ds: xem các bài đang chờ\nHoặc cứ nói bình thường, em chưa chắc thì em hỏi lại.';
 
 function dbzNguoi_() { return dbJson_(dbProp_(DBZ.P_NGUOI), {}); }
 function dbzBai_() { return dbJson_(dbProp_(DBZ.P_BAI), []); }
@@ -48,7 +50,13 @@ function dbzGoi_(viec, p) {
   var ma = j && j.error_code || res.getResponseCode();
   throw dbLoi_('Zalo báo lỗi ' + ma + ' (' + viec + '): ' + (+ma === 401 || +ma === 404 ? 'token không đúng hoặc đã đổi' : +ma === 429 ? 'hết lượt tin của tháng' : dbSach_(j && j.description || 'không rõ lý do')) + '.', true);
 }
-function dbzNhan_(id, chu) { dbzCat_(chu).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); }); }
+function dbzNhan_(id, chu) { dbzCat_(chu).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); dbzDem_(1); }); }
+/** Đếm gần đúng (hai lượt chạy cùng lúc có thể đếm hụt một tin). */
+function dbzDem_(them) {
+  var th = nowIso_().slice(0, 7), v = dbProp_(DBZ.P_DEM).split(':'), n = v[0] === th ? +v[1] || 0 : 0;
+  if (them) maXoProps_().setProperty(DBZ.P_DEM, th + ':' + (n + them));
+  return n + (them || 0);
+}
 /** Cắt tin dài theo dòng; một dòng quá dài thì cắt ngang. */
 function dbzCat_(t) {
   var o = [], b = '';
@@ -113,15 +121,17 @@ function dbzGui_() {
     });
     dbzGhi_(DBZ.P_BAI, ds);
   } finally { lock.releaseLock(); }
-  viec.forEach(function (v) {
-    var duoc = 0, loi = '', gui = function (id) { try { v.tin.forEach(function (t) { dbzNhan_(id, t); }); dbzNk_(id, 'Bot', 'gửi bài ' + v.d.ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
-    dbzDich_().forEach(gui);
-    if (!duoc && dbzNhom_()) Object.keys(dbzNguoi_()).forEach(gui);   // bot bị đưa ra khỏi nhóm thì quay về nhắn riêng
-    if (duoc) return;
-    console.warn('Ma Loa Zalo: chưa gửi được bài ' + v.d.ma + '. ' + loi);
-    var l2 = lock_();
-    try { var ds2 = dbzBai_(); ds2.forEach(function (d) { if (d.ma === v.d.ma) d.gui = 0; }); dbzGhi_(DBZ.P_BAI, ds2); } finally { l2.releaseLock(); }
-  });
+  if (!viec.length) return;
+  // Nhiều bài cùng lúc (VD best cut đầu tuần) thì ghép vào chung tin cho đỡ tốn lượt.
+  var goi = [], ma = viec.map(function (v) { return v.d.ma; }).join(', '), duoc = 0, loi = '';
+  viec.forEach(function (v) { var c = goi.length - 1; if (c >= 0 && goi[c].length + v.tin.length + 6 <= DBZ.DAI) goi[c] += '\n\n———\n' + v.tin; else goi.push(v.tin); });
+  var gui = function (id) { try { goi.forEach(function (t) { dbzNhan_(id, t); }); dbzNk_(id, 'Bot', 'gửi bài ' + ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
+  dbzDich_().forEach(gui);
+  if (!duoc && dbzNhom_()) Object.keys(dbzNguoi_()).forEach(gui);   // bot bị đưa ra khỏi nhóm thì quay về nhắn riêng
+  if (duoc) return;
+  console.warn('Ma Loa Zalo: chưa gửi được bài ' + ma + '. ' + loi);
+  var l2 = lock_();
+  try { var ds2 = dbzBai_(); ds2.forEach(function (d) { if (viec.some(function (v) { return v.d.ma === d.ma; })) d.gui = 0; }); dbzGhi_(DBZ.P_BAI, ds2); } finally { l2.releaseLock(); }
 }
 
 /** Giờ đăng dự kiến từng kênh nếu bài được duyệt ngay bây giờ: { fb: '11:30 29/12' }. Xếp thử trên bản sao, không ghi gì. */
@@ -137,25 +147,27 @@ function dbzDuKien_(x, luot, mau) {
 /** Link quản lý bài trên Tàu Marcom: bài chưa duyệt thì mở để sửa, đã duyệt thì mở lịch đăng. */
 function dbzLink_(x) { return DBZ.TRANG + '#bai=' + x.id; }
 
-/** Các tin của một bài: tóm tắt, từng kênh nguyên văn, rồi cách trả lời. */
+/** Mỗi bài đúng MỘT tin: tóm tắt từng kênh và link xem đủ. Bản sửa theo lời nhắn thì kèm nguyên văn phần vừa sửa. */
 function dbzSoan_(d, x, luot, gio) {
-  var tep = dbJson_(x.tep, []), vid = tep.filter(function (t) { return t.loai === 'video'; }).length, anh = tep.length - vid;
-  var luuY = dbLyDoDuyet_(x, luot).filter(function (t) { return !/^Đang đặt mọi bài/.test(t) && !/^Cần xác nhận số liệu/.test(t) && !/^Duyệt trong Zalo chưa có/.test(t); }), quaZalo = x.nguon === 'Nhóm Zalo';
-  var dau = ['[' + d.ma + '] CHỜ DUYỆT: ' + x.ten, (quaZalo ? 'Người gửi: ' : 'Người nhập: ') + x.by + (x.nguoiDuyetGoc && !quaZalo ? '. Ghi là ' + x.nguoiDuyetGoc + ' đã duyệt nội dung gốc' : ''),
-    'Kênh: ' + luot.map(function (l) { return DB.KENH[l.kenh]; }).join(', '),
-    'Tệp: ' + ([vid ? vid + ' video' : '', anh ? anh + ' ảnh' : ''].filter(Boolean).join(', ') || 'không có')];
-  if (x.note) dau.push(x.note);
-  if (luuY.length) dau.push('Nên xem lại:\n• ' + luuY.join('\n• '));
-  if (x.xacNhan) dau.push('CẦN XÁC NHẬN: ' + x.xacNhan);
-  var du = luot.filter(function (l) { return gio && gio[l.kenh]; }).map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + gio[l.kenh] + (l.gio ? ' (người gửi hẹn)' : ''); });
-  var xem = (du.length ? '\n\nGiờ đăng dự kiến nếu duyệt bây giờ:\n' + du.join('\n') : '') + '\n\nQuản lý bài trên Tàu Marcom (xem, tự sửa): ' + dbzLink_(x), ma = d.ma + (x.xacNhan ? ' xác nhận' : '');
-  // Bản sửa theo lời nhắn: chỉ gửi kênh vừa đổi, khỏi dội lại cả bài.
-  if (d.doi) return luot.filter(function (l) { return d.doi.indexOf(l.kenh) >= 0; }).map(function (l, i) {
-    return (i ? '' : '[' + d.ma + '] BẢN SỬA của bài ' + d.tu + (d.doi.length < luot.length ? '. Kênh khác giữ nguyên' : '') + '.\n\n') + DB.KENH[l.kenh].toUpperCase() + '\n\n' + [l.tieuDe, l.noiDung, l.the].filter(Boolean).join('\n\n');
-  }).concat(['Được thì nhắn ok ' + ma + (x.xacNhan ? ' (còn phải xác nhận: ' + x.xacNhan + ')' : '') + '. Chưa được thì nói em sửa tiếp.' + xem]);
-  return [dau.join('\n')].concat(luot.map(function (l) { return '[' + d.ma + '] ' + DB.KENH[l.kenh].toUpperCase() + '\n\n' + [l.tieuDe, l.noiDung, l.the].filter(Boolean).join('\n\n'); }))
-    .concat(['Duyệt thì nhắn ok ' + ma + '. Trả lại thì nhắn trả ' + d.ma + ' kèm lý do. Cần sửa chữ thì nói em sửa chỗ nào.' + (dbzNhom_() ? '\nCBQL đã duyệt ở ngoài thì người gửi nhắn: ok ' + d.ma + ' - CBQL đã phê duyệt' : '') + xem]);
+  var tep = dbJson_(x.tep, []), vid = tep.filter(function (t) { return t.loai === 'video'; }).length, anh = tep.length - vid, quaZalo = x.nguon === 'Nhóm Zalo', ma = d.ma + (x.xacNhan ? ' xác nhận' : '');
+  var luuY = dbLyDoDuyet_(x, luot).filter(function (t) { return !/^Đang đặt mọi bài/.test(t) && !/^Cần xác nhận số liệu/.test(t) && !/chưa có trong danh sách người duyệt$/.test(t); });
+  var khi = function (l) { return gio && gio[l.kenh] ? ' ' + gio[l.kenh] + (l.gio ? ' (người gửi hẹn)' : '') : ''; };
+  var doi = d.doi ? luot.filter(function (l) { return d.doi.indexOf(l.kenh) >= 0; }) : [], dau, cuoi;
+  if (doi.length) {
+    dau = '[' + d.ma + '] BẢN SỬA của ' + d.tu + ': ' + doi.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '\n';
+    cuoi = '\n\n' + (x.xacNhan ? 'Còn phải xác nhận: ' + x.xacNhan + '\n' : '') + 'Xem đủ các bản: ' + dbzLink_(x) + '\nDuyệt: ok ' + ma;
+    var cho = Math.floor((DBZ.DAI - dau.length - cuoi.length) / doi.length) - 20;
+    return dau + doi.map(function (l) { return '\n' + (doi.length > 1 ? DB.KENH[l.kenh].toUpperCase() + '\n' : '') + dbzRut_(dbzVan_(l), cho); }).join('\n') + cuoi;
+  }
+  dau = '[' + d.ma + '] CHỜ DUYỆT: ' + x.ten + '\n' + x.by.replace(/ \(Zalo\)$/, '') + ' gửi, ' + ([vid ? vid + ' video' : '', anh ? anh + ' ảnh' : ''].filter(Boolean).join(', ') || 'không có ảnh') +
+    (x.nguoiDuyetGoc && !quaZalo ? '. Ghi là ' + x.nguoiDuyetGoc + ' đã duyệt' : '') + '\n\nGiờ đăng dự kiến nếu duyệt ngay:\n' +
+    luot.map(function (l) { return '• ' + DB.KENH[l.kenh] + khi(l) + ': ' + (l.kenh === 'fb' ? (quaZalo ? 'giữ nguyên caption' : 'caption đã nhập') : '"' + dbzRut_(l.tieuDe || mbFirstLine_(l.noiDung), 90) + '"'); }).join('\n');
+  cuoi = (x.note ? '\n' + dbzRut_(x.note, 200) : '') + (luuY.length ? '\nNên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + (x.xacNhan ? '\nCẦN XÁC NHẬN: ' + x.xacNhan : '') +
+    '\n\nXem đủ các bản, tự sửa: ' + dbzLink_(x) + '\nDuyệt: ok ' + ma + '. Cần sửa thì nói em.';
+  return dau + cuoi;
 }
+function dbzVan_(l) { return [l.tieuDe, l.noiDung, l.the].filter(Boolean).join('\n\n'); }
+function dbzRut_(t, dai) { t = String(t); return t.length <= dai ? t : t.slice(0, Math.max(0, dai - 1)).replace(/\s+\S*$/, '') + '…'; }
 
 /* ---------------- Đọc tin ---------------- */
 
@@ -216,6 +228,8 @@ function dbzXuLy_(m) {
   if ((k = /^(?:sửa|thay|bản mới|sua|ban moi)\s+(\d{4})\s*[:\n]?\s*/i.exec(chu)) && dbzLaBai_(chu.slice(k[0].length), tep)) return dbzNhanBai_(x, chu.slice(k[0].length), tep, k[1]);
   if (dbzLaBai_(chu, tep) && (tep.length || !/^(ok|duyet|tra|tra lai|sua|dung) /.test(t))) return dbzNhanBai_(x, chu, tep, '');
   if (/^(ds|danh sach|cho)$/.test(t)) return dbzDap_(x, dbzDanhSach_());
+  if (/^(cam on|cam on (em|bot|nhe|nha)|thanks|thank you|tks|thank)( (em|bot|nhe|nha|nhieu))*[.! ]*$/.test(t)) return;   // không tốn tin cho lời cảm ơn
+  if ((k = /^xem[\s:]+#?(\d{4})(?!\d)(.*)$/.exec(t))) return dbzXem_(x, k[1], dbzKenhNoi_(k[2]));
   var nk = dbzNk_(x.noi), cb = dbzCbql_(t); dbzNk_(x.noi, x.ten, chu);
   if (cb && trongNhom) return dbzXacNhanCbql_(x, cb);
   if (x.key) {
@@ -263,9 +277,12 @@ function dbzLam_(x, viec, ma, o) {
     if (b.xacNhan && !o.xacNhan) return dbzDap_(x, 'Bài ' + d.ma + ' còn mục cần xác nhận: ' + b.xacNhan + '.\nĐã kiểm thì nhắn: ok ' + d.ma + ' xác nhận');
     var kq = dbDuyet_(x.s, { id: b.id, rev: d.rev, xacNhan: !!b.xacNhan }).luot.filter(function (l) { return l.status === DB_LT.LICH; });
     var thu = kq.filter(function (l) { return !dbLaThat_(l.kenh); });
-    return dbzDap_(x, 'Đã duyệt "' + b.ten + '"' + (x.rieng ? '' : ' theo lời ' + x.ten) + '. Giờ đăng dự kiến:\n' + kq.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') +
-      (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '') + '\nMuốn dừng thì nhắn: dừng ' + d.ma + '\n\nQuản lý bài trên Tàu Marcom: ' + dbzLink_(b));
+    return dbzDap_(x, 'Đã duyệt "' + b.ten + '"' + (x.rieng ? '' : ' theo lời ' + x.ten) + '. Giờ đăng dự kiến:\n' + dbzLichChu_(kq, thu) + '\nDừng: dừng ' + d.ma + '\nQuản lý bài trên Tàu Marcom: ' + dbzLink_(b));
   } catch (e) { return dbzDap_(x, 'Chưa xử lý được bài ' + d.ma + ': ' + dbSach_(e && e.message || e)); }
+}
+/** Lịch đăng gọn: "• Facebook: 11:30 29/12", kèm một dòng nếu đang chạy thử. */
+function dbzLichChu_(ds, thu) {
+  return ds.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') + (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '');
 }
 /** Lý do là phần chữ gốc sau mã bài, hoặc sau từ "trả", "trả lại", "sửa". */
 function dbzLyDo_(chu, ma) {
@@ -317,5 +334,5 @@ function dbzGoApi_(s, b) {
 }
 function dbzState_(s) {
   var ds = dbzNguoi_();
-  return { co: dbzCoBot_(), nhom: dbzNhom_() && { by: dbzNhom_().by, luc: dbzNhom_().luc }, nguoi: Object.keys(ds).map(function (k) { return { kid: ds[k].kid, ten: ds[k].ten, toi: ds[k].kid === s.id }; }) };
+  return { co: dbzCoBot_(), tin: dbzDem_(0), han: DBZ.HAN, nhom: dbzNhom_() && { by: dbzNhom_().by, luc: dbzNhom_().luc }, nguoi: Object.keys(ds).map(function (k) { return { kid: ds[k].kid, ten: ds[k].ten, toi: ds[k].kid === s.id }; }) };
 }

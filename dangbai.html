@@ -374,7 +374,7 @@ function veKet() {
 function veZalo() {
   const z = S.zalo; if (!z) return '';
   return '<div class="card"><h3>Duyệt qua bot Zalo</h3>' + (!z.co ? '<p class="phu">Chưa có bot. Super Admin tạo bot trên Zalo rồi dán token vào Script property DB_ZALO_TOKEN.</p>' :
-    '<p class="phu">' + (z.nhom ? 'Bài chờ duyệt vào nhóm Zalo do ' + esc(z.nhom.by) + ' nối. Gửi bài, sửa và duyệt ngay trong nhóm, chỉ người có tên dưới đây duyệt được.' : 'Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Muốn duyệt trong nhóm: thêm bot vào nhóm, tag bot rồi nhắn "nối nhóm".') + '</p>' +
+    '<p class="phu">' + (z.nhom ? 'Bài chờ duyệt vào nhóm Zalo do ' + esc(z.nhom.by) + ' nối. Gửi bài, sửa và duyệt ngay trong nhóm, chỉ người có tên dưới đây duyệt được.' : 'Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Muốn duyệt trong nhóm: thêm bot vào nhóm, tag bot rồi nhắn "nối nhóm".') + (z.tin >= 0 ? ' Tháng này bot đã gửi khoảng ' + z.tin.toLocaleString('vi-VN') + '/' + z.han.toLocaleString('vi-VN') + ' tin miễn phí.' : '') + '</p>' +
     z.nguoi.map(n => '<div class="tep"><span><b>' + esc(n.ten) + '</b></span>' + (n.toi || S.isSuper ? '<button class="lnk do" type="button" data-zgo="' + esc(n.kid) + '">Gỡ</button>' : '') + '</div>').join('') +
     '<button class="btn' + (z.nguoi.some(n => n.toi) ? ' nhe' : '') + '" type="button" id="zNoi" style="margin-top:10px">' + (z.nguoi.some(n => n.toi) ? 'Đổi Zalo của tôi' : 'Nối Zalo của tôi') + '</button>') + '</div>';
 }

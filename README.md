@@ -250,6 +250,15 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.19.0 (Ma Loa: bot Zalo gửi ít tin hơn, 29/12/2026)
+
+- Mỗi bài đúng một tin tóm tắt: giờ dự kiến và dòng đầu từng kênh, điểm nên xem lại, link `#bai=` để xem đủ. Nhiều bài cùng lúc thì ghép chung tin.
+- Bản sửa: một tin, kèm nguyên văn phần vừa sửa, làm ngay trong lượt nhận tin. Bỏ các tin báo đã nhận; chỉ hỏi khi thiếu caption.
+- Đăng xong mọi kênh mới báo, gộp một tin. Kênh lỗi hoặc cần người xem thì báo ngay.
+- `xem 4821`, `xem 4821 LinkedIn`: gửi nguyên văn cho người không mở được dashboard. Lời cảm ơn, chuyện phiếm thì bot không đáp.
+- Thẻ Cài đặt hiện số tin đã gửi trong tháng so với hạn mức 3.000 (`DB_ZALO_DEM`, đếm gần đúng).
+- Một vòng gửi, sửa một lần, duyệt, đăng ba kênh tốn 4 tin, trước đây khoảng 12.
+
 ## API 2.18.0 (Ma Loa: gửi và duyệt bài trong nhóm Zalo, 29/12/2026)
 
 - File mới `DangBaiNhom.gs`. Thêm bot vào nhóm, người đã nối Zalo tag bot và nhắn `nối nhóm`; từ đó bài chờ duyệt vào nhóm. `gỡ nhóm` để quay lại nhắn riêng. Mỗi lúc một nhóm.
@@ -270,7 +279,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - An toàn: quyền Quản lý được kiểm lại ở mỗi tin trả lời; mã bài gắn với đúng bản đã gửi, bài sửa sau đó phải duyệt bằng mã mới; "ok nhưng..." không được tính là duyệt.
 - 2.17.1: nhận tin bằng webhook, địa chỉ `/exec?zalo=<khóa>`; khóa máy tự tạo, nằm ở Script property `DB_ZALO_KHOA`. Bản 2.17.0 hỏi tin mỗi phút bằng `getUpdates` nên bỏ sót tin. Bấm "Nối Zalo của tôi" là đăng ký lại địa chỉ, cần làm sau khi đổi token hoặc tạo deployment mới.
 - Lịch mỗi phút (`dbZalo`) chỉ để gửi bài mới chờ duyệt, gửi xong tự tắt.
-- Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng. Một bài ba kênh tốn 5 tin trở lên cho mỗi người duyệt.
+- Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng.
 
 ## API 2.16.0 (Ma Loa: giao diện mới, duyệt theo Zalo, chuẩn viết từng kênh, 29/12/2026)
 
