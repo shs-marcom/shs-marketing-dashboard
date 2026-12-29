@@ -7,7 +7,7 @@
  * Script properties:
  *  - GEMINI_API_KEY : key lấy ở Google AI Studio (aistudio.google.com → Get API key).
  *  - MABUT_AI       : 'gemini' hoặc 'claude'. Bỏ trống: có GEMINI_API_KEY thì dùng Gemini, không thì Claude.
- *  - GEMINI_MODEL   : ép dùng model này trước cho mọi việc. Bỏ trống: theo MB_GEMINI.THU_TU.
+ *  - GEMINI_MODEL   : ép Ma Bút rà bài bằng model này trước. Ma Loa viết lại và gán nhóm nội dung luôn theo MB_GEMINI.THU_TU.
  *  - GEMINI_FALLBACK: ép danh sách dự phòng (cách nhau dấu phẩy). Bỏ trống: các model còn lại trong THU_TU.
  *
  * Lưu ý dữ liệu: ở gói Gemini miễn phí, Google được dùng nội dung gửi lên để cải thiện sản phẩm và người của Google
@@ -29,7 +29,8 @@ var MB_GEMINI = {
   URL: 'https://generativelanguage.googleapis.com/v1beta/models/',
   MAX_TOKENS: 16000,
   THINKING: 'low',   // mức suy nghĩ mặc định (Script property GEMINI_THINKING: low | medium | high | off)
-  RETRY: [3000, 8000] // chờ trước mỗi lần thử lại khi máy chủ quá tải (ms)
+  RETRY: [3000, 8000], // chờ trước mỗi lần thử lại khi máy chủ quá tải (ms), chỉ dùng với model cuối cùng trong danh sách
+  CHAM: 20000          // một lần gọi lâu hơn mức này mà vẫn lỗi thì không gọi lại model đó
 };
 
 /** Cấu hình AI cho lượt này: {ok, provider, name, key, model, models}. viec: 'viet' | 'ra' | 'phanloai' (mặc định 'ra'). */
@@ -41,7 +42,7 @@ function mbAIConf_(viec) {
   if (pick !== 'gemini' && pick !== 'claude') pick = gKey ? 'gemini' : 'claude';
   if (pick === 'gemini') {
     var ds = MB_GEMINI.THU_TU[viec] || MB_GEMINI.THU_TU.ra, ep = String(p.getProperty('GEMINI_MODEL') || '').trim(), du = String(p.getProperty('GEMINI_FALLBACK') || '').trim();
-    var dau = viec === 'phanloai' || !ep || ep === MB_GEMINI.MODEL ? ds[0] : ep;   // property đang để đúng model mặc định thì coi như bỏ trống
+    var dau = viec === 'phanloai' || viec === 'viet' || !ep || ep === MB_GEMINI.MODEL ? ds[0] : ep;   // property đang để đúng model mặc định thì coi như bỏ trống
     ds = [dau].concat(du ? du.split(/[,;\s]+/) : ds).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
     return { ok: !!gKey, provider: 'gemini', name: 'Gemini', key: gKey, keyName: 'GEMINI_API_KEY', model: ds[0], models: ds };
   }
@@ -69,12 +70,17 @@ function mbGemini_(key, model, userText, system, schema, conf) {
   for (var m = 0; m < models.length; m++) {
     for (var t = 0; t < MB_GEMINI.RETRY.length + 1; t++) {
       if (t > 0) Utilities.sleep(MB_GEMINI.RETRY[t - 1]);
+      var t0 = Date.now();
       r = mbGeminiCall_(key, models[m], base, schema);
-      if (r.code !== 500 && r.code !== 503) break;
+      console.log(models[m] + ': mã ' + r.code + ', ' + Math.round((Date.now() - t0) / 1000) + ' giây');
+      var cham = Date.now() - t0 > MB_GEMINI.CHAM, qua = r.code === 500 || r.code === 503 || r.code === 504;
+      // Còn model khác để chuyển thì không chờ thử lại: người dùng đang đợi trên màn hình. Model vừa quá tải thì bỏ qua 10 phút.
+      if (qua && (cham || m < models.length - 1)) { c.put('mb_het_' + models[m], '1', 600); break; }
+      if (!qua) break;
     }
     if (r.code === 200 && r.json) { if (conf) conf.modelUsed = models[m]; return mbGeminiParse_(r.json); }
     if (r.code === 429) c.put('mb_het_' + models[m], '1', 600);
-    if (r.code !== 500 && r.code !== 503 && r.code !== 429 && r.code !== 404) break;
+    if ([500, 503, 504, 429, 404].indexOf(r.code) < 0) break;
     if (fb === null && m === models.length - 1) { fb = mbGeminiFallbacks_(key, model); models = models.concat(fb.filter(function (x) { return models.indexOf(x) < 0; })); }
   }
   mbGeminiFail_(r, models[Math.min(m, models.length - 1)]);

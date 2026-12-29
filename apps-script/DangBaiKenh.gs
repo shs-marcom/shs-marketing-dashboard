@@ -25,6 +25,7 @@ var DB_SYSTEM = [
   'Bạn là Ma Loa, trợ lý của TT.Marcom, Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS). Đầu vào là một caption Facebook ĐÃ ĐƯỢC DUYỆT. Việc của bạn: xét nội dung có hợp YouTube và LinkedIn không, rồi viết lại cho đúng người xem từng kênh.',
   'Ràng buộc cứng:',
   '- Chỉ dùng dữ kiện có trong caption gốc. Không thêm số liệu, tên người, chức danh, mã cổ phiếu, nhận định, lời hứa. Không làm tròn hay đổi đơn vị số.',
+  '- Không tự giải thích thêm cơ chế hay gắn thêm vế cho con số. Caption chỉ nêu tên một nguyên nhân thì bạn cũng chỉ nêu tên, không viết nguyên nhân đó tác động thế nào; caption ghi "0,7%" thì không viết thành "0,7% tổng sản lượng".',
   '- Giữ mức chắc chắn của câu gốc: "có thể", "khoảng", "dự kiến", "nếu", "trong kịch bản" phải còn nguyên bên cạnh con số hoặc dự báo tương ứng.',
   '- Không khuyến nghị mua bán, không cam kết lợi nhuận, không tính từ tuyệt đối, không FOMO, không giật tít. Tiêu đề phải đúng với nội dung.',
   '- Tiếng Việt chuyên nghiệp, câu ngắn, có dấu câu đầy đủ, không dùng gạch ngang dài, không văn mẫu.',
@@ -70,6 +71,7 @@ function dbSoan_(goc, tep, khongAI, model) {
       ten = mbTenModel_(conf);
       ['youtube', 'linkedin'].forEach(function (k) {
         var o = ai[k], sua = function (t) { return dbGiuDau_(goc, dbBoMoc_(goc, String(t || ''))); };
+        o.noi_dung = dbTachThe_(o.noi_dung || '').than; o.hashtag = dbTheSach_(goc, o.hashtag);
         o.tieu_de = [].concat(o.tieu_de || []).map(sua); o.chu_anh = sua(o.chu_anh); o.noi_dung = sua(k === 'linkedin' ? dbBoLink_(o.noi_dung) : o.noi_dung);
       });
     } else loi = 'Chưa có key AI.';
@@ -90,6 +92,16 @@ function dbTuAI_(kenh, o, ten) {
 }
 /** Máy hay bịa mốc chương ("0:00 …") dù caption không có (thử thật 29/12/2026): bỏ dòng mốc không nằm trong caption. */
 function dbBoMoc_(goc, t) { return t.split('\n').filter(function (d) { var m = /^\s*[•\-–]?\s*(\d{1,2}:\d\d(?::\d\d)?)\b/.exec(d); return !m || goc.indexOf(m[1]) >= 0; }).join('\n').replace(/\n{3,}/g, '\n\n').trim(); }
+/** Hashtag máy tự nghĩ hay sai chính tả (#ThiuDien2027): chỉ giữ thẻ có trong caption, cụm chữ có trong caption, hoặc thẻ chủ đề quen. */
+var DB_THE_QUEN = 'ChungKhoan DauTu TaiChinh KinhTe ViMo NangLuong NganhDien NganHang BatDongSan LaiSuat TyGia TraiPhieu CoPhieu ThiTruongVon TieuDung BanLe XuatKhau CongNghe NangHangThiTruong DoanhNghiep VietNam GDP'.split(' ');
+function dbTheSach_(goc, the) {
+  var bo = function (x) { return String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/[^a-z0-9]/g, ''); };
+  var cu = String(goc).match(/#[^\s#]+/g) || [], nen = String(goc).replace(/#\S+/g, ' ').split('\n').map(bo).join('|'), quen = {}, co = {};
+  cu.forEach(function (x) { quen[bo(x)] = x; }); DB_THE_QUEN.forEach(function (x) { quen[bo(x)] = quen[bo(x)] || '#' + x; });
+  var o = dbThe_(the).map(function (x) { return quen[bo(x)] || (bo(x).length >= 4 && nen.indexOf(bo(x)) >= 0 ? x : ''); });
+  if (o.filter(Boolean).length < 2) o = o.concat(cu.slice(0, 2));
+  return o.filter(function (x) { if (!x || co[bo(x)]) return false; co[bo(x)] = 1; return true; });
+}
 /** LinkedIn không để link trong bài: bỏ cả dòng chỉ để dẫn link. */
 function dbBoLink_(t) { return String(t || '').split('\n').filter(function (d) { return !/https?:\/\//.test(d) || d.replace(/https?:\/\/\S+/g, '').trim().length > 60; }).join('\n').replace(/\s*https?:\/\/\S+/g, '').replace(/\n{3,}/g, '\n\n').trim(); }
 /** Máy gõ lệch dấu một chữ của caption ("lợi nhuận ròng" thành "rồng"): so từng cặp chữ đứng cạnh nhau, chỉ lệch dấu thì trả về đúng chữ gốc. */
@@ -98,7 +110,9 @@ function dbGiuDau_(goc, t) {
   var chu = String(goc).normalize('NFC').toLowerCase().match(/[a-zà-ỹđ]+/g) || [], cap = {}, co = {};
   for (var i = 0; i + 1 < chu.length; i++) { var k = bo(chu[i]) + ' ' + bo(chu[i + 1]); (cap[k] = cap[k] || {})[chu[i] + ' ' + chu[i + 1]] = 1; }
   chu.forEach(function (x) { co[x] = 1; });
-  var p = String(t).normalize('NFC').split(/([A-Za-zÀ-ỹĐđ]+)/), truoc = -1;
+  // Dấu đặt nhầm chỗ: "khỏang" → "khoảng".
+  t = String(t).normalize('NFC').replace(/([òóỏõọÒÓỎÕỌ])([aA])(?=[a-zA-Z])/g, function (m, o, a) { var i = 'òóỏõọÒÓỎÕỌ'.indexOf(o), x = 'àáảãạ'.charAt(i % 5); return (i < 5 ? 'o' : 'O') + (a === 'A' ? x.toUpperCase() : x); });
+  var p = t.split(/([A-Za-zÀ-ỹĐđ]+)/), truoc = -1;
   for (var j = 1; j < p.length; j += 2) {
     if (truoc >= 0 && /^ +$/.test(p[j - 1])) {
       var a = p[truoc].toLowerCase(), b = p[j].toLowerCase(), g = Object.keys(cap[bo(a) + ' ' + bo(b)] || {});

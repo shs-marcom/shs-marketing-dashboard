@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
 const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_'.split(' ');
+const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -202,6 +202,8 @@ ca('Đo sau 1, 3, 7 ngày từ Sheet Số liệu kênh, khớp theo link', () =>
 const LI = [['Giờ đăng', 'Loại', 'Hiển thị']].concat(Array.from({ length: 8 }, (_, i) => ['2026-10-' + (10 + i) + ' 10:00', 'nhieuanh', 700]), Array.from({ length: 20 }, (_, i) => ['2026-09-' + String(1 + i).padStart(2, '0') + ' 14:30', 'anh', 350]));
 ca('Sửa lỗi máy hay mắc: lệch dấu, mốc chương bịa, link trong bài LinkedIn', () => { const m = may({}).m, g = 'Dự báo lợi nhuận ròng tăng 20%. Ông Hiển nói về lợi suất. 0:45 Mở đầu';
   const a = m.dbGiuDau_(g, 'Lợi nhuận rồng tăng 20%, LỢI NHUẬN RỒNG. Con rồng bay.'), b = m.dbBoMoc_(g, 'Mở\n0:00 Đầu\n0:45 Mở đầu\n1:00 Hai'), c = m.dbBoLink_('Ý một.\n\nXem: https://a.vn/x\n\nÝ hai.');
+  const d = m.dbTheSach_(CAP, ['SHS', '#ThiuDien2027', '#NangLuong', '#MarketNavigator', '#ThiutruongNangluong', '#MuaKho']), e = m.dbGiuDau_(g, 'CỤC BỘ KHỎANG 0,7%, khỏang');
+  if (d.join() !== '#SHS,#NangLuong,#MarketNavigator,#MuaKho' || e !== 'CỤC BỘ KHOẢNG 0,7%, khoảng') return [d, e];
   return a === 'Lợi nhuận ròng tăng 20%, LỢI NHUẬN RÒNG. Con rồng bay.' && b === 'Mở\n0:45 Mở đầu' && c === 'Ý một.\n\nÝ hai.' || [a, b, c]; });
 ca('Hết lượt một model thì sang model kế tiếp, ghi rõ bản nào viết', () => { const x = may({ ai: [AI_TOT], model: /3\.[86]-flash:/ }), r = x.api('lam', 'soan', { goc: CAP, tep: [VID] }), n = x.g.goi.length; x.api('lam', 'soan', { goc: CAP, tep: [VID] });
   return r.ban.yt.soan === 'Gemini 3.5 Flash Lite' && n === 3 && x.g.goi.length === 4 || [r.ban.yt.soan, n, x.g.goi.map(c => c.url)]; });
