@@ -288,7 +288,7 @@ $('tepChon').onchange = () => { taiTep([].slice.call($('tepChon').files)); $('te
 $('soan').onclick = () => lam($('soan'), async () => {
   if (F.tep.some(t => t.cho)) throw new Error('Chờ tệp tải xong đã.');
   if (F.ban && KS.some(k => /có sửa$/.test(F.ban[k].soan)) && !await SHS.confirm('Soạn lại?', 'Phần chữ đã sửa tay ở YouTube, LinkedIn sẽ bị thay.', 'Soạn lại')) return;
-  $('soan').textContent = 'Đang soạn…';
+  $('soan').textContent = 'Đang soạn, khoảng 1 phút…';
   try { const r = await api('soan', { goc: F.goc, tep: F.tep }); F.ban = r.ban; F.kiem = r.kiem; F.vuong = []; SUA = ''; MO = {}; veXem(); kiemLai(true); if (innerWidth < 1080) $('xem').scrollIntoView({ behavior: 'smooth' }); }
   finally { $('soan').textContent = 'Soạn bản cho 3 kênh'; }
 });
