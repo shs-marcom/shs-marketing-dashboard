@@ -26,6 +26,8 @@ var DB = {
   P_THAT: 'DB_KENH_THAT',              // "fb,yt,li": kênh được đăng thật; trống = chạy thử hết
   P_BC: 'DB_BESTCUT',                  // 'duyet' (mặc định) | 'tudong'
   P_DUNG: 'DB_DUNG',
+  P_DUYET: 'DB_DUYET',                 // 'hai' (mặc định: người có quyền Quản lý duyệt trên trang) | 'zalo' (đã duyệt ngoài trang thì người nhập tự lên lịch, chỉ bài có lưu ý mới chờ)
+  P_NGUOI: 'DB_NGUOI_DUYET',           // tên những người được duyệt nội dung, cách nhau dấu phẩy
   P_KHUNG: 'DB_KHUNG',                 // khung giờ sau khi áp dụng đề xuất; trống = KHUNG bên dưới
   P_GHICHU: 'DB_GHICHU',               // ghi chú cách viết theo kênh, chỉ thêm khi đề xuất được duyệt
   P_MUOI: 'DB_MUOI',
@@ -51,12 +53,12 @@ var DB_LT = { CHO: 'Chờ duyệt', LICH: 'Đã lên lịch', DANG: 'Đang đăn
 var DB_BAI_COLS = [
   ['id', 'ID'], ['nguon', 'Nguồn'], ['ten', 'Tên bài'], ['goc', 'Caption Facebook đã duyệt'], ['tep', 'Ảnh, video (JSON)'],
   ['nguoiDuyetGoc', 'Ai duyệt nội dung gốc'], ['xacNhan', 'Cần xác nhận trước khi đăng'], ['status', 'Trạng thái'],
-  ['by', 'Người nhập'], ['at', 'Nhập lúc'], ['duyetBy', 'Người duyệt đăng'], ['duyetAt', 'Duyệt lúc'], ['van', 'Vân tay lúc duyệt'], ['note', 'Ghi chú'], ['rev', 'Bản']
+  ['by', 'Người nhập'], ['at', 'Nhập lúc'], ['duyetBy', 'Người duyệt đăng'], ['duyetAt', 'Duyệt lúc'], ['van', 'Vân tay lúc duyệt'], ['note', 'Ghi chú'], ['rev', 'Bản'], ['bang', 'Ảnh chụp lúc duyệt']
 ];
 var DB_LUOT_COLS = [
   ['id', 'ID'], ['bai', 'ID bài'], ['kenh', 'Kênh'], ['tieuDe', 'Tiêu đề'], ['noiDung', 'Nội dung'], ['the', 'Hashtag'],
   ['gio', 'Giờ đăng'], ['cach', 'Ai chọn giờ'], ['lyDo', 'Vì sao giờ này'], ['status', 'Trạng thái'], ['soan', 'Bản do ai soạn'],
-  ['ma', 'Mã bài trên nền tảng'], ['link', 'Link'], ['dangLuc', 'Đăng lúc'], ['nhatKy', 'Nhật ký'], ['so', 'Số đo (JSON)']
+  ['ma', 'Mã bài trên nền tảng'], ['link', 'Link'], ['dangLuc', 'Đăng lúc'], ['nhatKy', 'Nhật ký'], ['so', 'Số đo (JSON)'], ['dong', 'Phương án dòng đầu (JSON)']
 ];
 var DB_DX_COLS = [
   ['id', 'ID'], ['at', 'Lúc'], ['kenh', 'Kênh'], ['loai', 'Loại'], ['noi', 'Đề xuất'], ['canCu', 'Căn cứ'], ['giaTri', 'Giá trị áp dụng'],
@@ -65,20 +67,23 @@ var DB_DX_COLS = [
 
 /* ---------------- Định tuyến ---------------- */
 
-/** Quyền Xem đã kiểm ở route_ (Code.gs). Làm: nhập, sửa, gửi duyệt. Quản lý: duyệt, đổi giờ, dừng. */
+/** Quyền Xem đã kiểm ở route_ (Code.gs). Làm: nhập, sửa, gửi duyệt, tự lên lịch bài đủ điều kiện (dbLenLich_), hủy và đổi giờ bài mình nhập,
+ *  bấm dừng khi có sự cố. Quản lý: duyệt mọi bài, cho chạy lại. Super: cách duyệt, kênh đăng thật. */
 function dangBaiRoute_(action, s, b) {
   switch (action) {
     case 'dangbai.state': return dbState_(s);
     case 'dangbai.soan': requirePerm_(s, 'dangbai.edit'); return dbSoanApi_(s, b);
-    case 'dangbai.kiem': requirePerm_(s, 'dangbai.edit'); return { ok: true, kiem: dbKiemHet_(b.ban || {}, String(b.goc || ''), dbTepVao_(b.tep)) };
+    case 'dangbai.kiem': requirePerm_(s, 'dangbai.edit'); return dbKiemApi_(b);
+    case 'dangbai.lenlich': requirePerm_(s, 'dangbai.edit'); return dbLenLich_(s, b);
+    case 'dangbai.cachduyet': requireSuper_(s); return dbCachDuyet_(s, b);
     case 'dangbai.luu': requirePerm_(s, 'dangbai.edit'); return dbLuu_(s, b);
     case 'dangbai.duyet': requirePerm_(s, 'dangbai.admin'); return dbDuyet_(s, b);
     case 'dangbai.tralai': requirePerm_(s, 'dangbai.admin'); return dbTraLai_(s, b);
     case 'dangbai.huy': requirePerm_(s, 'dangbai.edit'); return dbHuy_(s, b);
-    case 'dangbai.doigio': requirePerm_(s, 'dangbai.admin'); return dbDoiGio_(s, b);
+    case 'dangbai.doigio': requirePerm_(s, 'dangbai.edit'); return dbDoiGio_(s, b);
     case 'dangbai.thulai': requirePerm_(s, 'dangbai.admin'); return dbThuLai_(s, b);
     case 'dangbai.daxem': requirePerm_(s, 'dangbai.admin'); return dbDaXem_(s, b);
-    case 'dangbai.dung': requirePerm_(s, 'dangbai.admin'); return dbDungBam_(s, b);
+    case 'dangbai.dung': requirePerm_(s, b.on ? 'dangbai.edit' : 'dangbai.admin'); return dbDungBam_(s, b);
     case 'dangbai.bestcut': requirePerm_(s, 'dangbai.admin'); return dbCheDoBestCut_(s, b);
     case 'dangbai.kenhthat': requireSuper_(s); return dbKenhThat_(s, b);
     case 'dangbai.dexuat': requirePerm_(s, 'dangbai.admin'); return dbDeXuatXuLy_(s, b);
@@ -126,15 +131,17 @@ function dbTepVao_(tep) {
 
 function dbState_(s) {
   var luot = dbDocLuot_(), theoBai = {};
-  luot.forEach(function (l) { l.so = dbJson_(l.so, {}); (theoBai[l.bai] = theoBai[l.bai] || []).push(l); });
+  luot.forEach(function (l) { l.so = dbJson_(l.so, {}); l.dong = dbJson_(l.dong, []); (theoBai[l.bai] = theoBai[l.bai] || []).push(l); });
   var bai = dbDocBai_().map(function (x) {
     return { id: x.id, nguon: x.nguon, ten: x.ten, goc: x.goc, tep: dbJson_(x.tep, []), nguoiDuyetGoc: x.nguoiDuyetGoc, xacNhan: x.xacNhan,
-      status: x.status, by: x.by, at: x.at, duyetBy: x.duyetBy, duyetAt: x.duyetAt, note: x.note, rev: x.rev, luot: theoBai[x.id] || [] };
+      status: x.status, by: x.by, at: x.at, duyetBy: x.duyetBy, duyetAt: x.duyetAt, note: x.note, rev: x.rev, bang: x.bang, luot: theoBai[x.id] || [],
+      vuong: x.status === DB_ST.CHO ? dbLyDoDuyet_(x, theoBai[x.id] || []) : [] };
   });
   bai.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
   return {
     ok: true, now: nowIso_(), me: s.name, canEdit: can_(s, 'dangbai.edit'), canAdmin: can_(s, 'dangbai.admin'), isSuper: isSuper_(s),
     kenh: DB.KENH, that: Object.keys(DB.KENH).filter(dbLaThat_), dung: dbJson_(dbProp_(DB.P_DUNG), null), bestcut: dbProp_(DB.P_BC) || 'duyet',
+    cachDuyet: dbProp_(DB.P_DUYET) || 'hai', nguoiDuyet: dbNguoiDuyet_(),
     ai: ttThu_(function () { return mbAIConf_().ok; }) === true, bai: bai.slice(0, 80),
     deXuat: dbDocDx_().filter(function (d) { return d.status === DB_ST.CHO; })
   };
@@ -192,7 +199,7 @@ function dbLuu_(s, b) {
     if (trung) throw apiError_('Trùng với bài "' + trung + '" đã có trong ' + DB.TRUNG_NGAY + ' ngày qua (cùng caption hoặc cùng tệp).', 'duplicate');
     var daDuyet = x.status === DB_ST.OK;
     x.ten = (String(b.ten || '').trim() || mbFirstLine_(goc)).slice(0, 150); x.goc = goc; x.tep = JSON.stringify(tep);
-    x.nguoiDuyetGoc = String(b.nguoiDuyetGoc || '').trim().slice(0, 100);
+    x.nguoiDuyetGoc = String(b.nguoiDuyetGoc || '').trim().slice(0, 100); x.bang = /^[-\w]{20,}$/.test(String(b.bang || '')) ? String(b.bang) : '';
     x.status = b.gui ? DB_ST.CHO : DB_ST.NHAP; x.duyetBy = ''; x.duyetAt = ''; x.van = ''; x.rev = String((+x.rev || 0) + 1);
     if (daDuyet) x.note = 'Sửa sau khi duyệt lúc ' + now.slice(0, 16).replace('T', ' ') + ', cần duyệt lại.';
     luot = luot.filter(function (l) { return l.bai !== x.id; }).concat(dbTaoLuot_(x, ban));
@@ -206,7 +213,8 @@ function dbTaoLuot_(x, ban) {
   return Object.keys(DB.KENH).filter(function (k) { return ban[k] && ban[k].dang; }).map(function (k) {
     var v = ban[k], gio = dbGioVao_(v.gio);
     return { id: newId_() + k, bai: x.id, kenh: k, tieuDe: String(v.tieuDe || '').trim(), noiDung: String(v.noiDung || '').trim(), the: dbThe_(v.the).join(' '),
-      gio: gio, cach: gio ? 'Người chọn' : '', lyDo: '', status: DB_LT.CHO, soan: String(v.soan || 'Người nhập').slice(0, 40), ma: '', link: '', dangLuc: '', nhatKy: '', so: '' };
+      gio: gio, cach: gio ? 'Người chọn' : '', lyDo: '', status: DB_LT.CHO, soan: String(v.soan || 'Người nhập').slice(0, 40), ma: '', link: '', dangLuc: '', nhatKy: '', so: '',
+      dong: JSON.stringify((Array.isArray(v.dongDau) ? v.dongDau : []).slice(0, 3).map(function (t) { return String(t).slice(0, 200); })) };
   });
 }
 function dbGioVao_(g) {
@@ -238,6 +246,57 @@ function dbDuyet_(s, b) {
   } finally { lock.releaseLock(); }
 }
 
+function dbNguoiDuyet_() { return dbProp_(DB.P_NGUOI).split(',').map(function (t) { return t.trim(); }).filter(Boolean); }
+
+/** Vì sao bài này phải có người duyệt xem trên trang. Rỗng = người nhập tự lên lịch được (chế độ 'zalo'). */
+function dbLyDoDuyet_(x, luot) {
+  var o = [], ds = dbNguoiDuyet_(), ten = String(x.nguoiDuyetGoc || '').trim(), ban = {};
+  if ((dbProp_(DB.P_DUYET) || 'hai') !== 'zalo') o.push('Đang đặt mọi bài đều có người duyệt trên trang');
+  if (!ten) o.push('Chưa ghi ai đã duyệt nội dung');
+  else if (!ds.some(function (d) { return d.toLowerCase() === ten.toLowerCase(); })) o.push(ten + ' chưa có trong danh sách người duyệt');
+  if (x.xacNhan) o.push('Cần xác nhận số liệu: ' + x.xacNhan);
+  luot.forEach(function (l) { if (l.status !== DB_LT.HUY) ban[l.kenh] = { dang: true, tieuDe: l.tieuDe, noiDung: l.noiDung, the: dbThe_(l.the), soan: l.soan }; });
+  return o.concat(dbLyDoBan_(ban, x.goc, dbJson_(x.tep, [])));
+}
+function dbLyDoBan_(ban, goc, tep) {
+  var o = [], kiem = dbKiemHet_(ban, goc, tep);
+  Object.keys(DB.KENH).forEach(function (k) {
+    if (!ban[k] || !ban[k].dang) return;
+    if (k !== 'fb' && ban[k].soan === 'Mẫu tạm') o.push('Bản ' + DB.KENH[k] + ' chưa được AI viết lại');
+    kiem[k].forEach(function (v) { if (v.muc !== 'tin') o.push(DB.KENH[k] + ': ' + v.chu); });
+  });
+  return o;
+}
+function dbKiemApi_(b) {
+  var goc = String(b.goc || ''), tep = dbTepVao_(b.tep), ban = b.ban || {}, luot = Object.keys(DB.KENH).filter(function (k) { return ban[k] && ban[k].dang; })
+    .map(function (k) { return { kenh: k, tieuDe: ban[k].tieuDe, noiDung: ban[k].noiDung, the: dbThe_(ban[k].the).join(' '), soan: ban[k].soan }; });
+  return { ok: true, kiem: dbKiemHet_(ban, goc, tep), vuong: dbLyDoDuyet_({ goc: goc, tep: JSON.stringify(tep), nguoiDuyetGoc: b.nguoiDuyetGoc, xacNhan: b.xacNhan }, luot) };
+}
+
+/** Nội dung đã duyệt ngoài trang (Zalo) và máy không thấy điểm nào cần xem lại: người nhập tự lên lịch, không chờ duyệt lần hai. */
+function dbLenLich_(s, b) {
+  var mau = dbMau_(), lock = lock_();
+  try {
+    var bai = dbDocBai_(), luot = dbDocLuot_(), x = dbTim_(bai, b.id);
+    if (x.rev !== String(b.rev || '')) throw apiError_('Bài vừa được sửa. Tải lại rồi lên lịch.', 'conflict');
+    if (x.status !== DB_ST.CHO) throw apiError_('Bài đang ở trạng thái "' + x.status + '", không lên lịch được.', 'bad_state');
+    var vuong = dbLyDoDuyet_(x, luot.filter(function (l) { return l.bai === x.id; }));
+    if (vuong.length) throw apiError_('Bài này cần người duyệt xem: ' + vuong.join('; ') + '.', 'validation');
+    dbDuyetVao_(x, luot, x.nguoiDuyetGoc + ' duyệt ngoài trang, ' + s.name + ' lên lịch', DB.CHO_PHUT, mau);
+    dbGhiBai_(bai); dbGhiLuot_(luot);
+    log_(s.name, 'dangbai.lenlich', x.ten + ' (' + x.nguoiDuyetGoc + ' duyệt ngoài trang)');
+    return { ok: true, luot: luot.filter(function (l) { return l.bai === x.id; }) };
+  } finally { lock.releaseLock(); }
+}
+function dbCachDuyet_(s, b) {
+  if (['hai', 'zalo'].indexOf(b.cach) < 0) throw apiError_('Cách duyệt không hợp lệ.', 'validation');
+  var ds = String(b.nguoi || '').split(',').map(function (t) { return t.trim().slice(0, 40); }).filter(Boolean);
+  if (b.cach === 'zalo' && !ds.length) throw apiError_('Ghi ít nhất một người được duyệt.', 'validation');
+  maXoProps_().setProperty(DB.P_DUYET, b.cach); maXoProps_().setProperty(DB.P_NGUOI, ds.join(', '));
+  log_(s.name, 'dangbai.cachduyet', b.cach + ': ' + ds.join(', '));
+  return { ok: true };
+}
+
 function dbDuyetVao_(x, luot, who, choPhut, mau) {
   var now = nowIso_(), som = dbCong_(now, choPhut);
   luot.forEach(function (l) {
@@ -257,12 +316,12 @@ function dbTraLai_(s, b) {
   });
 }
 
-/** b.luot: hủy một kênh; b.id: hủy cả bài. Người có quyền Làm chỉ hủy bài chưa duyệt của mình. */
+/** b.luot: hủy một kênh; b.id: hủy cả bài. Người có quyền Làm chỉ hủy bài mình nhập, kể cả bài đã lên lịch mà chưa đăng. */
 function dbHuy_(s, b) {
   var lock = lock_();
   try {
     var bai = dbDocBai_(), luot = dbDocLuot_(), l0 = b.luot ? dbTim_(luot, b.luot, 'lượt đăng') : null, x = dbTim_(bai, l0 ? l0.bai : b.id);
-    if (!can_(s, 'dangbai.admin') && (x.by !== s.name || x.status === DB_ST.OK)) throw apiError_('Bài đã duyệt hoặc của người khác: cần quyền Quản lý để hủy.', 'forbidden');
+    if (!can_(s, 'dangbai.admin') && x.by !== s.name) throw apiError_('Bài của người khác: cần quyền Quản lý để hủy.', 'forbidden');
     var n = 0;
     luot.forEach(function (l) {
       if (l0 ? l.id !== l0.id : l.bai !== x.id) return;
@@ -293,6 +352,7 @@ function dbSuaLuot_(s, viec, id, fn) {
 function dbDoiGio_(s, b) {
   return dbSuaLuot_(s, 'dangbai.doigio', b.luot, function (l) {
     if (l.status !== DB_LT.LICH) throw apiError_('Chỉ đổi giờ được bài đang chờ đăng.', 'bad_state');
+    if (!can_(s, 'dangbai.admin') && dbTim_(dbDocBai_(), l.bai).by !== s.name) throw apiError_('Bài của người khác: cần quyền Quản lý để đổi giờ.', 'forbidden');
     var g = dbGioVao_(b.gio);
     if (!g || g < dbCong_(nowIso_(), 5)) throw apiError_('Chọn giờ sau hiện tại ít nhất 5 phút.', 'validation');
     dbNhatKy_(l, 'Đổi giờ ' + dbGioChu_(l.gio) + ' sang ' + dbGioChu_(g) + ': ' + s.name);
@@ -558,14 +618,7 @@ function dbNhapBestCut_(d) {
 
 /** Vì sao một best cut chưa được tự đăng. Rỗng = đủ điều kiện. */
 function dbVuong_(x, soan) {
-  var o = [];
-  if (x.xacNhan) o.push('có số cần TT Phân tích xác nhận');
-  Object.keys(soan.ban).forEach(function (k) {
-    if (!soan.ban[k].dang) return;
-    if (k !== 'fb' && soan.ban[k].soan === 'Mẫu tạm') o.push('bản ' + DB.KENH[k] + ' chưa được AI viết lại');
-    soan.kiem[k].forEach(function (v) { if (v.muc !== 'tin') o.push(DB.KENH[k] + ': ' + v.chu.replace(/\.$/, '')); });
-  });
-  return o;
+  return (x.xacNhan ? ['Có số cần TT Phân tích xác nhận'] : []).concat(dbLyDoBan_(soan.ban, x.goc, dbJson_(x.tep, []))).map(function (t) { return t.replace(/\.$/, ''); });
 }
 function dbGiay_(t) { var p = String(t || '').split(':').map(Number); return p.length === 2 && !p.some(isNaN) ? p[0] * 60 + p[1] : 0; }
 

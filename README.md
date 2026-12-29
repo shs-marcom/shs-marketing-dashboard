@@ -250,6 +250,16 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.16.0 (Ma Loa: giao diện mới, duyệt theo Zalo, chuẩn viết từng kênh, 29/12/2026)
+
+- `dangbai.html` mới: 5 thẻ, xem trước ba kênh, đổi tiêu đề một lần bấm, lịch tuần, link mở thẳng bài cần duyệt.
+- Cách duyệt (Super Admin chọn ở Cài đặt): mặc định mọi bài có người duyệt trên trang; hoặc "đã duyệt trên Zalo" thì người nhập tự lên lịch bài sạch, bài có điểm lệch vẫn phải chờ. Script properties `DB_DUYET`, `DB_NGUOI_DUYET`.
+- Chuẩn viết Facebook, YouTube, LinkedIn viết lại, nằm ở `MB_KENH` trong `MaButCheck.gs`, dùng chung cho Ma Bút và Ma Loa. Sửa một chỗ là cả hai đổi.
+- Lời dặn viết lại: mỗi kênh một luận điểm, 3 phương án dòng đầu, gợi ý chữ trên ảnh bìa. Sửa lỗi bản LinkedIn viết thường đầu câu.
+- Gemini: gói miễn phí tính lượt riêng từng model, nên mỗi việc có thứ tự model riêng (`MB_GEMINI.THU_TU` trong `MaButAI.gs`), hết lượt thì tự sang model kế tiếp và ghi tên model đã viết. `GEMINI_MODEL` chỉ ép cho Ma Bút rà bài.
+- Tự sửa lỗi máy hay mắc: bỏ mốc chương bịa, bỏ link trong bài LinkedIn, trả lại đúng dấu của caption gốc.
+- Chạy tay trong trình soạn mã, chỉ đọc: `dbSoiFacebook` so các cách viết trên số của Fanpage, `dbThuViet` và `dbThuVietLite` cho AI viết lại một caption cũ.
+
 ## API 2.15.1 (Ma Loa: dòng đầu viết hoa, 29/12/2026)
 
 - Caption Facebook, LinkedIn: dòng đầu tự viết hoa hết (`dbHoa_`), trừ link, hashtag, @tên. Dòng đầu dài hơn 120 ký tự thì để nguyên và nhắc tách dòng tiêu đề.

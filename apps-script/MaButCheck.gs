@@ -127,24 +127,35 @@ function mbChannelKey_(kind, channel) {
 /* Chuẩn viết từng kênh: ten, nguyen_tac (đưa cho Claude và hiện khi chỉ chạy bộ lọc). */
 var MB_KENH = {
   fb: { ten: 'Fanpage Facebook', nguyen_tac: [
-    'Dòng mở đầu ngắn, nêu ngay lợi ích hoặc điều mới: phần lớn người đọc chỉ thấy 1–2 dòng trước "Xem thêm".',
-    'Ưu tiên định dạng gốc: ảnh, carousel, reel dưới 90 giây. Bài chèn link thường ít hiển thị hơn: cân nhắc để link ở bình luận đầu hoặc dẫn bằng ảnh có QR.',
-    'Đặt câu hỏi thật để mời bình luận; tránh câu kéo tương tác kiểu "like nếu", "share ngay", "tag bạn bè" (bị giảm hiển thị).',
-    'Tối đa 3–5 hashtag liên quan; trả lời bình luận trong 24 giờ.'] },
+    'Người đọc là nhà đầu tư cá nhân, đang lướt nhanh: giải thích thuật ngữ bằng một vế ngắn, mỗi bài một ý.',
+    'Dòng đầu viết hoa hết, dưới 100 ký tự, nói thẳng kết quả hoặc con số. Câu hỏi chỉ nên dùng cho video. Không mở bằng "SHS Research |", tên chương trình, lời chào hay khẩu hiệu.',
+    'Độ dài theo nội dung: đủ ý thì dừng, mỗi đoạn 1–2 câu, ý chính nằm trong ba dòng đầu. Reel nên viết ngắn hơn bài ảnh vì người xem đang xem video.',
+    'Có từ ba ảnh thật thì đăng album, ưu tiên hơn một ảnh thiết kế. Link chỉ là đường đi tiếp, đặt cuối bài. Reel dưới 90 giây.',
+    'Một lời kêu gọi, nói rõ bấm vào được gì. Câu hỏi cuối bài phải là câu hỏi thật; không "like nếu", "share ngay", "tag bạn bè" (Facebook giảm hiển thị).',
+    '2–4 hashtag ở cuối: một thương hiệu, một chương trình hoặc chủ đề. Hashtag để phân loại, không phải để tăng tiếp cận.',
+    'Chữ trên ảnh tối đa khoảng 8 chữ, bổ sung chứ không chép lại dòng đầu. Trích video thì phải thêm phần giải thích của SHS, không đăng lại nguyên của người khác.'] },
   yt: { ten: 'YouTube', nguyen_tac: [
-    'Tiêu đề chứa từ khóa chính một lần, tự nhiên; nên dưới 70 ký tự để không bị cắt trên kết quả tìm kiếm.',
-    'Câu đầu mô tả nhắc lại từ khóa và nói video giúp người xem điều gì (YouTube dùng làm đoạn hiển thị).',
-    'Video dài: thêm mốc chương bắt đầu từ 0:00. 2–3 hashtag ở dòng đầu mô tả.',
-    'Phụ đề đã sửa tên riêng; thumbnail củng cố tiêu đề; màn hình kết thúc dẫn sang video kế tiếp. Shorts: móc câu trong 1–2 giây đầu, có phụ đề.'] },
+    'Phần lớn người xem chưa đăng ký kênh, đến từ tìm kiếm và đề xuất: viết cho người chưa biết chương trình.',
+    'Tiêu đề: chủ đề đứng đầu, tên chương trình và ngày xuống cuối. Dưới 70 ký tự, Shorts dưới 50. Dùng câu người ta gõ để tìm hoặc một điều gây tò mò nhưng đúng với video. Không viết hoa cả câu, không "[LIVESTREAM]", không emoji đầu câu.',
+    'Hai dòng đầu mô tả trả lời ngay câu hỏi ở tiêu đề, nêu ai nói và chức danh. Sau đó 2–4 ý chính, rồi mới tới link.',
+    'Video dài: thêm mốc chương bắt đầu từ 0:00, tên chương là câu hỏi hoặc ý chính.',
+    '2–3 hashtag (YouTube chỉ hiện 3 cạnh tiêu đề). Ô thẻ từ khóa gần như không giúp xếp hạng, đừng tốn công.',
+    'Ảnh bìa: mặt người nói rõ nét, nền tương phản, tối đa 5 chữ, không chép lại tiêu đề. Video ngang dùng ảnh 16:9, Shorts dùng ảnh 9:16.',
+    'Một lời kêu gọi: xem tiếp video nào. Shorts dẫn sang bản đầy đủ.',
+    'Shorts là video dọc hoặc vuông tối đa 3 phút. Best cut nên một ý, 45–90 giây, câu đầu nói luôn điều người xem muốn biết.'] },
   tiktok: { ten: 'TikTok', nguyen_tac: [
     'Móc câu trong 1–2 giây đầu bằng câu hỏi hoặc con số cụ thể.',
     'Phụ đề trên màn hình vì đa số xem không bật tiếng; một ý mỗi video.',
     'Mô tả ngắn có từ khóa người dùng hay tìm; 3–5 hashtag liên quan.'] },
   linkedin: { ten: 'LinkedIn', nguyen_tac: [
-    'Mở bằng điểm đáng chú ý nhất ở 1–2 dòng đầu; viết như người trong nghề chia sẻ kinh nghiệm.',
-    'Nhắm đúng nhóm người đọc (nhà đầu tư, đối tác, ứng viên) thay vì viết cho tất cả.',
-    'Tối đa 3 hashtag. Bài có link thường ít tương tác hơn: làm bài tự đủ giá trị, link để ở bình luận.',
-    'PDF dạng carousel và video thường tương tác tốt hơn ảnh đơn; tránh xin like, xin bình luận.'] },
+    'Hơn nửa người đọc làm tài chính, ngân hàng, đầu tư: họ biết thuật ngữ, cần góc nhìn và bằng chứng, không cần quảng cáo.',
+    'Bài đáng đăng: thương vụ hoặc hợp tác có con số, chuyên gia và lãnh đạo SHS nói một ý có tên có chức danh, phân tích có luận điểm. Lời chúc, tường thuật hội thảo chung chung, khuyến mãi thì bỏ hoặc viết lại quanh một phát hiện.',
+    'Dòng đầu viết hoa hết, dưới 90 ký tự, là kết luận, con số hoặc câu hỏi trong nghề. Không gọi tên chủ đề.',
+    'Thân bài khoảng 800–1.500 ký tự, hết ý thì dừng. Đoạn 1–2 câu, 2–3 bằng chứng gạch đầu dòng, câu kết nói điều cần theo dõi hoặc giới hạn của nhận định.',
+    'Nêu tên và chức danh người nói ngay trong ba câu đầu.',
+    'Ưu tiên 3–6 ảnh thật có người, hoặc PDF 5–8 trang mỗi trang một biểu đồ, hơn một ảnh thiết kế đơn.',
+    'Kết bằng câu hỏi trong nghề nếu có thật; không xin like, xin bình luận. Link chỉ khi người đọc cần tài liệu gốc, một link ở cuối.',
+    '3–4 hashtag: một thương hiệu, còn lại đúng chủ đề.'] },
   zalo: { ten: 'Zalo OA', nguyen_tac: [
     'Tiêu đề tin ngắn, nói rõ người nhận được gì; nội dung chính đọc hết trên một màn hình điện thoại.',
     'Một nút hoặc một lời kêu gọi chính; link đích mở tốt trên điện thoại.',
@@ -185,6 +196,10 @@ var MB_AI_SEARCH = [
   'Ghi rõ tác giả, đơn vị, ngày cập nhật; cập nhật khi thông tin thay đổi chứ không chỉ đổi ngày.'
 ];
 
+/** Dòng đầu mở bằng tên chương trình, nhãn hoặc khuôn gọi tên chủ đề. */
+function mbMoDauKem_(d) { return /^[^A-Za-zÀ-ỹ0-9]*(\[|\(?livestream|market navigator|stock story|shs research|điểm tin|cập nhật|bức tranh|toàn cảnh|góc nhìn từ|những điều cần biết)/i.test(String(d || '')) || /bức tranh .* qua góc nhìn/i.test(d); }
+/** Số tiếng của phần chữ, không tính link và hashtag. */
+function mbSoTieng_(t) { return (String(t).replace(/https?:\/\/\S+|#\S+/g, ' ').match(/[A-Za-zÀ-ỹ0-9][^\s]*/g) || []).length; }
 function mbFirstLine_(text) { var l = String(text).split(/\n/).filter(function (x) { return x.trim(); }); return l.length ? l[0].trim() : ''; }
 
 /** Kiểm tra nhanh theo kênh, SEO, AI search. Trả về [{tieu_chi, ok, ghi_chu}] (không đạt = Gợi ý). */
@@ -195,20 +210,27 @@ function mbChannelChecks_(text, key, kw) {
   var head = t.slice(0, 600);
   var bait = /(like nếu|like và share|share ngay|chia sẻ ngay|tag (ngay )?\d* ?(người )?bạn|bình luận "|comment "|thả tim nếu)/.test(t);
   if (key === 'fb') {
-    add(first.length <= 125, 'Dòng mở đầu ngắn, nêu ý chính (≤ 125 ký tự)', 'Dòng đầu ' + first.length + ' ký tự: tách ý chính thành câu mở ngắn');
-    add(f.tags <= 5, 'Không quá 5 hashtag', 'Đang có ' + f.tags + ' hashtag: giữ 3–5 hashtag liên quan nhất');
+    add(first.length <= 100, 'Dòng mở đầu ngắn, nêu ý chính (≤ 100 ký tự)', 'Dòng đầu ' + first.length + ' ký tự: tách ý chính thành câu mở ngắn');
+    add(!mbMoDauKem_(first), 'Dòng đầu nói ý chính, không phải tên chương trình', 'Đưa ý chính lên đầu, tên chương trình và ngày xuống sau');
+    add(mbSoTieng_(raw) <= 400, 'Caption không quá dài (≤ 400 tiếng)', 'Đang khoảng ' + mbSoTieng_(raw) + ' tiếng: chuyển bớt phần giải thích sang album ảnh hoặc video');
+    add(f.tags <= 4, 'Không quá 4 hashtag', 'Đang có ' + f.tags + ' hashtag: giữ 2–4 hashtag đúng chủ đề');
     add(!bait, 'Không có câu kéo tương tác (like nếu, share ngay, tag bạn bè)', 'Thay bằng một câu hỏi thật để mời bình luận');
     add(!/https?:\/\//.test(raw) || f.len < 200, 'Link không chiếm vai trò chính', 'Bài chèn link thường ít hiển thị: cân nhắc để link ở bình luận đầu hoặc dùng ảnh có QR');
   } else if (key === 'yt') {
     add(first.length <= 70, 'Tiêu đề (dòng đầu) dưới 70 ký tự', 'Tiêu đề ' + first.length + ' ký tự sẽ bị cắt trên kết quả tìm kiếm');
+    add(!mbMoDauKem_(first), 'Tiêu đề mở bằng chủ đề, tên chương trình xuống cuối', 'Đổi thành: chủ đề trước, tên chương trình và ngày sau');
+    add(first.length < 12 || first !== first.toUpperCase(), 'Tiêu đề không viết hoa cả câu', 'YouTube khuyên hạn chế viết hoa cả câu');
     if (k) add(mbNorm_(first).indexOf(k) >= 0, 'Từ khóa chính có trong tiêu đề', 'Đưa "' + kw + '" vào tiêu đề một lần, tự nhiên');
     if (k) add(head.indexOf(k) >= 0, 'Từ khóa chính có ở đầu mô tả', 'Nhắc "' + kw + '" trong câu đầu mô tả');
     add(/\b0:00\b/.test(raw) || f.len < 600, 'Có mốc chương (0:00 …) cho video dài', 'Thêm mốc chương bắt đầu từ 0:00');
-    add(f.tags >= 1 && f.tags <= 5, '2–3 hashtag ở mô tả', f.tags ? 'Đang có ' + f.tags + ' hashtag: giữ 2–3' : 'Thêm 2–3 hashtag (một rộng, một ngách)');
+    add(f.tags >= 1 && f.tags <= 3, '2–3 hashtag ở mô tả', f.tags ? 'Đang có ' + f.tags + ' hashtag: giữ 2–3' : 'Thêm 2–3 hashtag (một rộng, một ngách)');
   } else if (key === 'linkedin') {
-    add(first.length <= 150, 'Dòng mở đầu là điểm đáng chú ý nhất (≤ 150 ký tự)', 'Rút gọn dòng đầu thành một câu móc');
-    add(f.tags <= 3, 'Tối đa 3 hashtag', 'Đang có ' + f.tags + ' hashtag');
-    add(!/https?:\/\//.test(raw), 'Link để ở bình luận, không để trong bài', 'Bài có link thường ít tương tác: chuyển link xuống bình luận');
+    add(first.length <= 90, 'Dòng mở đầu là điểm đáng chú ý nhất (≤ 90 ký tự)', 'Rút gọn dòng đầu thành một kết luận hoặc con số');
+    add(!mbMoDauKem_(first), 'Dòng đầu nói luận điểm, không gọi tên chủ đề', 'Đổi thành câu nói ra kết luận hoặc con số');
+    add(f.len >= 500 && f.len <= 2000, 'Độ dài vừa đủ một luận điểm (khoảng 800–1.500 ký tự)', 'Bài ' + f.len + ' ký tự');
+    add(/(ông|bà|chuyên gia|giám đốc|chủ tịch|trưởng)\s/.test(t), 'Có người nói với tên và chức danh', 'Bài gắn với một người có tên đáng tin hơn');
+    add(f.tags >= 1 && f.tags <= 4, '3–4 hashtag đúng chủ đề', 'Đang có ' + f.tags + ' hashtag');
+    add((raw.replace(/https?:\/\/(www\.)?shs\.com\.vn\/?(?=\s|$)/g, '').match(/https?:\/\//g) || []).length <= 1, 'Tối đa một link, ở cuối bài', 'Giữ một link tới tài liệu gốc, bỏ các link còn lại');
     add(!bait, 'Không xin like, xin bình luận', 'Bỏ câu xin tương tác');
   } else if (key === 'tiktok') {
     add(first.length <= 80, 'Câu móc đầu ngắn (đọc trong 1–2 giây)', 'Rút câu đầu dưới 80 ký tự');
