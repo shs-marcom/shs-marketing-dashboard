@@ -164,6 +164,7 @@ function dbTrung_(bai, luot, x) {
 /** b: { id?, rev?, ten, goc, tep, nguoiDuyetGoc, ban: { fb: { dang, tieuDe, noiDung, the, gio, soan } ... }, gui } */
 function dbLuu_(s, b) {
   var goc = String(b.goc || '').trim(), tep = dbTepVao_(b.tep), ban = b.ban || {};
+  if (ban.fb) ban.fb.noiDung = dbHoa_(ban.fb.noiDung);   // LinkedIn đã viết hoa lúc soạn, người sửa tay sau đó thì giữ theo người sửa
   if (!goc) throw apiError_('Chưa có caption Facebook đã duyệt.', 'validation');
   if (goc.length > 10000) throw apiError_('Caption quá dài.', 'validation');
   var chon = Object.keys(DB.KENH).filter(function (k) { return ban[k] && ban[k].dang; });
@@ -362,11 +363,11 @@ function dbKhung_(k) { var o = dbJson_(dbProp_(DB.P_KHUNG), {}); return o[k] && 
 function dbMau_() {
   var o = { fb: [], yt: [], li: [] }, han = dbCong_(nowIso_(), -3 * 1440);
   var gio = function (v) { return (v instanceof Date ? toIsoStr_(v) : String(v || '')).replace(' ', 'T').slice(0, 16); };
-  var them = function (k, g, xem, loai, tt) { if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(g) && g < han && xem > 0) o[k].push({ gio: g, xem: xem, loai: loai, tt: tt === '' || tt === undefined || tt === null ? null : autoNum_(tt) }); };
+  var them = function (k, g, xem, loai, tt, ten) { if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(g) && g < han && xem > 0) o[k].push({ gio: g, xem: xem, loai: loai, tt: tt === '' || tt === undefined || tt === null ? null : autoNum_(tt), ten: String(ten || '') }); };
   ttThu_(function () {
     var ss = SpreadsheetApp.openById(AUTO.SRC_ID);
     autoRows_(ss, AUTO.SRC_FB).forEach(function (r) { them('fb', gio(r['Ngày đăng']), autoNum_(r['Lượt xem']), /\/(reel|videos?)\//.test(String(r['Link'])) ? 'video' : 'anh'); });
-    autoRows_(ss, AUTO.SRC_YT).forEach(function (r) { them('yt', gio(r['Ngày đăng']), autoNum_(r['Lượt xem']), 'video'); });
+    autoRows_(ss, AUTO.SRC_YT).forEach(function (r) { them('yt', gio(r['Ngày đăng']), autoNum_(r['Lượt xem']), 'video', null, r['Tiêu đề']); });
   });
   ttThu_(function () {
     var sh = ss_().getSheetByName(DB.SHEET_LI);
@@ -615,6 +616,8 @@ function dbDeXuat_() {
     if (nhom.length >= 2 && a.g >= z.g * (coTt ? 1.5 : 1.25)) moi.push({ kenh: k, loai: 'Cách viết', noi: DB.KENH[k] + ': ưu tiên bài ' + a.l + ' hơn bài ' + z.l,
       canCu: 'Bài ' + a.l + ' (' + a.n + ' bài): thường được ' + Math.round(a.g) + dv + '. Bài ' + z.l + ' (' + z.n + ' bài): ' + Math.round(z.g) + '. Chủ đề khác nhau cũng có thể là lý do.', giaTri: 'Khi có đủ hình, ưu tiên bài ' + a.l + '.' });
   });
+  var th = dbTieuDeHoa_(mau.yt);
+  if (th) moi.push(th);
   var lock = lock_();
   try {
     var ds = dbDocDx_(), tu = dbCong_(nowIso_(), -30 * 1440);
@@ -624,6 +627,21 @@ function dbDeXuat_() {
   } finally { lock.releaseLock(); }
   if (moi.length) dbMail_(moi.length + ' đề xuất cải tiến', moi.map(function (m) { return m.noi + '. ' + m.canCu; }));
   return moi;
+}
+
+/** Tiêu đề YouTube viết hoa hết hay viết thường thì hơn: để số của chính kênh trả lời (anh Hiệp 29/12/2026: "tuỳ thuật toán").
+ *  Mặc định viết thường. Chỉ khi nhóm viết hoa có số cao hơn rõ mới đề xuất đổi. */
+function dbTieuDeHoa_(yt) {
+  var hoa = [], thuong = [];
+  yt.forEach(function (m) {
+    var chu = m.ten.replace(/[^A-Za-zÀ-ỹ]/g, ''), n = chu.split('').filter(function (c) { return c === c.toUpperCase(); }).length;
+    if (chu.length >= 8) (n / chu.length >= 0.7 ? hoa : thuong).push(m.xem);
+  });
+  if (hoa.length < 8 || thuong.length < 8) return null;
+  var h = dbGiua_(hoa), t = dbGiua_(thuong);
+  if (h < t * 1.25) return null;
+  return { kenh: 'yt', loai: 'Cách viết', noi: 'YouTube: viết hoa hết tiêu đề video', giaTri: 'Tiêu đề YouTube viết hoa cả câu (thay cho quy tắc không viết hoa cả câu).',
+    canCu: 'Tiêu đề viết hoa (' + hoa.length + ' video): thường được ' + Math.round(h) + ' lượt xem. Tiêu đề viết thường (' + thuong.length + ' video): ' + Math.round(t) + '. Chủ đề, độ dài video khác nhau cũng có thể là lý do. YouTube khuyên hạn chế viết hoa cả câu.' };
 }
 
 function dbDeXuatXuLy_(s, b) {

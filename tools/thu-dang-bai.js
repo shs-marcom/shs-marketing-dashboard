@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
 const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_'.split(' ');
+const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -26,7 +26,7 @@ const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 #SHS #ChungKhoanSHS #MarketNavigator #SHSResearch #ChienLuocThiTruong`;
 const VID = { id: 'A'.repeat(33), loai: 'video', ten: 'reel.mp4', giay: 117 }, ANH = i => ({ id: 'B'.repeat(32) + i, loai: 'anh', ten: 'a' + i + '.jpg', mb: 1 });
 const AI_TOT = { youtube: { nen_dang: true, ly_do: 'Câu hỏi nhiều người tìm.', tieu_de: 'Năm 2027 có thiếu điện không?', noi_dung: 'Cả năm về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Mức thiếu cả năm nếu có chỉ khoảng 0,7%.', hashtag: ['SHS', '#MarketNavigator'] },
-  linkedin: { nen_dang: true, ly_do: 'Hợp người đọc trong ngành.', noi_dung: 'Cả năm 2027 về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Năm 2028 dự kiến còn căng thẳng hơn trong kịch bản bất lợi.', hashtag: ['#SHS'] } };
+  linkedin: { nen_dang: true, ly_do: 'Hợp người đọc trong ngành.', noi_dung: 'Trong giờ cao điểm mùa khô, miền Bắc có thể thiếu điện\n\nCả năm 2027 về cơ bản đủ điện, nhưng một số giờ cao điểm có thể thiếu khoảng 4.300 MW. Năm 2028 dự kiến còn căng thẳng hơn trong kịch bản bất lợi.', hashtag: ['#SHS'] } };
 const AI_XAU = JSON.parse(JSON.stringify(AI_TOT)); AI_XAU.linkedin.noi_dung += ' Nhu cầu tăng 12,5% mỗi năm. Cổ phiếu POW đáng chú ý.';
 
 function may(o) {
@@ -82,6 +82,11 @@ let hong = 0, dem = 0;
 const ca = (ten, fn) => { dem++; let r; try { r = fn(); } catch (e) { r = e.stack; } if (r !== true) hong++; console.log((r === true ? 'ĐẠT   ' : 'HỎNG  ') + ten + (r === true ? '' : '\n       → ' + (typeof r === 'string' ? r.split('\n').slice(0, 3).join(' ') : JSON.stringify(r)))); };
 
 console.log('— Soạn bản từng kênh');
+ca('Dòng đầu Facebook, LinkedIn viết hoa hết, phần còn lại giữ nguyên; YouTube viết thường', () => { const c = CAP.replace('NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?', 'Năm 2027 có thiếu điện không? #SHS https://a.vn/Ab'), r = may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: c, tep: [VID] }).ban; const t = r.li.noiDung.split('\n'); return r.fb.noiDung === c.replace('Năm 2027 có thiếu điện không?', 'NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?') && t[0] === 'TRONG GIỜ CAO ĐIỂM MÙA KHÔ, MIỀN BẮC CÓ THỂ THIẾU ĐIỆN' && /^Cả năm 2027/.test(t[2]) && r.yt.tieuDe === 'Năm 2027 có thiếu điện không?' || r; });
+ca('Lưu bản Facebook viết thường: máy chủ vẫn viết hoa dòng đầu', () => { const x = may(), c = 'Tin mới về thị trường điện\n\nThân bài giữ nguyên.', r = x.nhap({ ban: { fb: { dang: true, noiDung: c, the: [] } }, them: { goc: c, tep: [] } }); return x.bai(r.id).luot[0].noiDung === 'TIN MỚI VỀ THỊ TRƯỜNG ĐIỆN\n\nThân bài giữ nguyên.'; });
+ca('Dòng đầu là cả đoạn dài: để nguyên và nhắc tách dòng', () => { const c = 'Câu này dài '.repeat(15), m = may().m, k = m.dbKiem_('fb', { noiDung: c }, c, []); return m.dbHoa_(c) === c && k.some(x => /Tách một dòng/.test(x.chu)); });
+ca('Dòng đầu viết hoa: mã cổ phiếu lạ vẫn bị bắt, chữ thường thì không', () => { const m = may().m, k = t => m.dbKiem_('li', { noiDung: t }, 'Ngành điện khởi sắc.', []).filter(x => /chữ viết tắt/.test(x.chu)).map(x => x.chu).join(); return !k('TRONG KHI NHANH TAY\n\nThân.') && /HPG/.test(k('NGÀNH ĐIỆN VÀ HPG KHỞI SẮC\n\nThân.')) || k('TRONG KHI NHANH TAY\n\nThân.'); });
+ca('Tiêu đề YouTube: chỉ đề xuất viết hoa khi kênh có số cao hơn rõ', () => { const m = may().m, l = (t, x, n) => Array.from({ length: n }, () => ({ ten: t, xem: x })); return m.dbTieuDeHoa_(l('BẢN TIN THỊ TRƯỜNG', 200, 9).concat(l('Bản tin thị trường', 100, 9))) !== null && m.dbTieuDeHoa_(l('BẢN TIN THỊ TRƯỜNG', 110, 9).concat(l('Bản tin thị trường', 100, 9))) === null && m.dbTieuDeHoa_(l('BẢN TIN THỊ TRƯỜNG', 900, 4).concat(l('Bản tin thị trường', 100, 9))) === null; });
 ca('Facebook giữ nguyên từng chữ bản đã duyệt', () => may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: CAP, tep: [VID] }).ban.fb.noiDung === CAP);
 ca('AI viết lại: có tiêu đề, hashtag riêng, không lưu ý', () => { const r = may({ ai: [AI_TOT] }).api('lam', 'soan', { goc: CAP, tep: [VID] }); return r.ai && r.ban.yt.tieuDe === 'Năm 2027 có thiếu điện không?' && r.ban.yt.the.join() === '#SHS,#MarketNavigator' && !r.kiem.li.some(x => x.muc !== 'tin') || r; });
 ca('AI thêm số lạ lần đầu: tự bắt viết lại', () => { const x = may({ ai: [AI_XAU, AI_TOT] }), r = x.api('lam', 'soan', { goc: CAP, tep: [VID] }); return !/12,5/.test(r.ban.li.noiDung) && x.g.goi.length >= 2; });
