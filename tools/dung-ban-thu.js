@@ -2,7 +2,7 @@
  * node tools/dung-ban-thu.js <file ra> [li.json: số bài LinkedIn cũ, để ngoài repo]
  * Tên người trong bản thử: biến môi trường TEN_NHAP, TEN_DUYET. */
 const fs = require('fs'), path = require('path'), G = path.join(__dirname, '..'), doc = f => fs.readFileSync(path.join(G, f), 'utf8');
-const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
+const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo'];
 const DV = ['Date', 'SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'UrlFetchApp', 'ScriptApp', 'MailApp', 'ContentService', 'Logger'];
 const NHAP = process.env.TEN_NHAP || 'Người nhập', DUYET = process.env.TEN_DUYET || 'Người duyệt';
 const li = process.argv[3] ? JSON.parse(fs.readFileSync(process.argv[3], 'utf8')) : null;

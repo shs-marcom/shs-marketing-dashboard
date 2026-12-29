@@ -250,6 +250,14 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.17.0 (Ma Loa: duyệt bài qua bot Zalo, 29/12/2026)
+
+- File mới `DangBaiZalo.gs`. Bài vào "Chờ duyệt" thì bot nhắn đủ các bản kèm mã 4 số cho người duyệt; trả lời `ok 4821` để duyệt, `trả 4821 lý do` để gửi lại, `ds` để xem danh sách. Chỉ chat riêng, không nghe trong nhóm.
+- Bật: tạo bot ở OA Zalo Bot Manager, dán token vào Script property `DB_ZALO_TOKEN` (chỉ dán ở đây). Người có quyền Quản lý mở Ma Loa, thẻ Cài đặt, bấm "Nối Zalo của tôi" rồi nhắn mã 6 số cho bot. Tắt: xóa property.
+- An toàn: quyền Quản lý được kiểm lại ở mỗi tin trả lời; mã bài gắn với đúng bản đã gửi, bài sửa sau đó phải duyệt bằng mã mới; "ok nhưng..." không được tính là duyệt.
+- Nhận tin bằng `getUpdates` theo lịch mỗi phút (`dbZalo`), lịch chỉ tồn tại khi có bài chờ hoặc đang nối tài khoản. Không dùng webhook vì Apps Script trả 302 và không đọc được header để kiểm người gửi.
+- Gói Basic miễn phí của Zalo Bot: 50 người mỗi bot, 3.000 tin mỗi tháng. Một bài ba kênh tốn 5 tin trở lên cho mỗi người duyệt.
+
 ## API 2.16.0 (Ma Loa: giao diện mới, duyệt theo Zalo, chuẩn viết từng kênh, 29/12/2026)
 
 - `dangbai.html` mới: 5 thẻ, xem trước ba kênh, đổi tiêu đề một lần bấm, lịch tuần, link mở thẳng bài cần duyệt.

@@ -2,9 +2,9 @@
  * Chạy: node tools/thu-dang-bai.js        thêm --xem để in gói tin của một bài chạy thử */
 const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
-const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh'];
+const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo'];
 const MA = FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_'.split(' ');
+const XUAT = 'route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -196,6 +196,50 @@ ca('Chế độ tự động: reel sạch tự lên lịch sau ít nhất 3 gi�
 ca('Chế độ tự động nhưng chưa có AI: không tự đăng', () => { const x = may({ props: { DB_BESTCUT: 'tudong' } }); x.m.dbNhapBestCut_(BC()); return x.api('sep', 'state').bai.every(y => y.status === 'Chờ duyệt'); });
 ca('Bài có mục cần xác nhận: phải tick mới duyệt được', () => { const x = may({ ai: [AI_TOT] }); x.m.dbNhapBestCut_(BC()); const c = x.api('sep', 'state').bai.find(y => y.ten === 'REE'); return /cần xác nhận/.test(loi(() => x.api('ql', 'duyet', { id: c.id, rev: c.rev }))) && x.api('ql', 'duyet', { id: c.id, rev: c.rev, xacNhan: true }).ok; });
 ca('File Ma Cắt bản cũ (chưa có caption): vào nháp, ghi thiếu caption', () => { const x = may(); x.m.dbNhapBestCut_({ ngay: '2026-12-28', reels: [{ ten: 'A', dai: '1:57', id: 'C'.repeat(33) }], canXacNhan: ['Reel REE: 27.400 tỷ'] }); const b = x.api('sep', 'state').bai[0]; return b.status === 'Nháp' && /caption/.test(b.note) && /27\.400/.test(b.xacNhan); });
+
+console.log('— Duyệt qua bot Zalo');
+/* Zalo giả: hop = tin người duyệt nhắn, chưa đọc; gui = tin bot đã gửi. Token giả để kiểm không bị lộ. */
+const TK = '123456:' + 'Z'.repeat(40);
+function zalo(o) {
+  o = o || {}; const hop = [], gui = []; let n = 0;
+  const x = may({ ai: [AI_TOT], props: Object.assign({ DB_ZALO_TOKEN: TK }, o.props), mang(url, opt) {
+    const v = /zaloplatforms\.com\/bot(.+)\/(\w+)$/.exec(url), p = JSON.parse(opt.payload || '{}'); if (!v) return { nem: 'lạ ' + url };
+    if (o.hong) return o.hong(v[2]);
+    if (v[1] !== TK) return { text: '{"ok":false,"error_code":401,"description":"Unauthorized"}' };
+    if (v[2] === 'getMe') return { text: '{"ok":true,"result":{"id":"1","account_name":"bot.x","display_name":"Bot Ma Loa SHS"}}' };
+    if (v[2] === 'getUpdates') return { text: hop.length ? JSON.stringify({ ok: true, result: o.lap ? hop[0] : hop.shift() }) : '{"ok":false,"error_code":408,"description":"Request timeout"}' };
+    if (v[2] === 'sendMessage') { if (p.text.length > 2000) return { nem: 'dài quá' }; gui.push(p); return { text: '{"ok":true,"result":{"message_id":"m"}}' }; }
+    return { nem: 'lạ' };
+  } });
+  const nhan = (ai, chu, loai) => { hop.push({ message: { from: { id: ai, display_name: 'A', is_bot: false }, chat: { id: ai, chat_type: loai || 'PRIVATE' }, text: chu, message_id: 'm' + n++, date: 1 }, event_name: 'message.text.received' }); };
+  const phut = (k) => { for (let i = 0; i < (k || 1); i++) { x.g.tua(1); x.m.dbZalo(); } };
+  const noi = (vai, id) => { const r = x.api(vai, 'zalo.ma'); nhan(id, r.ma); phut(); return r; };
+  const cuoi = () => gui.length ? gui[gui.length - 1].text : '', lich = () => x.g.trig.filter(t => t.getHandlerFunction() === 'dbZalo').length;
+  const ma = () => { const h = gui.map(t => /^\[(\d{4})\] CHỜ DUYỆT/.exec(t.text)).filter(Boolean); return h.length ? h[h.length - 1][1] : ''; };
+  const hoi = (ai, chu) => { const k = gui.length; nhan(ai, chu); phut(); return gui.slice(k).map(t => t.text).join('\n---\n'); };
+  return Object.assign(x, { hop, gui, nhan, phut, noi, cuoi, lich, ma, hoi });
+}
+ca('Chưa có token: mọi thứ chạy như cũ, không gọi Zalo, không tạo lịch', () => { const x = may({ ai: [AI_TOT] }), r = x.nhap(); x.chay(30); return !x.g.goi.some(c => /zalo/.test(c.url)) && !x.g.trig.length && x.api('sep', 'state').zalo.co === false && !!loi(() => x.api('sep', 'zalo.ma')) && !!r.id; });
+ca('Nối tài khoản bằng mã 6 số, mã chỉ dùng một lần', () => { const x = zalo(), r = x.noi('ql', 'z1'); const a = /Đã nối Zalo này với Huệ/.test(x.cuoi()), b = /không đúng/.test(x.hoi('z2', r.ma)); return r.bot === 'Bot Ma Loa SHS' && a && b && x.api('sep', 'state').zalo.nguoi.map(n => n.ten).join() === 'Huệ'; });
+ca('Mã nối quá 10 phút thì hết hạn; người có quyền Làm không lấy được mã', () => { const x = zalo(), r = x.api('ql', 'zalo.ma'); x.g.tua(10.5); return /quá 10 phút/.test(x.hoi('z1', r.ma)) && !!loi(() => x.api('lam', 'zalo.ma')) && !!loi(() => x.api('kh', 'zalo.ma')) && x.api('lam', 'state').zalo === null; });
+ca('Dò mã nối: sau 5 lần sai thì im lặng', () => { const x = zalo(); x.api('ql', 'zalo.ma'); let n = 0; for (let i = 0; i < 8; i++) if (x.hoi('la', String(100000 + i))) n++; return n === 5 || n; });
+ca('Bài chờ duyệt: bot nhắn đủ ba kênh nguyên văn, kèm mã và cách trả lời, chỉ một lần', () => { const x = zalo(); x.noi('ql', 'z1'); const k = x.gui.length; x.nhap(); x.phut(3); const t = x.gui.slice(k).map(y => y.text), b = t.join('\n');
+  return t.length === 5 && /Kênh: Facebook, YouTube, LinkedIn/.test(t[0]) && /1 video/.test(t[0]) && b.includes(CAP) && /YOUTUBE\n\nNăm 2027 có thiếu điện không\?/.test(b) && /LINKEDIN/.test(b) && b.includes('ok ' + x.ma()) || t; });
+ca('"ok" kèm mã: duyệt, xếp giờ, ghi rõ ai duyệt qua Zalo, báo đang chạy thử', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const t = x.hoi('z1', 'Ok ' + x.ma()), b = x.bai(r.id); return b.status === 'Đã duyệt' && b.duyetBy === 'Huệ (qua Zalo)' && b.luot.every(l => l.status === 'Đã lên lịch' && l.gio) && /Facebook: \d\d:\d\d/.test(t) && /Chạy thử/.test(t) || [t, b.status]; });
+ca('Đang có đúng một bài: "duyệt nhé" không cần mã; hai bài thì đòi mã', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); x.hoi('z1', 'Duyệt nhé'); const a = x.bai(r.id).status; const y = zalo(); y.noi('ql', 'z1'); const r1 = y.nhap(); y.nhap({ them: { goc: 'BÀI KHÁC HẲN\n\nNội dung khác.', tep: [ANH(1)] }, ban: { fb: { dang: true, noiDung: 'BÀI KHÁC HẲN\n\nNội dung khác.' } } }); y.phut(); const t = y.hoi('z1', 'ok'); return a === 'Đã duyệt' && /2 bài chờ/.test(t) && y.bai(r1.id).status === 'Chờ duyệt' || [a, t]; });
+ca('"ok nhưng sửa..." không được tính là duyệt', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); return ['ok ' + x.ma() + ' nhưng sửa dòng đầu', 'ok nhưng đổi ảnh', 'duyệt không?', 'không duyệt', 'okela', 'ok ' + x.ma() + '5'].every(c => { x.hoi('z1', c); return x.bai(r.id).status === 'Chờ duyệt'; }); });
+ca('"trả" kèm lý do: bài về Bản nháp, giữ nguyên dấu của lý do', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); x.hoi('z1', 'Trả ' + x.ma() + ': Kiểm lại số 4.300 MW'); const b = x.bai(r.id); return b.status === 'Nháp' && b.note === 'Trả lại: Kiểm lại số 4.300 MW (Huệ (qua Zalo))' || b.note; });
+ca('Bài sửa sau khi gửi: mã cũ không duyệt được, bot gửi bản mới với mã mới', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const cu = x.ma(); x.nhap({ them: { id: r.id, rev: r.rev } }); const t = x.hoi('z1', 'ok ' + cu), moi = x.ma(); if (x.bai(r.id).status !== 'Chờ duyệt' || moi === cu || !/đã được sửa/.test(t)) return [t, cu, moi]; x.hoi('z1', 'ok ' + moi); return x.bai(r.id).status === 'Đã duyệt'; });
+ca('Bài đã duyệt trên trang: trả lời sau được báo ai đã duyệt, không duyệt lại', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const m = x.ma(); x.api('sep', 'duyet', r); x.g.tua(4); return /Hiệp đã duyệt/.test(x.hoi('z1', 'ok ' + m) || (x.chay(15), x.cuoi())) || x.cuoi(); });
+ca('Mất quyền Quản lý hoặc bị khóa key: tin Zalo hết hiệu lực ngay', () => ['Quyền', 'Trạng thái'].every(c => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const o = x.g.sheet.getSheetByName('Key').o; o[2][o[0].indexOf(c)] = c === 'Quyền' ? 'dangbai:lam' : 'Khóa'; const t = x.hoi('z1', 'ok ' + x.ma()); return x.bai(r.id).status === 'Chờ duyệt' && /không còn quyền/.test(t) && !x.api('sep', 'state').zalo.nguoi.length; }));
+ca('Người lạ nhắn "ok": không duyệt, trả lời một lần; tin trong nhóm bị bỏ qua', () => { const x = zalo(); x.noi('ql', 'z1'); const r = x.nhap(); x.phut(); const a = x.hoi('la', 'ok ' + x.ma()), b = x.hoi('la', 'ok ' + x.ma()); x.nhan('z1', 'ok ' + x.ma(), 'GROUP'); x.phut(); return /chưa nối/.test(a) && !b && x.bai(r.id).status === 'Chờ duyệt'; });
+ca('Zalo trả lặp một tin: chỉ xử lý một lần, không quẩn', () => { const x = zalo({ lap: true }), r = x.api('ql', 'zalo.ma'); x.nhan('z1', r.ma); x.phut(3); return x.gui.length === 1 || x.gui.length; });
+ca('Bài cần xác nhận số: "ok" thường chưa duyệt, phải ghi xác nhận', () => { const x = zalo(); x.noi('ql', 'z1'); x.m.dbNhapBestCut_(BC()); x.phut(); const c = x.api('sep', 'state').bai.find(b => b.xacNhan), m = JSON.parse(x.g.props.DB_ZALO_BAI).find(d => d.id === c.id).ma; const t = x.hoi('z1', 'ok ' + m); if (x.bai(c.id).status !== 'Chờ duyệt' || !/cần xác nhận/.test(t)) return t; x.hoi('z1', 'ok ' + m + ' xác nhận'); return x.bai(c.id).status === 'Đã duyệt'; });
+ca('Zalo hỏng: vẫn lưu, vẫn duyệt được trên trang; không lộ token ở lỗi hay nhật ký', () => { let hong = false; const x = zalo({ hong: null }); x.noi('ql', 'z1'); const y = zalo({ props: { DB_ZALO_NGUOI: '{"z1":{"kid":"k2","ten":"Huệ"}}' }, hong: () => ({ nem: 'Address unavailable: https://bot-api.zaloplatforms.com/bot' + TK + '/x' }) }), r = y.nhap(); y.phut(5); const e = loi(() => y.api('ql', 'zalo.ma')); y.api('sep', 'duyet', r); return y.bai(r.id).status === 'Đã duyệt' && /mất kết nối/.test(e) && !/ZZZ/.test(e + JSON.stringify(y.g.sheet)) || e; });
+ca('Token sai: báo rõ khi bấm nối', () => /token không đúng/.test(loi(() => zalo({ props: { DB_ZALO_TOKEN: 'sai' } }).api('ql', 'zalo.ma'))));
+ca('Lịch mỗi phút chỉ bật khi có bài chờ, hết bài thì tự tắt', () => { const x = zalo(); x.noi('ql', 'z1'); x.phut(17); const a = x.lich(); const r = x.nhap(), b = x.lich(); x.phut(); x.hoi('z1', 'ok ' + x.ma()); x.phut(); return a === 0 && b === 1 && x.lich() === 0 && !!r.id || [a, b, x.lich()]; });
+ca('Chế độ duyệt ngoài trang, bài sạch lên lịch ngay: bot không nhắn thừa', () => { const x = zalo({ props: ZALO }); x.noi('ql', 'z1'); const k = x.gui.length, r = x.nhap(); x.api('lam', 'lenlich', r); x.phut(2); return x.gui.length === k; });
+ca('Nối lại bằng Zalo khác thì Zalo cũ mất quyền; gỡ của người khác cần Super', () => { const x = zalo(); x.noi('ql', 'z1'); x.noi('ql', 'z2'); const n = x.api('sep', 'state').zalo.nguoi.length; x.noi('sep', 'z3'); return n === 1 && !!loi(() => x.api('ql', 'zalo.go', { kid: 'k1' })) && !!x.api('sep', 'zalo.go', { kid: 'k2' }).ok && x.api('sep', 'state').zalo.nguoi.map(y => y.ten).join() === 'Hiệp'; });
 
 console.log('— Đo và cải tiến');
 ca('Đo sau 1, 3, 7 ngày từ Sheet Số liệu kênh, khớp theo link', () => { const x = may({ props: that, mang: nenTang(), fb: [['100_5', '2026-12-29 19:30', 'https://www.facebook.com/reel/999/', 1234, 10, 2, 3]] }), r = x.nhap(); x.api('ql', 'duyet', r); x.chay(4320); for (let i = 0; i < 9; i++) { x.g.tua(1440); x.m.dbDo_(); } const so = luot(x.bai(r.id), 'fb').so; return so.d7 && so.d7.xem === 1234 && so.d7.tt === 15 || so; });

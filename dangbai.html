@@ -371,15 +371,34 @@ function veKet() {
 }
 
 /* ---------- Cài đặt ---------- */
+function veZalo() {
+  const z = S.zalo; if (!z) return '';
+  return '<div class="card"><h3>Duyệt qua bot Zalo</h3>' + (!z.co ? '<p class="phu">Chưa có bot. Super Admin tạo bot trên Zalo rồi dán token vào Script property DB_ZALO_TOKEN.</p>' :
+    '<p class="phu">Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Trả lời "ok" kèm mã bài là duyệt.</p>' +
+    z.nguoi.map(n => '<div class="tep"><span><b>' + esc(n.ten) + '</b></span>' + (n.toi || S.isSuper ? '<button class="lnk do" type="button" data-zgo="' + esc(n.kid) + '">Gỡ</button>' : '') + '</div>').join('') +
+    '<button class="btn' + (z.nguoi.some(n => n.toi) ? ' nhe' : '') + '" type="button" id="zNoi" style="margin-top:10px">' + (z.nguoi.some(n => n.toi) ? 'Đổi Zalo của tôi' : 'Nối Zalo của tôi') + '</button>') + '</div>';
+}
+async function noiZalo() {
+  const r = await api('zalo.ma');
+  await SHS.modal({ title: 'Nối Zalo của tôi', buttons: [{ label: 'Đã nhắn xong', cls: 'primary', value: 1 }],
+    html: '<p>Mở Zalo, nhắn mã này cho bot' + (r.bot ? ' <b>' + esc(r.bot) + '</b>' : '') + '. Bot trả lời trong khoảng 1 phút. Mã dùng một lần, hết hạn sau 10 phút.</p><p style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;color:var(--navy);margin:14px 0">' + esc(r.ma) + '</p>' });
+  await tai();
+}
 function veCai() {
   const r = (ten, gt, chu, nho, dang) => '<label><input type="radio" name="' + ten + '" value="' + gt + '"' + (dang === gt ? ' checked' : '') + '><span>' + chu + '<small>' + nho + '</small></span></label>';
   $('v-cai').innerHTML = (S.isSuper ? '<div class="card"><h3>Cách duyệt</h3><div class="chon" id="cd">' +
     r('cd', 'zalo', 'Duyệt trên Zalo, chỉ bài có lưu ý mới duyệt lại ở đây', 'Người nhập ghi ai đã duyệt. Máy so ba bản với caption gốc: sạch thì người nhập tự lên lịch, có số lạ, mã lạ hoặc từ nhạy cảm thì chờ người duyệt.', S.cachDuyet) +
     r('cd', 'hai', 'Mọi bài đều duyệt ở đây', 'Người có quyền Quản lý bấm duyệt từng bài.', S.cachDuyet) + '</div><label class="f" for="ngO">Người được duyệt nội dung</label><div class="hang" style="flex-wrap:nowrap"><input type="text" id="ngO" value="' + esc(S.nguoiDuyet.join(', ')) + '" placeholder="Tên, cách nhau dấu phẩy"><button class="btn" type="button" id="cdLuu">Lưu</button></div></div>' : '') +
+    veZalo() +
     '<div class="card"><h3>Best cut từ Ma Cắt</h3><div class="chon" id="bc">' + r('bc', 'duyet', 'Duyệt một chạm', 'Best cut tự vào mục Cần duyệt kèm đủ ba bản.', S.bestcut) + r('bc', 'tudong', 'Tự đăng', 'Không cần người duyệt nếu không còn số cần xác nhận và không có lưu ý nào. Báo mail trước ít nhất 3 giờ.', S.bestcut) + '</div></div>' +
     (S.isSuper ? '<div class="card"><h3>Kênh được đăng thật</h3><p class="phu">Kênh không tick thì bài chạy đủ các bước nhưng không gửi ra ngoài.</p><div class="hang" id="that">' + KS.map(k => '<label class="bat"><input type="checkbox" value="' + k + '"' + (S.that.includes(k) ? ' checked' : '') + '> ' + KENH[k] + '</label>').join('') + '</div></div>' : '');
 }
-$('v-cai').onclick = e => { if (e.target.id === 'cdLuu') lam(e.target, async () => { await api('cachduyet', { cach: ($('cd').querySelector('input:checked') || {}).value, nguoi: $('ngO').value }); await tai(); SHS.toast('Đã lưu cách duyệt.', 'ok'); }); };
+$('v-cai').onclick = e => {
+  const go = e.target.closest('[data-zgo]');
+  if (e.target.id === 'zNoi') return lam(e.target, noiZalo);
+  if (go) return lam(go, async () => { if (!await SHS.confirm('Gỡ Zalo?', 'Người này không nhận và không duyệt bài qua Zalo nữa.', 'Gỡ', true)) return; await api('zalo.go', { kid: go.dataset.zgo }); await tai(); });
+  if (e.target.id === 'cdLuu') lam(e.target, async () => { await api('cachduyet', { cach: ($('cd').querySelector('input:checked') || {}).value, nguoi: $('ngO').value }); await tai(); SHS.toast('Đã lưu cách duyệt.', 'ok'); });
+};
 $('v-cai').onchange = e => {
   if (e.target.name === 'bc') lam(null, async () => { try { await api('bestcut', { cheDo: e.target.value }); } finally { await tai(); } });
   if (e.target.closest('#that')) lam(null, async () => {
