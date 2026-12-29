@@ -250,6 +250,19 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.18.0 (Ma Loa: gửi và duyệt bài trong nhóm Zalo, 29/12/2026)
+
+- File mới `DangBaiNhom.gs`. Thêm bot vào nhóm, người đã nối Zalo tag bot và nhắn `nối nhóm`; từ đó bài chờ duyệt vào nhóm. `gỡ nhóm` để quay lại nhắn riêng. Mỗi lúc một nhóm.
+- Gửi bài: tag bot kèm caption và ảnh, hoặc link Drive của ảnh, video (mở cho ai có link). Bot gom ảnh 1 phút, chép ảnh về Drive của Marcom, soạn ba bản rồi gửi lại kèm mã. Làm lại bài đã gửi: `sửa 4821` kèm caption mới.
+- Ai trong nhóm cũng gửi bài và nhờ sửa chữ được. Chỉ người đã nối Zalo và còn quyền Quản lý mới duyệt, trả, dừng (`dừng 4821`, `dừng hết`).
+- Tự xác nhận: ai trong nhóm nhắn `ok 4821 - CBQL đã phê duyệt` thì bài lên lịch, ghi tên người xác nhận, chờ ít nhất 30 phút mới đăng. Bài còn mục cần xác nhận hoặc điểm máy cảnh báo thì vẫn chờ người duyệt. Bot không kiểm được lời xác nhận, nên nhóm chỉ để người Marcom.
+- Mỗi bài kèm link `dangbai.html#bai=<mã>` để người gửi mở, tự sửa rồi gửi lại (cần key có quyền Làm).
+- Câu nói thường do Gemini đoán ý. Máy chỉ duyệt thẳng khi câu có lời duyệt rõ, không có chữ ngụ ý chờ, sửa, phủ định, và chỉ có một bài để hiểu; còn lại bot hỏi lại và chờ chữ "đúng". Hết lượt AI thì vẫn dùng được các mẫu câu.
+- Sửa chữ qua Zalo: bản sửa có số không nằm trong bài hay trong lời nhắn thì bỏ. Bản mới có mã mới, phải duyệt lại.
+- Đăng xong, lỗi hay chưa chắc đã lên, bot báo lại đúng nơi duyệt.
+- Giới hạn của Zalo: trong nhóm bot chỉ thấy tin có tag bot hoặc trả lời tin của bot, không thấy nội dung tin được trích. Tính năng nhóm còn thử nghiệm.
+- Script property máy tự ghi: `DB_ZALO_NHOM`, `DB_ZALO_TEN`, `DB_ZALO_GOM_…` (bài đang gom, tự xóa).
+
 ## API 2.17.0 (Ma Loa: duyệt bài qua bot Zalo, 29/12/2026)
 
 - File mới `DangBaiZalo.gs`. Bài vào "Chờ duyệt" thì bot nhắn đủ các bản kèm mã 4 số cho người duyệt; trả lời `ok 4821` để duyệt, `trả 4821 lý do` để gửi lại, `ds` để xem danh sách. Chỉ chat riêng, không nghe trong nhóm.

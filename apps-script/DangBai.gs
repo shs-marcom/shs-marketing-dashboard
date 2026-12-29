@@ -14,7 +14,7 @@
  * thẳng trong Sheet); ghi "Đang đăng" trước khi gọi nền tảng; không chắc bài đã lên hay chưa thì dừng, chờ người xem,
  * không tự gửi lại; nút dừng có hiệu lực tới lúc bài được gửi đi.
  *
- * Duyệt qua chat riêng với bot Zalo: DangBaiZalo.gs.
+ * Duyệt qua bot Zalo: DangBaiZalo.gs; nhận bài, sửa bài, nói chuyện trong nhóm: DangBaiNhom.gs.
  * Bật: đặt Script properties (xem README) rồi chạy dbChuanBi một lần. Tắt: dbTatLich.
  * Thử không cần Google: node tools/thu-dang-bai.js
  * ========================================================================= */
@@ -197,7 +197,7 @@ function dbLuu_(s, b) {
       if (luot.some(function (l) { return l.bai === x.id && [DB_LT.DANG, DB_LT.XONG, DB_LT.XEM].indexOf(l.status) >= 0; }))
         throw apiError_('Bài đã lên hoặc đang lên ít nhất một kênh, không sửa ở đây được nữa. Hủy lượt chưa đăng rồi nhập bài mới.', 'bad_state');
     } else {
-      x = { id: newId_(), nguon: 'Nhập tay', by: s.name, at: now, xacNhan: '', rev: '0' };
+      x = { id: newId_(), nguon: s.zalo ? 'Nhóm Zalo' : 'Nhập tay', by: s.name, at: now, xacNhan: '', rev: '0' };
       bai.push(x);
     }
     var trung = dbTrung_(bai, luot, { id: x.id, goc: goc, tep: tep });
@@ -291,6 +291,21 @@ function dbLenLich_(s, b) {
     dbGhiBai_(bai); dbGhiLuot_(luot);
     log_(s.name, 'dangbai.lenlich', x.ten + ' (' + x.nguoiDuyetGoc + ' duyệt ngoài trang)');
     return { ok: true, luot: luot.filter(function (l) { return l.bai === x.id; }) };
+  } finally { lock.releaseLock(); }
+}
+/** Người trong nhóm Zalo xác nhận CBQL đã phê duyệt ở ngoài: bài sạch thì lên lịch, còn điểm phải xem thì vẫn chờ người duyệt. */
+function dbLenLichCbql_(ten, b) {
+  var mau = dbMau_(), lock = lock_();
+  try {
+    var bai = dbDocBai_(), luot = dbDocLuot_(), x = dbTim_(bai, b.id);
+    if (x.rev !== String(b.rev)) throw apiError_('Bài vừa được sửa, xem lại bản mới.', 'conflict');
+    if (x.status !== DB_ST.CHO) throw apiError_('Bài đang ở trạng thái "' + x.status + '".', 'bad_state');
+    var ban = {}; luot.forEach(function (l) { if (l.bai === x.id && l.status !== DB_LT.HUY) ban[l.kenh] = { dang: true, tieuDe: l.tieuDe, noiDung: l.noiDung, the: dbThe_(l.the), soan: l.soan }; });
+    var vuong = (x.xacNhan ? ['Cần xác nhận số liệu: ' + x.xacNhan] : []).concat(dbLyDoBan_(ban, x.goc, dbJson_(x.tep, [])));
+    if (vuong.length) return { vuong: vuong };
+    dbDuyetVao_(x, luot, ten + ' xác nhận ' + b.cbql + ' đã phê duyệt (qua Zalo)', DB.CHO_PHUT, mau);
+    dbGhiBai_(bai); dbGhiLuot_(luot); log_(ten, 'dangbai.duyet.cbql', x.ten + ' (' + b.cbql + ' đã phê duyệt)');
+    return { luot: luot.filter(function (l) { return l.bai === x.id && l.status === DB_LT.LICH; }) };
   } finally { lock.releaseLock(); }
 }
 function dbCachDuyet_(s, b) {
@@ -543,7 +558,7 @@ function dbMotLuot_() {
   try { kq = hoi ? dbHoi_(viec, that) : dbDang_(viec, dbJson_(x.tep, []), that, ghi); }
   catch (e) { kq = hoi ? { cho: true, hut: dbSach_(e && e.message || e) } : { loi: dbSach_(e && e.message || e), chacChan: !!(e && e.chacChan) }; }
 
-  lock = lock_();
+  var bao = null; lock = lock_();
   try {
     var ds = dbDocLuot_(), l = dbTim_(ds, viec.id, 'lượt đăng');
     if (kq.hut) dbNhatKy_(l, 'Chưa hỏi được kết quả: ' + kq.hut);
@@ -553,9 +568,10 @@ function dbMotLuot_() {
       l.status = that ? DB_LT.XONG : DB_LT.THU; l.ma = kq.ma || l.ma; l.link = kq.link || ''; l.dangLuc = nowIso_();
       dbNhatKy_(l, that ? 'Đã đăng.' + (kq.ghiChu ? ' ' + kq.ghiChu : '') : 'CHẠY THỬ, không gửi gì lên kênh. Gói tin sẽ gửi:\n' + ghi.join('\n'));
     }
-    dbGhiLuot_(ds);
+    dbGhiLuot_(ds); bao = l;
     log_('Ma Loa', 'dangbai.dang', DB.KENH[l.kenh] + ': ' + l.status + ' – ' + (x ? x.ten : ''));
   } finally { lock.releaseLock(); }
+  if (bao) ttThu_(function () { dbzBaoDang_(bao, x); });
   return true;
 }
 /** Mỗi lượt quét chỉ hỏi lại một bài một lần. */

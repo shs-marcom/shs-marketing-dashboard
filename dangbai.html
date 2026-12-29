@@ -374,14 +374,14 @@ function veKet() {
 function veZalo() {
   const z = S.zalo; if (!z) return '';
   return '<div class="card"><h3>Duyệt qua bot Zalo</h3>' + (!z.co ? '<p class="phu">Chưa có bot. Super Admin tạo bot trên Zalo rồi dán token vào Script property DB_ZALO_TOKEN.</p>' :
-    '<p class="phu">Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Trả lời "ok" kèm mã bài là duyệt.</p>' +
+    '<p class="phu">' + (z.nhom ? 'Bài chờ duyệt vào nhóm Zalo do ' + esc(z.nhom.by) + ' nối. Gửi bài, sửa và duyệt ngay trong nhóm, chỉ người có tên dưới đây duyệt được.' : 'Bài chờ duyệt được bot nhắn thẳng cho người đã nối. Muốn duyệt trong nhóm: thêm bot vào nhóm, tag bot rồi nhắn "nối nhóm".') + '</p>' +
     z.nguoi.map(n => '<div class="tep"><span><b>' + esc(n.ten) + '</b></span>' + (n.toi || S.isSuper ? '<button class="lnk do" type="button" data-zgo="' + esc(n.kid) + '">Gỡ</button>' : '') + '</div>').join('') +
     '<button class="btn' + (z.nguoi.some(n => n.toi) ? ' nhe' : '') + '" type="button" id="zNoi" style="margin-top:10px">' + (z.nguoi.some(n => n.toi) ? 'Đổi Zalo của tôi' : 'Nối Zalo của tôi') + '</button>') + '</div>';
 }
 async function noiZalo() {
   const r = await api('zalo.ma');
   await SHS.modal({ title: 'Nối Zalo của tôi', buttons: [{ label: 'Đã nhắn xong', cls: 'primary', value: 1 }],
-    html: '<p>Mở Zalo, nhắn mã này cho bot' + (r.bot ? ' <b>' + esc(r.bot) + '</b>' : '') + '. Bot trả lời trong khoảng 1 phút. Mã dùng một lần, hết hạn sau 10 phút.</p><p style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;color:var(--navy);margin:14px 0">' + esc(r.ma) + '</p>' });
+    html: '<p>Mở Zalo, nhắn mã này cho bot' + (r.bot ? ' <b>' + esc(r.bot) + '</b>' : '') + '. Nhắn riêng, đừng nhắn trong nhóm. Mã dùng một lần, hết hạn sau 10 phút.</p><p style="font-size:32px;font-weight:700;letter-spacing:6px;text-align:center;color:var(--navy);margin:14px 0">' + esc(r.ma) + '</p>' });
   await tai();
 }
 function veCai() {
@@ -442,6 +442,15 @@ function veKhac() {
   VE[V]();
 }
 $('dung').onclick = () => lam($('dung'), async () => { if (!S.dung && !await SHS.confirm('Dừng mọi bài?', 'Không bài nào được gửi đi cho tới khi người duyệt cho chạy lại.', 'Dừng', true)) return; await api('dung', { on: !S.dung }); await tai(); });
+/** Link bot gửi (#bai=mã bài): mở bài để tự sửa. Bài đã duyệt, hoặc key không có quyền Làm, thì chỉ xem. */
+async function moBai() {
+  const id = (/#bai=([\w-]+)/.exec(location.hash) || [])[1]; if (!id) return;
+  const b = S.bai.find(x => x.id === id); history.replaceState(null, '', location.pathname);
+  if (!b) return SHS.toast('Không tìm thấy bài này, có thể đã quá cũ.', 'err');
+  if (!S.canEdit || !['Chờ duyệt', 'Nháp'].includes(b.status)) { if (b.status !== 'Chờ duyệt') SHS.toast('Bài đang ở trạng thái: ' + b.status + '.', 'err'); return doi(b.status === 'Chờ duyệt' ? 'duyet' : 'lich'); }
+  if (F.goc && F.id !== id && !await SHS.confirm('Mở bài từ link?', 'Bài đang soạn dở trên máy này sẽ mất.', 'Mở bài')) return;
+  nut.sua(b);
+}
 async function tai() { S = await api('state'); veKhac(); if (window.sauKhiTai) window.sauKhiTai(S); }
 
 SHS.requireLogin({ title: 'Ma Loa', lead: 'Nhập key truy cập do TT.Marcom cấp.' }).then(async user => {
@@ -452,11 +461,11 @@ SHS.requireLogin({ title: 'Ma Loa', lead: 'Nhập key truy cập do TT.Marcom c�
   if (!F || !Array.isArray(F.tep)) F = trong();
   F.tep = F.tep.filter(t => t.id); if (F.bang && !F.bang.id) F.bang = null;
   if (/#duyet=/.test(location.hash)) V = 'duyet';
-  try { await tai(); } catch (e) { $('baos').innerHTML = '<div class="bao err">' + esc(e.message) + '</div>'; return; }
+  try { await tai(); moBai(); } catch (e) { $('baos').innerHTML = '<div class="bao err">' + esc(e.message) + '</div>'; return; }
   if (F.ban) kiemLai(true);
   window.taiLichDang = async () => { V = ''; await tai(); };
 });
-window.addEventListener('hashchange', () => { if (S && /#duyet=/.test(location.hash)) doi('duyet'); });
+window.addEventListener('hashchange', () => { if (S && /#duyet=/.test(location.hash)) doi('duyet'); if (S) moBai(); });
 })();
 </script>
 </body>
