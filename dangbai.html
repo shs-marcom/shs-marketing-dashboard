@@ -447,7 +447,7 @@ async function moBai() {
   const id = (/#bai=([\w-]+)/.exec(location.hash) || [])[1]; if (!id) return;
   const b = S.bai.find(x => x.id === id); history.replaceState(null, '', location.pathname);
   if (!b) return SHS.toast('Không tìm thấy bài này, có thể đã quá cũ.', 'err');
-  if (!S.canEdit || !['Chờ duyệt', 'Nháp'].includes(b.status)) { if (b.status !== 'Chờ duyệt') SHS.toast('Bài đang ở trạng thái: ' + b.status + '.', 'err'); return doi(b.status === 'Chờ duyệt' ? 'duyet' : 'lich'); }
+  if (!S.canEdit || !['Chờ duyệt', 'Nháp'].includes(b.status)) { if (b.status !== 'Chờ duyệt') SHS.toast(b.ten + ': ' + b.status.toLowerCase() + '.', 'ok'); return doi(b.status === 'Chờ duyệt' ? 'duyet' : 'lich'); }
   if (F.goc && F.id !== id && !await SHS.confirm('Mở bài từ link?', 'Bài đang soạn dở trên máy này sẽ mất.', 'Mở bài')) return;
   nut.sua(b);
 }

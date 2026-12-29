@@ -83,8 +83,8 @@ function dbzXacNhanCbql_(x, cb) {
     var r = dbLenLichCbql_(x.ten, { id: b.id, rev: d.rev, cbql: 'CBQL' + (cb.ten ? ' ' + cb.ten.replace(/(^| )[a-z]/g, function (c) { return c.toUpperCase(); }) : '') });
     if (r.vuong) return dbzDap_(x, 'Bài ' + d.ma + ' còn điểm phải xem nên em chờ ' + dbzTenDuyet_() + ' duyệt:\n• ' + r.vuong.join('\n• '));
     var thu = r.luot.filter(function (l) { return !dbLaThat_(l.kenh); });
-    dbzDap_(x, x.ten + ' xác nhận CBQL đã phê duyệt, em lên lịch "' + b.ten + '":\n' + r.luot.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') +
-      (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '') + '\nChưa đúng thì ' + dbzTenDuyet_() + ' nhắn: dừng ' + d.ma);
+    dbzDap_(x, x.ten + ' xác nhận CBQL đã phê duyệt, em lên lịch "' + b.ten + '". Giờ đăng dự kiến:\n' + r.luot.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') +
+      (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '') + '\nChưa đúng thì ' + dbzTenDuyet_() + ' nhắn: dừng ' + d.ma + '\n\nQuản lý bài trên Tàu Marcom: ' + dbzLink_(b));
   } catch (e) { dbzDap_(x, 'Chưa lên lịch được bài ' + d.ma + ': ' + dbSach_(e && e.message || e)); }
 }
 

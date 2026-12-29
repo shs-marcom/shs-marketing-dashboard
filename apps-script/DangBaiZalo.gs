@@ -102,14 +102,14 @@ function dbZalo() {
 
 function dbzGui_() {
   if (!dbzConGui_(dbzBai_())) return;
-  var lock = lock_(), viec = [];
+  var mau = ttThu_(dbMau_), lock = lock_(), viec = [];
   try {   // đánh dấu trước khi gửi: thà thiếu một tin còn hơn nhắn đi nhắn lại
     var bai = dbDocBai_(), luot = dbDocLuot_(), ds;
     dbzDanhDau_(bai); ds = dbzBai_();
     ds.forEach(function (d) {
       if (!d.cho || d.gui || d.lan >= 3) return;
       var x = dbTim_(bai, d.id); d.gui = 1; d.lan++; d.luc = nowIso_().slice(0, 16);
-      viec.push({ d: d, tin: dbzSoan_(d, x, luot.filter(function (l) { return l.bai === x.id && l.status !== DB_LT.HUY; })) });
+      viec.push({ d: d, tin: dbzSoan_(d, x, luot.filter(function (l) { return l.bai === x.id && l.status !== DB_LT.HUY; }), dbzDuKien_(x, luot, mau)) });
     });
     dbzGhi_(DBZ.P_BAI, ds);
   } finally { lock.releaseLock(); }
@@ -124,17 +124,31 @@ function dbzGui_() {
   });
 }
 
+/** Giờ đăng dự kiến từng kênh nếu bài được duyệt ngay bây giờ: { fb: '11:30 29/12' }. Xếp thử trên bản sao, không ghi gì. */
+function dbzDuKien_(x, luot, mau) {
+  var o = {}; if (!mau || mau.hong) return o;
+  var ds = luot.map(function (l) { return Object.assign({}, l); }), som = dbCong_(nowIso_(), DB.CHO_PHUT);
+  ds.forEach(function (l) {
+    if (l.bai !== x.id || l.status === DB_LT.HUY) return;
+    try { if (!l.gio) dbXepGio_(l, ds, mau, som); l.status = DB_LT.LICH; o[l.kenh] = dbGioChu_(l.gio); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); }
+  });
+  return o;
+}
+/** Link quản lý bài trên Tàu Marcom: bài chưa duyệt thì mở để sửa, đã duyệt thì mở lịch đăng. */
+function dbzLink_(x) { return DBZ.TRANG + '#bai=' + x.id; }
+
 /** Các tin của một bài: tóm tắt, từng kênh nguyên văn, rồi cách trả lời. */
-function dbzSoan_(d, x, luot) {
+function dbzSoan_(d, x, luot, gio) {
   var tep = dbJson_(x.tep, []), vid = tep.filter(function (t) { return t.loai === 'video'; }).length, anh = tep.length - vid;
   var luuY = dbLyDoDuyet_(x, luot).filter(function (t) { return !/^Đang đặt mọi bài/.test(t) && !/^Cần xác nhận số liệu/.test(t) && !/^Duyệt trong Zalo chưa có/.test(t); }), quaZalo = x.nguon === 'Nhóm Zalo';
   var dau = ['[' + d.ma + '] CHỜ DUYỆT: ' + x.ten, (quaZalo ? 'Người gửi: ' : 'Người nhập: ') + x.by + (x.nguoiDuyetGoc && !quaZalo ? '. Ghi là ' + x.nguoiDuyetGoc + ' đã duyệt nội dung gốc' : ''),
-    'Kênh: ' + luot.map(function (l) { return DB.KENH[l.kenh] + (l.gio ? ' (hẹn ' + dbGioChu_(l.gio) + ')' : ''); }).join(', '),
+    'Kênh: ' + luot.map(function (l) { return DB.KENH[l.kenh]; }).join(', '),
     'Tệp: ' + ([vid ? vid + ' video' : '', anh ? anh + ' ảnh' : ''].filter(Boolean).join(', ') || 'không có')];
   if (x.note) dau.push(x.note);
   if (luuY.length) dau.push('Nên xem lại:\n• ' + luuY.join('\n• '));
   if (x.xacNhan) dau.push('CẦN XÁC NHẬN: ' + x.xacNhan);
-  var xem = '\n\nTự sửa, xem ảnh và video: ' + DBZ.TRANG + '#bai=' + x.id, ma = d.ma + (x.xacNhan ? ' xác nhận' : '');
+  var du = luot.filter(function (l) { return gio && gio[l.kenh]; }).map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + gio[l.kenh] + (l.gio ? ' (người gửi hẹn)' : ''); });
+  var xem = (du.length ? '\n\nGiờ đăng dự kiến nếu duyệt bây giờ:\n' + du.join('\n') : '') + '\n\nQuản lý bài trên Tàu Marcom (xem, tự sửa): ' + dbzLink_(x), ma = d.ma + (x.xacNhan ? ' xác nhận' : '');
   // Bản sửa theo lời nhắn: chỉ gửi kênh vừa đổi, khỏi dội lại cả bài.
   if (d.doi) return luot.filter(function (l) { return d.doi.indexOf(l.kenh) >= 0; }).map(function (l, i) {
     return (i ? '' : '[' + d.ma + '] BẢN SỬA của bài ' + d.tu + (d.doi.length < luot.length ? '. Kênh khác giữ nguyên' : '') + '.\n\n') + DB.KENH[l.kenh].toUpperCase() + '\n\n' + [l.tieuDe, l.noiDung, l.the].filter(Boolean).join('\n\n');
@@ -244,13 +258,13 @@ function dbzLam_(x, viec, ma, o) {
   try {
     if (viec === 'tra') {
       dbTraLai_(x.s, { id: b.id, rev: d.rev, note: o.lyDo });
-      return dbzDap_(x, 'Đã trả lại "' + b.ten + '" cho ' + b.by + '. ' + (b.nguon === 'Nhóm Zalo' ? 'Tự sửa ở ' + DBZ.TRANG + '#bai=' + b.id + ', hoặc tag em, nhắn "sửa ' + d.ma + '" rồi dán caption mới.' : 'Bài nằm ở Bản nháp.'));
+      return dbzDap_(x, 'Đã trả lại "' + b.ten + '" cho ' + b.by + '. ' + (b.nguon === 'Nhóm Zalo' ? 'Tự sửa ở ' + dbzLink_(b) + ', hoặc tag em, nhắn "sửa ' + d.ma + '" rồi dán caption mới.' : 'Bài nằm ở Bản nháp.'));
     }
     if (b.xacNhan && !o.xacNhan) return dbzDap_(x, 'Bài ' + d.ma + ' còn mục cần xác nhận: ' + b.xacNhan + '.\nĐã kiểm thì nhắn: ok ' + d.ma + ' xác nhận');
     var kq = dbDuyet_(x.s, { id: b.id, rev: d.rev, xacNhan: !!b.xacNhan }).luot.filter(function (l) { return l.status === DB_LT.LICH; });
     var thu = kq.filter(function (l) { return !dbLaThat_(l.kenh); });
-    return dbzDap_(x, 'Đã duyệt "' + b.ten + '"' + (x.rieng ? '' : ' theo lời ' + x.ten) + '.\n' + kq.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') +
-      (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '') + '\nMuốn dừng thì nhắn: dừng ' + d.ma);
+    return dbzDap_(x, 'Đã duyệt "' + b.ten + '"' + (x.rieng ? '' : ' theo lời ' + x.ten) + '. Giờ đăng dự kiến:\n' + kq.map(function (l) { return '• ' + DB.KENH[l.kenh] + ': ' + dbGioChu_(l.gio); }).join('\n') +
+      (thu.length ? '\nChạy thử, chưa gửi ra ngoài: ' + thu.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') + '.' : '') + '\nMuốn dừng thì nhắn: dừng ' + d.ma + '\n\nQuản lý bài trên Tàu Marcom: ' + dbzLink_(b));
   } catch (e) { return dbzDap_(x, 'Chưa xử lý được bài ' + d.ma + ': ' + dbSach_(e && e.message || e)); }
 }
 /** Lý do là phần chữ gốc sau mã bài, hoặc sau từ "trả", "trả lại", "sửa". */

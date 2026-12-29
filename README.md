@@ -256,7 +256,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - Gửi bài: tag bot kèm caption và ảnh, hoặc link Drive của ảnh, video (mở cho ai có link). Bot gom ảnh 1 phút, chép ảnh về Drive của Marcom, soạn ba bản rồi gửi lại kèm mã. Làm lại bài đã gửi: `sửa 4821` kèm caption mới.
 - Ai trong nhóm cũng gửi bài và nhờ sửa chữ được. Chỉ người đã nối Zalo và còn quyền Quản lý mới duyệt, trả, dừng (`dừng 4821`, `dừng hết`).
 - Tự xác nhận: ai trong nhóm nhắn `ok 4821 - CBQL đã phê duyệt` thì bài lên lịch, ghi tên người xác nhận, chờ ít nhất 30 phút mới đăng. Bài còn mục cần xác nhận hoặc điểm máy cảnh báo thì vẫn chờ người duyệt. Bot không kiểm được lời xác nhận, nên nhóm chỉ để người Marcom.
-- Mỗi bài kèm link `dangbai.html#bai=<mã>` để người gửi mở, tự sửa rồi gửi lại (cần key có quyền Làm).
+- Mỗi bài kèm giờ đăng dự kiến từng kênh và link quản lý `dangbai.html#bai=<mã>`: chưa duyệt thì mở để tự sửa rồi gửi lại (cần key có quyền Làm), đã duyệt thì mở lịch đăng. Báo lại sau khi duyệt.
 - Câu nói thường do Gemini đoán ý. Máy chỉ duyệt thẳng khi câu có lời duyệt rõ, không có chữ ngụ ý chờ, sửa, phủ định, và chỉ có một bài để hiểu; còn lại bot hỏi lại và chờ chữ "đúng". Hết lượt AI thì vẫn dùng được các mẫu câu.
 - Sửa chữ qua Zalo: bản sửa có số không nằm trong bài hay trong lời nhắn thì bỏ. Bản mới có mã mới, phải duyệt lại.
 - Đăng xong, lỗi hay chưa chắc đã lên, bot báo lại đúng nơi duyệt.
