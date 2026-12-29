@@ -197,6 +197,7 @@ ca('Chế độ tự động nhưng chưa có AI: không tự đăng', () => { c
 ca('Bài có mục cần xác nhận: phải tick mới duyệt được', () => { const x = may({ ai: [AI_TOT] }); x.m.dbNhapBestCut_(BC()); const c = x.api('sep', 'state').bai.find(y => y.ten === 'REE'); return /cần xác nhận/.test(loi(() => x.api('ql', 'duyet', { id: c.id, rev: c.rev }))) && x.api('ql', 'duyet', { id: c.id, rev: c.rev, xacNhan: true }).ok; });
 ca('File Ma Cắt bản cũ (chưa có caption): vào nháp, ghi thiếu caption', () => { const x = may(); x.m.dbNhapBestCut_({ ngay: '2026-12-28', reels: [{ ten: 'A', dai: '1:57', id: 'C'.repeat(33) }], canXacNhan: ['Reel REE: 27.400 tỷ'] }); const b = x.api('sep', 'state').bai[0]; return b.status === 'Nháp' && /caption/.test(b.note) && /27\.400/.test(b.xacNhan); });
 
+ca('Không để lại Script property trống (trang Cài đặt dự án sẽ không cho lưu)', () => { const x = may({ ai: [AI_TOT] }), r = x.nhap(); x.api('sep', 'kenhthat', { kenh: [] }); x.api('sep', 'cachduyet', { cach: 'hai', nguoi: '' }); x.api('sep', 'huy', { id: r.id }); const t = Object.keys(x.g.props).filter(k => /^DB_/.test(k) && x.g.props[k] === ''); return !t.length || t; });
 console.log('— Duyệt qua bot Zalo');
 /* Zalo giả: hop = tin người duyệt nhắn, chưa đọc; gui = tin bot đã gửi. Token giả để kiểm không bị lộ. */
 const TK = '123456:' + 'Z'.repeat(40);
