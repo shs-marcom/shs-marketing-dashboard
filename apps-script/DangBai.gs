@@ -14,6 +14,7 @@
  * thẳng trong Sheet); ghi "Đang đăng" trước khi gọi nền tảng; không chắc bài đã lên hay chưa thì dừng, chờ người xem,
  * không tự gửi lại; nút dừng có hiệu lực tới lúc bài được gửi đi.
  *
+ * Duyệt qua chat riêng với bot Zalo: DangBaiZalo.gs.
  * Bật: đặt Script properties (xem README) rồi chạy dbChuanBi một lần. Tắt: dbTatLich.
  * Thử không cần Google: node tools/thu-dang-bai.js
  * ========================================================================= */
@@ -87,6 +88,8 @@ function dangBaiRoute_(action, s, b) {
     case 'dangbai.bestcut': requirePerm_(s, 'dangbai.admin'); return dbCheDoBestCut_(s, b);
     case 'dangbai.kenhthat': requireSuper_(s); return dbKenhThat_(s, b);
     case 'dangbai.dexuat': requirePerm_(s, 'dangbai.admin'); return dbDeXuatXuLy_(s, b);
+    case 'dangbai.zalo.ma': requirePerm_(s, 'dangbai.admin'); return dbzMaNoi_(s);
+    case 'dangbai.zalo.go': requirePerm_(s, 'dangbai.admin'); return dbzGoApi_(s, b);
     case 'dangbai.tep.mo': requirePerm_(s, 'dangbai.edit'); return dbTepMo_(s, b);
     case 'dangbai.tep.gui': requirePerm_(s, 'dangbai.edit'); return dbTepGui_(s, b);
     default: throw apiError_('Hành động không được hỗ trợ: ' + action, 'bad_action');
@@ -100,7 +103,7 @@ function dbJson_(t, macDinh) { try { return JSON.parse(t) || macDinh; } catch (e
 function dbDocBai_() { return readTable_(sheet_(DB.SHEET_BAI, DB_BAI_COLS), DB_BAI_COLS).map(function (r) { DB_BAI_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
 function dbDocLuot_() { return readTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), DB_LUOT_COLS).map(function (r) { DB_LUOT_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
 function dbDocDx_() { return readTable_(sheet_(DB.SHEET_DX, DB_DX_COLS), DB_DX_COLS).map(function (r) { DB_DX_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
-function dbGhiBai_(rows) { writeTable_(sheet_(DB.SHEET_BAI, DB_BAI_COLS), DB_BAI_COLS, rows); }
+function dbGhiBai_(rows) { writeTable_(sheet_(DB.SHEET_BAI, DB_BAI_COLS), DB_BAI_COLS, rows); ttThu_(function () { dbzDanhDau_(rows); }); }   // Zalo hỏng không được làm hỏng việc lưu bài
 function dbGhiLuot_(rows) {
   writeTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), DB_LUOT_COLS, rows);
   var ke = '';
@@ -141,7 +144,7 @@ function dbState_(s) {
   return {
     ok: true, now: nowIso_(), me: s.name, canEdit: can_(s, 'dangbai.edit'), canAdmin: can_(s, 'dangbai.admin'), isSuper: isSuper_(s),
     kenh: DB.KENH, that: Object.keys(DB.KENH).filter(dbLaThat_), dung: dbJson_(dbProp_(DB.P_DUNG), null), bestcut: dbProp_(DB.P_BC) || 'duyet',
-    cachDuyet: dbProp_(DB.P_DUYET) || 'hai', nguoiDuyet: dbNguoiDuyet_(),
+    cachDuyet: dbProp_(DB.P_DUYET) || 'hai', nguoiDuyet: dbNguoiDuyet_(), zalo: can_(s, 'dangbai.admin') ? dbzState_(s) : null,
     ai: ttThu_(function () { return mbAIConf_().ok; }) === true, bai: bai.slice(0, 80),
     deXuat: dbDocDx_().filter(function (d) { return d.status === DB_ST.CHO; })
   };
@@ -312,6 +315,7 @@ function dbDuyetVao_(x, luot, who, choPhut, mau) {
 function dbTraLai_(s, b) {
   return dbSua_(s, 'dangbai.tralai', b.id, function (x) {
     if (x.status !== DB_ST.CHO) throw apiError_('Bài không ở trạng thái chờ duyệt.', 'bad_state');
+    if (b.rev && x.rev !== String(b.rev)) throw apiError_('Bài vừa được sửa. Xem lại bản mới.', 'conflict');
     x.status = DB_ST.NHAP; x.note = 'Trả lại: ' + (String(b.note || '').trim().slice(0, 500) || 'không ghi lý do') + ' (' + s.name + ')'; x.rev = String((+x.rev || 0) + 1);
   });
 }
@@ -488,6 +492,7 @@ function dbQuet() {
   var now = nowIso_(), h = +now.slice(11, 13);
   maXoProps_().setProperty(DB.P_NHIP, now);   // đèn trạng thái xem lịch còn chạy không
   if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
+  ttThu_(function () { dbzQuet_(true); });   // lúc không có bài chờ, 15 phút đọc tin Zalo một lần
   var ke = dbProp_(DB.P_KE);
   if (!ke || ke > now.slice(0, 16)) return;
   var t0 = Date.now();
