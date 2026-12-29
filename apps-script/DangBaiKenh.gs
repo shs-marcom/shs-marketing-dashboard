@@ -23,9 +23,9 @@ var DBK = {
 
 /** Bài nào hợp kênh nào (anh Hiệp 29/12/2026: không phải bài gì cũng đăng cả ba kênh). Sửa tiêu chí thì sửa ở đây. */
 var DB_HOP = 'CHỌN KÊNH (nen_dang): không phải bài nào cũng đăng cả ba kênh, chỉ chọn kênh có người xem thật sự cần nội dung này. Phân vân thì false.\n' +
-  '- Facebook: nhà đầu tư cá nhân và khách hàng. Caption vốn viết cho kênh này nên thường là true; false khi nội dung chỉ dành cho người trong nghề, đối tác hoặc nội bộ SHS.\n' +
-  '- YouTube: true khi có video và người chưa biết SHS cũng muốn tìm xem: giải thích, phân tích, hỏi đáp, chuyên gia nói một ý trọn vẹn. false khi không có video, hoặc video là lời chúc, hậu trường, nhắc lịch, khuyến mãi, tường thuật sự kiện.\n' +
-  '- LinkedIn: true khi có điều đáng đọc với người làm tài chính, doanh nghiệp: phân tích có luận điểm và số, thương vụ hoặc hợp tác có con số, lãnh đạo hay chuyên gia SHS nói một ý rõ, giải thưởng có tiêu chí. false khi là khuyến mãi, minigame, lời chúc, nhắc lịch, hướng dẫn dùng app, nhận định mã cổ phiếu ngắn hạn, tường thuật sự kiện không có phát hiện.';
+  '- Facebook: nhà đầu tư cá nhân và khách hàng. Tin thị trường, sản phẩm, sự kiện, đời sống SHSERS, best cut. Caption vốn viết cho kênh này nên thường là true; false khi nội dung chỉ dành cho người trong nghề, đối tác hoặc nội bộ SHS.\n' +
+  '- YouTube: true khi có video và người chưa biết SHS cũng muốn tìm xem hoặc xem lại: livestream, talkshow, best cut, giải thích, phân tích, chuyên gia nói một ý trọn vẹn. false khi không có video, hoặc video là lời chúc, hậu trường, nhắc lịch, khuyến mãi, tường thuật sự kiện.\n' +
+  '- LinkedIn: true khi có điều đáng đọc với người làm tài chính, doanh nghiệp: phân tích có luận điểm và số, thương vụ hoặc hợp tác có con số, lãnh đạo hay chuyên gia SHS nói một ý rõ, giải thưởng, văn hóa doanh nghiệp, tuyển dụng. false khi là khuyến mãi, minigame, lời chúc, nhắc lịch, hướng dẫn dùng app, nhận định mã cổ phiếu ngắn hạn, tường thuật sự kiện không có phát hiện.';
 var DB_SYSTEM = [
   'Bạn là Ma Loa, trợ lý của TT.Marcom, Công ty CP Chứng khoán Sài Gòn – Hà Nội (SHS). Đầu vào là một caption Facebook ĐÃ ĐƯỢC DUYỆT. Việc của bạn: xét nội dung hợp kênh nào trong ba kênh Facebook, YouTube, LinkedIn, rồi viết lại bản YouTube và LinkedIn cho đúng người xem từng kênh.',
   DB_HOP,
