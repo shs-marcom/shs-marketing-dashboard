@@ -42,6 +42,7 @@ textarea{resize:vertical}
 .hang{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
 .tha{border:1.5px dashed #b9c4d8;border-radius:10px;padding:14px;font-size:13.5px;color:var(--muted);text-align:center;cursor:pointer;background:#fafbfe}
 .tha.on{border-color:var(--orange);background:var(--camlt)}
+.hai{display:flex;gap:6px;flex:none}
 .tep{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}
 .tep span:first-child{overflow-wrap:anywhere}
 .chip{display:flex;gap:6px;flex-wrap:wrap}
@@ -232,7 +233,7 @@ function veNhap() {
   veAi(); veXem();
   const cu = S ? S.bai.filter(b => b.status === 'Nháp' && b.id !== F.id) : [];
   $('nhapCu').hidden = !cu.length;
-  $('nhapDs').innerHTML = cu.map(b => '<div class="tep"><span><b style="color:var(--navy)">' + esc(b.ten) + '</b><br><small>' + esc(b.by) + ', ' + gioVN(b.at) + '</small>' + (b.note ? '<br><small style="color:var(--ambtx)">' + esc(b.note) + '</small>' : '') + '</span><button class="btn nhe" type="button" data-v="sua" data-b="' + b.id + '">Mở</button></div>').join('');
+  $('nhapDs').innerHTML = cu.map(b => '<div class="tep"><span><b style="color:var(--navy)">' + esc(b.ten) + '</b><br><small>' + esc(b.by) + ', ' + gioVN(b.at) + '</small>' + (b.note ? '<br><small style="color:var(--ambtx)">' + esc(b.note) + '</small>' : '') + '</span><span class="hai"><button class="btn nhe" type="button" data-v="sua" data-b="' + b.id + '">Mở</button>' + (S.canAdmin || b.by === S.me ? '<button class="btn do" type="button" data-v="xoanhap" data-b="' + b.id + '" aria-label="Xóa bản nháp ' + esc(b.ten) + '">Xóa</button>' : '') + '</span></div>').join('');
 }
 function veAi() {
   const ds = S ? S.nguoiDuyet : [], la = F.nguoiDuyetGoc && !ds.includes(F.nguoiDuyetGoc);
@@ -268,14 +269,14 @@ function suaKenh(k, b) {
 }
 const kenhDang = () => KS.filter(k => F.ban[k].dang), coChan = () => kenhDang().some(k => (F.kiem[k] || []).some(x => x.muc === 'chan'));
 function veChot() {
-  const n = kenhDang().length, v = F.vuong || [], sach = !v.length;
+  const n = kenhDang().length, v = (F.vuong || []).filter(t => !(S.canAdmin && /^Đang đặt mọi bài|chưa có trong danh sách người duyệt$/.test(t))), sach = !v.length;
   const viec = S.canAdmin ? 'duyet' : sach ? 'lenlich' : 'gui';
   $('luu').textContent = F.cho ? 'Lưu, duyệt sau' : 'Lưu nháp';
   $('xong').dataset.viec = viec; $('xong').disabled = !n || coChan() || F.tep.some(t => t.cho);
   $('xong').textContent = viec === 'gui' ? 'Gửi duyệt' : (viec === 'duyet' ? 'Duyệt và lên lịch ' : 'Lên lịch ') + n + ' kênh';
   $('chotChu').className = sach || viec === 'duyet' ? 'ok' : 'cho';
   $('chotChu').innerHTML = coChan() ? '<b style="color:var(--redtx)">Còn lỗi phải sửa trước</b>Xem dòng đỏ ở từng kênh.' : !n ? '<b>Chưa chọn kênh nào</b>' :
-    viec === 'duyet' ? '<b>' + (sach ? 'Không có điểm nào cần xem lại' : v.length + ' điểm nên xem lại') + '</b>' + (sach ? 'Bài lên lịch ngay, sớm nhất 30 phút nữa mới đăng.' : esc(v[0]) + (v.length > 1 ? ' và ' + (v.length - 1) + ' điểm khác.' : '')) :
+    viec === 'duyet' ? '<b>' + (sach ? 'Không có điểm nào cần xem lại' : v.length + ' điểm nên xem lại') + '</b>' + (sach ? 'Bài lên lịch ngay, sớm nhất 30 phút nữa mới đăng.' : v.slice(0, 3).map(esc).join('<br>') + (v.length > 3 ? '<br>và ' + (v.length - 3) + ' điểm khác.' : '')) :
     sach ? '<b>Đủ điều kiện lên lịch ngay</b>' + esc(F.nguoiDuyetGoc) + ' đã duyệt, máy không thấy điểm nào lệch. Còn 30 phút để dừng.' : '<b>Cần người duyệt xem</b>' + esc(v[0]) + (v.length > 1 ? ' và ' + (v.length - 1) + ' điểm khác.' : '');
 }
 function kiemLai(ve) {
@@ -481,6 +482,7 @@ const nut = { duyet: b => duyet(b.id, b.rev, b.xacNhan), zalo: b => nhanZalo(b),
       onOpen: bg => { bg.querySelectorAll('[data-ly]').forEach(n => { n.onclick = () => n.setAttribute('aria-pressed', n.getAttribute('aria-pressed') !== 'true'); }); },
       buttons: [{ label: 'Bỏ', value: null }, { label: 'Trả lại', cls: 'primary', collect: bg => [].slice.call(bg.querySelectorAll('[aria-pressed=true]')).map(n => n.dataset.ly).concat(bg.querySelector('#hoiO').value.trim() || []).join('. ') }] });
     if (c === null) return; await api('tralai', { id: b.id, note: c }); await tai(); SHS.toast('Đã trả lại, bài nằm ở Bản nháp.', 'ok'); },
+  xoanhap: async b => { if (!await SHS.confirm('Xóa bản nháp?', esc(b.ten) + '<br>Bài sẽ không đăng nữa. Ảnh, video trên Drive vẫn còn.', 'Xóa', true)) return; await api('huy', { id: b.id }); await tai(); veNhap(); SHS.toast('Đã xóa bản nháp.', 'ok'); },
   huybai: async b => { if (!await SHS.confirm('Hủy bài?', esc(b.ten), 'Hủy bài', true)) return; await api('huy', { id: b.id }); await tai(); } };
 document.addEventListener('click', e => {
   const t = q => e.target.closest('main ' + q); let n;

@@ -257,6 +257,8 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 
 Đổi 4 tệp: Code, DangBai, DangBaiZalo, DangBaiNhom. Không đổi trang. Quay lại: phiên bản 60.
 
+Cùng ngày, chỉ đổi `dangbai.html` (không đổi API): khung Bản nháp có nút Xóa (gọi `dangbai.huy`, tệp trên Drive giữ nguyên; hiện với người có quyền Quản lý hoặc người tạo bài); thanh dưới liệt kê tối đa 3 điểm nên xem lại và bỏ hai dòng nhắc về cách duyệt khi người đang mở trang có quyền duyệt.
+
 ## API 2.21.0 (Ma Loa: xem trước đủ ảnh, xếp thứ tự ảnh, thư mục Drive, 30/12/2026)
 
 - Xem trước hiện đủ ảnh theo lưới gần giống Facebook, LinkedIn, bấm để phóng to. Người duyệt mở bài ở máy khác cũng thấy ảnh: `dangbai.tep.xem` trả ảnh thu nhỏ, chỉ của tệp do Ma Loa tải lên.
