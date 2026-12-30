@@ -12,6 +12,7 @@
 var DBK = {
   P_THUMUC: 'DB_THU_MUC',              // JSON { goc, thang, id }: thư mục Ma Loa trên Drive và thư mục tháng đang dùng
   FB: 'https://graph.facebook.com/v26.0/', FB_VIDEO: 'https://graph-video.facebook.com/v26.0/',
+  FB_TEN: 'ChungKhoanSHSOfficial',
   FB_PAGE: '100641540024606',          // Fanpage Chứng khoán SHS (mã công khai); đổi trang thì đặt DB_FB_PAGE
   BUF: 'https://api.buffer.com', BUF_UP: 'https://uploads.buffer.com/uploads',
   KHOI: 8 * 1048576,                   // mỗi lần đọc, gửi 8 MB (bội số 256 KB theo yêu cầu của Google)
@@ -303,16 +304,36 @@ function dbDangFb_(ctx, l, tep, chu) {
     r = post(DBK.FB, 'photos', { message: chu, published: 'true', source: ctx.that ? dbTepDoc_(tep[0]) : '' }, { viec: 'Facebook, đăng 1 ảnh', tom: dbCo_(tep[0]) + ', ' + dbTom_(chu), cuoi: true, gia: { post_id: 'thu' } });
     ma = r.post_id || r.id;
   } else {
-    var p = { message: chu };
+    // Cả danh sách ảnh nằm trong MỘT trường. Tách thành attached_media[0], [1]... thì UrlFetchApp không hứa giữ thứ tự trường,
+    // bài Top 30 ngày 30/12/2026 lên ngược 3 2 1 dù ảnh tải lên đúng thứ tự.
+    var anh = [];
     tep.forEach(function (t, i) {
       var a = post(DBK.FB, 'photos', { published: 'false', source: ctx.that ? dbTepDoc_(t) : '' }, { viec: 'Facebook, tải ảnh ' + (i + 1) + '/' + tep.length + ' (chưa hiện)', tom: dbCo_(t), gia: { id: 'thu' + i } });
-      p['attached_media[' + i + ']'] = JSON.stringify({ media_fbid: a.id });
+      anh.push(String(a.id));
     });
+    var p = { message: chu }; if (anh.length) p.attached_media = JSON.stringify(anh.map(function (id) { return { media_fbid: id }; }));
     ma = post(DBK.FB, 'feed', p, { viec: 'Facebook, đăng bài', tom: (tep.length ? tep.length + ' ảnh, ' : '') + dbTom_(chu), cuoi: true, gia: { id: 'thu' } }).id;
   }
-  var link = '';
-  if (ctx.that) try { link = dbGoi_(ctx, { viec: 'Facebook, lấy link', url: DBK.FB + ma + '?fields=permalink_url', opt: { headers: H } }).json.permalink_url || ''; if (/^\//.test(link)) link = 'https://www.facebook.com' + link; } catch (e) { link = ''; }
-  return { ma: ma, link: link };
+  var link = '', ghiChu = ctx.that && anh ? dbFbThuTu_(ctx, ma, anh, H) : '';
+  if (ctx.that) try { link = dbGoi_(ctx, { viec: 'Facebook, lấy link', url: DBK.FB + ma + '?fields=permalink_url', opt: { headers: H } }).json.permalink_url || ''; link = dbFbLink_(link, page); } catch (e) { link = ''; }
+  return { ma: ma, link: link, ghiChu: ghiChu };
+}
+/** Facebook trả link dạng facebook.com/<mã trang>/posts/<mã bài>, app Facebook trên điện thoại báo "This isn't available" (19/12 ở Overview, 30/12 ở Ma Loa).
+ *  Thay mã trang bằng tên trang như marcom.html đang làm. Bài của trang khác thì giữ nguyên. */
+function dbFbLink_(u, page) {
+  u = String(u || ''); if (/^\//.test(u)) u = 'https://www.facebook.com' + u;
+  var m = !page || String(page) === DBK.FB_PAGE ? /^https:\/\/(?:www\.|m\.)?facebook\.com\/\d+\/posts\/(\d+)\/?(?:[?#].*)?$/i.exec(u) : null;
+  return m ? 'https://www.facebook.com/' + DBK.FB_TEN + '/posts/' + m[1] : u;
+}
+/** Đọc lại bài vừa lên, so thứ tự ảnh. Chỉ để báo: không đọc được thì thôi, không làm hỏng lượt đăng đã xong. */
+function dbFbThuTu_(ctx, ma, anh, H) {
+  if (anh.length < 2) return '';
+  try {
+    var j = dbGoi_(ctx, { viec: 'Facebook, đọc lại thứ tự ảnh', url: DBK.FB + ma + '?fields=' + encodeURIComponent('attachments{subattachments.limit(20){target{id}}}'), opt: { headers: H } }).json;
+    var co = ((((j.attachments || {}).data || [])[0] || {}).subattachments || {}).data || [], tt = co.map(function (x) { return anh.indexOf(String((x.target || {}).id)) + 1; });
+    if (tt.length !== anh.length || tt.indexOf(0) >= 0 || tt.every(function (x, i) { return x === i + 1; })) return '';
+    return 'Facebook xếp ảnh khác thứ tự đã duyệt: ' + tt.join(' ') + '.';
+  } catch (e) { return ''; }
 }
 
 /* ----- YouTube: chuyển qua dự án của tài khoản chủ kênh (youtube-chu-kenh/MaLoaYouTube.gs) -----

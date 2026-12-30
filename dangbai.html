@@ -399,6 +399,8 @@ function veDuyet() {
 
 /* ---------- Lịch ---------- */
 const MAU = { 'Chờ duyệt': 'cho', 'Đã lên lịch': 'ok', 'Đã đăng': 'ok', 'Đã chạy thử': 'thu', 'Lỗi': 'do', 'Cần người xem': 'do', 'Đang đăng': 'cho' };
+/* Link dạng facebook.com/<mã trang>/posts/<mã bài> bị app Facebook báo "This isn't available": đổi sang tên trang, như marcom.html. */
+const linkKenh = u => String(u || '').replace(/^https:\/\/(?:www\.|m\.)?facebook\.com\/\d+\/posts\/(\d+)\/?(?:[?#].*)?$/i, 'https://www.facebook.com/ChungKhoanSHSOfficial/posts/$1');
 const cacLuot = () => [].concat(...S.bai.map(b => b.luot.map(l => Object.assign({ b: b }, l))));
 const tenLuot = l => l.tieuDe || (l.noiDung || '').split('\n').find(d => d.trim()) || l.b.ten;
 function veLich() {
@@ -415,7 +417,7 @@ async function moLuot(id) {
   if (cua && l.status === 'Đã lên lịch') n.push({ label: 'Đổi giờ', cls: 'primary', value: 'doigio' });
   if (S.canAdmin && l.status === 'Lỗi') n.push({ label: 'Gửi lại', cls: 'primary', value: 'thulai' });
   if (S.canAdmin && l.status === 'Cần người xem') n.push({ label: 'Đã xem trên kênh', cls: 'primary', value: 'daxem' });
-  const v = await SHS.modal({ title: KENH[l.kenh] + ', ' + gioVN(l.dangLuc || l.gio), buttons: n, html: '<p><span class="st ' + (MAU[l.status] || '') + '">' + esc(l.status) + '</span>' + (/^https:\/\//.test(l.link) ? ' <a href="' + esc(l.link) + '" target="_blank" rel="noopener">Mở bài trên kênh</a>' : '') + '</p>' + (l.lyDo ? '<p>' + esc(l.lyDo) + '</p>' : '') + '<p>' + esc(l.b.duyetBy ? 'Duyệt: ' + l.b.duyetBy + '.' : '') + '</p><pre class="full">' + esc((l.tieuDe ? l.tieuDe + '\n\n' : '') + l.noiDung + (l.the ? '\n\n' + l.the : '')) + '</pre>' + (l.nhatKy ? '<details style="margin-top:12px"><summary>Nhật ký</summary><pre class="full">' + esc(l.nhatKy) + '</pre></details>' : '') });
+  const v = await SHS.modal({ title: KENH[l.kenh] + ', ' + gioVN(l.dangLuc || l.gio), buttons: n, html: '<p><span class="st ' + (MAU[l.status] || '') + '">' + esc(l.status) + '</span>' + (/^https:\/\//.test(l.link) ? ' <a href="' + esc(linkKenh(l.link)) + '" target="_blank" rel="noopener">Mở bài trên kênh</a>' : '') + '</p>' + (l.lyDo ? '<p>' + esc(l.lyDo) + '</p>' : '') + '<p>' + esc(l.b.duyetBy ? 'Duyệt: ' + l.b.duyetBy + '.' : '') + '</p><pre class="full">' + esc((l.tieuDe ? l.tieuDe + '\n\n' : '') + l.noiDung + (l.the ? '\n\n' + l.the : '')) + '</pre>' + (l.nhatKy ? '<details style="margin-top:12px"><summary>Nhật ký</summary><pre class="full">' + esc(l.nhatKy) + '</pre></details>' : '') });
   if (!v) return;
   await lam(null, async () => {
     if (v === 'huy') { if (!await SHS.confirm('Hủy ' + KENH[l.kenh] + '?', esc(tenLuot(l)), 'Hủy kênh này', true)) return; await api('huy', { luot: id }); }

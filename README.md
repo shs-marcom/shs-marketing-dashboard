@@ -250,14 +250,16 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
-## API 2.23.0 (Ma Loa: lệnh "hướng dẫn" cho bot Zalo, 30/12/2026)
+## API 2.23.0 (Ma Loa: đúng thứ tự ảnh trên Facebook, lệnh "hướng dẫn" cho bot Zalo, 30/12/2026)
 
+- Bài nhiều ảnh trên Facebook lên ngược thứ tự đã duyệt. Nay cả danh sách ảnh nằm trong một trường; đăng xong đọc lại, còn khác thì ghi vào nhật ký lượt đăng.
+- Link bài Facebook dùng tên trang thay cho mã trang, vì app Facebook không mở được dạng mã trang. Trang Ma Loa tự đổi cả link đã lưu từ trước.
 - Nhắn `hướng dẫn` (hoặc `cách dùng`, `lệnh`, `cú pháp`, `help`) trong nhóm hay chat riêng: bot gửi một tin đủ lệnh và hai cách gửi ảnh, kèm kênh nào đang đăng thật. Nhắn `cách gửi ảnh` thì chỉ gửi phần ảnh. Không gọi Gemini.
 - Mọi hướng dẫn lấy từ một bảng `DBZ_LENH` (DangBaiZalo.gs). Thêm lệnh thì thêm một dòng; bộ thử nhắn từng câu mẫu để hướng dẫn luôn khớp với mã.
 - Mỗi lệnh ghi y nguyên cách gõ, kèm tag bot, lấy đúng tên bot Zalo trả về. Dán lại bản hướng dẫn vào nhóm thì bot bỏ qua, không coi là bài mới.
 - Bài phải duyệt lại do vừa bật đăng thật: bot nói đúng lý do đó, không còn ghi "vừa được sửa".
 
-Đổi 3 tệp: Code, DangBaiZalo, DangBaiNhom. Không đổi trang. Quay lại: phiên bản 61.
+Đổi 4 tệp: Code, DangBaiKenh, DangBaiZalo, DangBaiNhom, và trang dangbai.html. Quay lại: phiên bản 61.
 
 ## API 2.22.0 (Ma Loa: duyệt bản nháp qua Zalo, 30/12/2026)
 
@@ -292,7 +294,7 @@ Không cần quyền Google mới. Quay lại: phiên bản 59.
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 205 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 208 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

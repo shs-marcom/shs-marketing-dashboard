@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo', 'DangBaiNhom'];
 const MA = "var CLAUDE = { MODEL: 'x' };\n" + FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_ dbzHoiHd_ DBZ DBZ_LENH'.split(' ');
+const XUAT = 'dbFbLink_ doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_ dbzHoiHd_ DBZ DBZ_LENH'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -144,6 +144,18 @@ ca('Buffer báo lỗi sau khi nhận: thành Lỗi', () => { const x = may({ pro
 ca('Bật đăng thật không làm bài duyệt lúc chạy thử tự lên thật', () => { const x = may({ mang: nenTang(), props: { DB_FB_TOKEN: 't', DB_FB_PAGE: '1' } }), r = x.nhap(); x.api('ql', 'duyet', r); x.api('sep', 'kenhthat', { kenh: ['fb'] }); x.chay(4320); return x.ngoai().length === 0 && x.bai(r.id).status === 'Chờ duyệt'; });
 ca('Hủy một kênh: các kênh khác vẫn đăng', () => { const x = may(), r = x.nhap(); x.api('ql', 'duyet', r); x.api('ql', 'huy', { luot: luot(x.bai(r.id), 'li').id }); x.chay(4320); const b = x.bai(r.id); return luot(b, 'li').status === 'Đã hủy' && luot(b, 'fb').status === 'Đã chạy thử' || b.luot.map(l => l.status); });
 ca('3 ảnh: Facebook tải ẩn từng ảnh rồi đăng một bài', () => { const x = may(), s = x.api('lam', 'soan', { goc: CAP, tep: [ANH(1), ANH(2), ANH(3)] }), r = x.nhap({ ban: s.ban, them: { tep: [ANH(1), ANH(2), ANH(3)] } }); x.api('ql', 'duyet', r); x.chay(4320); return (luot(x.bai(r.id), 'fb').nhatKy.match(/tải ảnh/g) || []).length === 3; });
+/* Bài Top 30 ngày 30/12/2026 lên Facebook ngược 3 2 1: danh sách ảnh phải nằm trong một trường, không tách thành attached_media[0], [1]... rời. */
+const dangAnh = doc => { const goi = [], so = {}; let n = 0, as = 0; const nt = nenTang(), x = may({ props: that, byteThat: true, byte: 40, mang(url, opt, g) {
+    if (/graph\.facebook.*\/photos$/.test(url)) return { text: '{"id":"P' + (++n) + '"}' };
+    if (/graph\.facebook.*\/feed$/.test(url)) { goi.push(['fb', opt.contentType, opt.payload]); return { text: '{"id":"100_9"}' }; }
+    if (/subattachments/.test(url)) return { text: JSON.stringify({ attachments: { data: [{ subattachments: { data: doc.map(k => ({ target: { id: 'P' + k } })) } }] } }) };
+    if (/uploads\.buffer/.test(url)) return { code: 201, text: '{"id":"as' + (++as) + '"}' };
+    if (/api\.buffer/.test(url) && /createPost/.test(opt.payload)) goi.push(['li', JSON.parse(opt.payload).query]);
+    return nt(url, opt, g);
+  } }), r = x.nhap({ ban: { fb: { dang: true, noiDung: CAP }, li: { dang: true, noiDung: CAP } }, them: { tep: [ANH(1), ANH(2), ANH(3)] } }); x.api('ql', 'duyet', r); x.chay(4320); return { goi, fb: luot(x.bai(r.id), 'fb'), li: luot(x.bai(r.id), 'li') }; };
+ca('3 ảnh đăng thật: Facebook và LinkedIn nhận đúng thứ tự đã duyệt', () => { const o = dangAnh([1, 2, 3]), f = o.goi.find(y => y[0] === 'fb'), l = o.goi.find(y => y[0] === 'li'); return o.fb.status === 'Đã đăng' && Object.keys(f[2]).join() === 'message,attached_media' && JSON.parse(f[2].attached_media).map(y => y.media_fbid).join() === 'P1,P2,P3' && l && /as1[\s\S]*as2[\s\S]*as3/.test(l[1]) && !/khác thứ tự/.test(o.fb.nhatKy) || [o.goi.map(y => y[0]), o.li]; });
+ca('Link bài Facebook dùng tên trang, app điện thoại mở được; reel và trang khác giữ nguyên', () => { const f = may().m.dbFbLink_, dung = 'https://www.facebook.com/ChungKhoanSHSOfficial/posts/187'; return f('https://www.facebook.com/1851/posts/187', '') === dung && f('/1851/posts/187/', '100641540024606') === dung && f('/reel/999/', '') === 'https://www.facebook.com/reel/999/' && f('https://www.facebook.com/77/posts/187', '77') === 'https://www.facebook.com/77/posts/187' && f(undefined, '') === ''; });
+ca('Facebook vẫn xếp ngược: bài tính là đã đăng, nhật ký ghi rõ thứ tự đang hiện', () => { const o = dangAnh([3, 2, 1]); return o.fb.status === 'Đã đăng' && /khác thứ tự đã duyệt: 3 2 1/.test(o.fb.nhatKy) || o.fb; });
 
 console.log('— Dự án chủ kênh YouTube (chạy mã thật của youtube-chu-kenh/ trên Google giả)');
 /* Dashboard giả gọi thẳng vào doPost của dự án chủ kênh giả; YouTube giả ghép lại các phần nhận được. */

@@ -131,7 +131,7 @@ function theGioi(hat) {
         hienCongKhai('fb', '', p.description); return J({ success: true });
       }
       if (/permalink_url/.test(url)) return J({ permalink_url: '/reel/1/' });
-      if (/graph\.facebook/.test(url)) { if (p.published === 'false') return J({ id: 'a' + (++w.so) }); hienCongKhai('fb', '', p.message); return J({ id: 'p' + (++w.so) }); }
+      if (/graph\.facebook/.test(url)) { if (p.published === 'false') return J({ id: 'a' + (++w.so) }); if (opt.method !== 'post') return J({}); hienCongKhai('fb', '', p.message); return J({ id: 'p' + (++w.so) }); }
       if (/chu-kenh/.test(url)) { const y = JSON.parse(p); if (y.viec === 'mo') { const f = 'f' + (++w.so); w.phien[f] = y; return J({ ok: true, phien: f }); } if (y.viec === 'gui') { if (y.tu + 8388608 < 9000000) return J({ ok: true }); const v = w.phien[y.phien]; hienCongKhai('yt', v.tieuDe, v.moTa); return J({ ok: true, id: 'yt' + (++w.so), cheDo: 'public' }); } return J({ ok: true, ten: 'Chứng khoán SHS' }); }
       if (/uploads\.buffer/.test(url)) return { code: 201, text: '{"id":"as1"}' };
       if (/createPost/.test(p)) { const q = JSON.parse(p).query, t = JSON.parse(/text: ("(?:[^"\\]|\\.)*")/.exec(q)[1]); hienCongKhai('li', '', t); return J({ data: { createPost: { post: { id: 'b' + (++w.so) } } } }); }
