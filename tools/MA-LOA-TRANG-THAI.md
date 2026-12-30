@@ -1,6 +1,6 @@
 # Ma Loa: trạng thái và những điều luôn phải đúng
 
-Viết ngày 29/12/2026, theo mã API 2.21.0. `tools/thu-ngau-nhien.js` kiểm đúng những gì ghi ở đây sau mỗi bước.
+Viết ngày 29/12/2026, theo mã API 2.22.0. `tools/thu-ngau-nhien.js` kiểm đúng những gì ghi ở đây sau mỗi bước.
 
 ## Một bài
 
@@ -9,6 +9,7 @@ Viết ngày 29/12/2026, theo mã API 2.21.0. `tools/thu-ngau-nhien.js` kiểm �
 | (chưa có) | Nháp, Chờ duyệt | Nhập trên trang, gửi trong nhóm Zalo, Ma Cắt đưa reel |
 | Nháp | Chờ duyệt | Người nhập bấm gửi |
 | Chờ duyệt | Đã duyệt | Người duyệt đồng ý; hoặc đã duyệt ngoài trang và bài không còn điểm phải xem |
+| Nháp | Đã duyệt | Người duyệt nhắn ok kèm mã qua Zalo, bot hỏi lại, nhắn "đúng"; bài đủ nội dung như lúc gửi duyệt |
 | Chờ duyệt | Nháp | Trả lại |
 | Đã duyệt | Chờ duyệt | Sửa nội dung; kênh chuyển từ chạy thử sang đăng thật; nội dung trong Sheet khác lúc duyệt |
 | Bất kỳ | Đã hủy | Mọi kênh của bài đều đã hủy |

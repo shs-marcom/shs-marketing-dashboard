@@ -250,6 +250,13 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.22.0 (Ma Loa: duyệt bản nháp qua Zalo, 30/12/2026)
+
+- Người duyệt nhắn `ok 1285` với bài đã thành bản nháp: bot nhắc bài đang là nháp, đăng kênh nào, mấy ảnh, vì sao bị trả, rồi chờ "đúng" mới lên lịch. Nháp còn thiếu nội dung thì bot nói thiếu gì. Nháp vừa đổi sau câu hỏi thì hỏi lại.
+- `dbDuyet_` nhận `nhap: true` chỉ từ bot; trang vẫn phải mở bản nháp rồi bấm Duyệt và lên lịch.
+
+Đổi 4 tệp: Code, DangBai, DangBaiZalo, DangBaiNhom. Không đổi trang. Quay lại: phiên bản 60.
+
 ## API 2.21.0 (Ma Loa: xem trước đủ ảnh, xếp thứ tự ảnh, thư mục Drive, 30/12/2026)
 
 - Xem trước hiện đủ ảnh theo lưới gần giống Facebook, LinkedIn, bấm để phóng to. Người duyệt mở bài ở máy khác cũng thấy ảnh: `dangbai.tep.xem` trả ảnh thu nhỏ, chỉ của tệp do Ma Loa tải lên.
@@ -274,7 +281,7 @@ Không cần quyền Google mới. Quay lại: phiên bản 59.
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 192 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 199 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```
