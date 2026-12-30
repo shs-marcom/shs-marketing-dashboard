@@ -256,6 +256,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 - Nhiều bài cùng thiếu ảnh thì bot hỏi mã. `thêm ảnh 4821` kèm ảnh là thêm, `thay ảnh 4821` là thay.
 - Bài gửi qua Zalo chưa có ảnh: duyệt thì bot hỏi lại một câu, "CBQL đã phê duyệt" thì không lên lịch.
 - Câu nhờ về ảnh trả lời bằng mẫu có sẵn. Câu AI tự nhận việc ("em ghi nhận", "em sẽ") không được gửi.
+- Tải ảnh, video từ trang báo "Drive chưa cho tải tệp lên": `appsscript.json` chưa bật dịch vụ Drive v3 nên Drive từ chối lệnh gọi thẳng. Thêm dịch vụ vào manifest, quyền `drive.file` giữ nguyên. Lỗi giờ kèm mã Drive trả về. Phải chép cả manifest khi đưa lên.
 - Nhật ký chạy ghi tên các trường của tin có tệp, không ghi nội dung.
 
 ### Sửa lỗi tìm được bằng thử ngẫu nhiên
@@ -263,7 +264,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 181 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 182 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

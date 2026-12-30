@@ -504,7 +504,11 @@ function dbTepMo_(s, b) {
   var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
     headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': loai, 'X-Upload-Content-Length': String(byte) }, payload: JSON.stringify({ name: 'MaLoa ' + nowIso_().slice(0, 10) + ' ' + String(b.ten || 'tep').slice(0, 120) }) });
   var h = r.getAllHeaders(), url = h.Location || h.location;
-  if (r.getResponseCode() !== 200 || !url) throw apiError_('Drive chưa cho tải tệp lên. Dùng link Drive thay thế.', 'config');
+  if (r.getResponseCode() !== 200 || !url) {
+    var e = (dbJson_(r.getContentText(), {}) || {}).error || {}, ly = ((e.details || []).filter(function (x) { return x.reason; })[0] || (e.errors || [])[0] || {}).reason || e.status || '';
+    console.log('dbTepMo_: Drive trả ' + r.getResponseCode() + ' ' + ly);
+    throw apiError_('Drive chưa cho tải tệp lên (mã ' + r.getResponseCode() + (/^[A-Za-z_]{1,40}$/.test(ly) ? ' ' + ly : '') + '). Trong lúc chờ sửa, dùng link Google Drive.', 'config');
+  }
   var phien = randomToken_();
   CacheService.getScriptCache().put('db_tep_' + phien, JSON.stringify({ url: url, byte: byte, by: s.id, loai: loai }), 3600);
   return { ok: true, phien: phien, khoi: 6 * 1048576 };
