@@ -184,7 +184,7 @@ function kiemTinh(w, chet) {
 const KENH = ['fb', 'yt', 'li'];
 const VIEC = {
   nhap: 14, sua: 6, duyet: 16, tralai: 3, huyBai: 3, huyLuot: 4, doigio: 5, thulai: 5, daxem: 6, dung: 2, chaylai: 4, kenhthat: 4, cachduyet: 1, lenlich: 4, bestcut: 2, bestcutMode: 1,
-  suaTay: 2, haQuyen: 1, zalo: 22, cbql: 4, zaloBai: 5, zaloAnh: 2, thoiGian: 26, ngat: 8, rac: 6, sang: 1, soan: 1, nhapLai: 4
+  suaTay: 2, haQuyen: 1, zalo: 22, cbql: 4, zaloBai: 5, zaloAnh: 2, zaloNhap: 6, thoiGian: 26, ngat: 8, rac: 6, sang: 1, soan: 1, nhapLai: 4
 };
 const TUI = [].concat(...Object.keys(VIEC).map(k => Array(VIEC[k]).fill(k)));
 
@@ -247,6 +247,13 @@ function chayChuoi(ds, hat, log) {
       case 'zalo': case 'cbql': {
         const c = chon(o === 'cbql' ? CBQL : CAU), ma = chon(w.maBai().slice(-6)) || '1234', chu = c[0].replace('#', ma), id = chon(o === 'cbql' ? ['la', 'z1', 'z2'] : ['z1', 'z1', 'z2', 'la']), nhom = o === 'cbql' || R() < 0.7, hop = !!c[1] && (o === 'cbql' && c[1] === 1 || id === 'z1' || id === 'z2' && !w.ha);
         return in_('Zalo ' + ({ z1: 'Hiệp', z2: 'Huệ', la: 'Diễm' }[id]) + (nhom ? ' (nhóm): ' : ' (riêng): ') + chu.slice(0, 60), thu(() => { noi(id, chu, null, nhom); w.sau === 1 && m.dbZalo(); }, hop));
+      }
+      /* Người duyệt nhắn ok với bản nháp, bot hỏi lại, giữa chừng có thể có người sửa, rồi mới "đúng". */
+      case 'zaloNhap': {
+        const nh = JSON.parse(g.props.DB_ZALO_BAI || '[]').filter(d => bai.some(x => x.id === d.id && x.status === 'Nháp')).pop(); if (!nh || w.sau) return;
+        thu(() => noi('z1', 'ok ' + nh.ma, null, true)); if (w.bai().some(x => x.id === nh.id && x.status === 'Đã duyệt')) w.sai('Bản nháp được duyệt mà bot chưa hỏi lại');
+        if (R() < 0.4) lam(chon(['sua', 'nhapLai', 'huyBai', 'kenhthat']), R);
+        return in_('Zalo Hiệp (nhóm): ok ' + nh.ma + ' rồi đúng, bài đang là nháp', thu(() => noi('z1', chon(['đúng', 'đúng', 'đúng rồi', 'không']), null, true), true));
       }
       case 'zaloBai': { const n = ++soBai, t = caption(n, R()) + '\nCâu này thêm cho đủ dài để bot nhận ra đây là một bài gửi duyệt chứ không phải câu nói chuyện bình thường trong nhóm, nên phải dài hơn hai trăm ký tự một chút.' + (R() < 0.3 ? '\nChỉ đăng LinkedIn nhé' : R() < 0.3 ? '\nhttps://drive.google.com/file/d/D' + String(n).padStart(32, '0') + '/view' : ''); return in_('Diễm gửi bài Q' + n + ' trong nhóm', thu(() => noi('la', t, R() < 0.5 ? { photo_url: 'https://photo.zdn.vn/' + n + '.jpg' } : null, true))); }
       case 'zaloAnh': return in_('Diễm gửi ảnh không caption', thu(() => noi('la', '', { photo_url: 'https://photo.zdn.vn/x.jpg' }, true)));

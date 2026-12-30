@@ -287,7 +287,12 @@ function dbzLam_(x, viec, ma, o) {
     try { if (b.status === DB_ST.HUY) return dbzDap_(x, dbzDaXuLy_(d, b, ds)); return dbzDung_(x, d, b); }
     catch (e) { return dbzDap_(x, 'Em chưa dừng được bài ' + d.ma + ' ạ. ' + dbzLoi_(e)); }
   }
-  if (!d.cho || b.status !== DB_ST.CHO || String(b.rev) !== d.rev || o.rev && o.rev !== d.rev) return dbzDap_(x, dbzDaXuLy_(d, b, ds));
+  // Bản nháp: người duyệt nhắn ok thì bot hỏi lại một câu, "đúng" mới lên lịch. Nháp vừa đổi sau câu hỏi thì hỏi lại từ đầu.
+  if (b.status === DB_ST.NHAP && x.key && (viec === 'duyet' || viec === 'duyetnhap')) {
+    if (viec === 'duyet' || o.rev !== String(b.rev)) return dbzHoiNhap_(x, d, b, viec === 'duyetnhap');
+    d = Object.assign({}, d, { rev: String(b.rev) });
+  } else if (viec === 'duyetnhap' && b.status === DB_ST.CHO) return dbzDap_(x, dbzDaXuLy_({ ma: d.ma }, b, ds));
+  else if (!d.cho || b.status !== DB_ST.CHO || String(b.rev) !== d.rev || o.rev && o.rev !== d.rev) return dbzDap_(x, dbzDaXuLy_(d, b, ds));
   if (viec === 'ro') return dbzDap_(x, 'Em chưa chắc ý ' + x.xung + ' nên chưa duyệt ạ. Duyệt thì nhắn em "ok ' + d.ma + '", cần sửa thì nhắn "trả ' + d.ma + '" kèm lý do nhé.');
   // Quyền và mã đã kiểm ở trên; dbDuyet_, dbTraLai_ kiểm lại số bản và trạng thái trong khóa ghi.
   try {
@@ -297,10 +302,17 @@ function dbzLam_(x, viec, ma, o) {
     }
     if (b.xacNhan && !o.xacNhan) return dbzDap_(x, 'Bài ' + d.ma + ' còn chỗ này cần kiểm trước ạ: ' + b.xacNhan + '.\n' + x.Xung + ' kiểm xong thì nhắn em "ok ' + d.ma + ' xác nhận" nhé.');
     if (b.nguon === 'Nhóm Zalo' && !dbJson_(b.tep, []).length && !o.xacNhan) return dbzHoiLai_(x, 'duyet', d, b, '');
-    var kq = dbDuyet_(x.s, { id: b.id, rev: d.rev, xacNhan: !!b.xacNhan }).luot.filter(function (l) { return l.status === DB_LT.LICH; });
+    var kq = dbDuyet_(x.s, { id: b.id, rev: d.rev, xacNhan: !!b.xacNhan, nhap: viec === 'duyetnhap' }).luot.filter(function (l) { return l.status === DB_LT.LICH; });
     var thu = kq.filter(function (l) { return !dbLaThat_(l.kenh); });
     return dbzDap_(x, dbzCau_(d.ma, x.rieng ? ['Dạ, em nhận duyệt rồi. ', 'Vâng ạ, em lên lịch rồi. ', 'Dạ rõ, em xếp giờ xong rồi. '] : [dbzGoiTen_(x.ten) + ' duyệt rồi, em lên lịch luôn ạ. ', 'Em nhận lời duyệt của ' + dbzGoiTen_(x.ten) + ' rồi ạ. ', 'Dạ rõ, ' + dbzGoiTen_(x.ten) + ' đã duyệt. ']) + 'Bài "' + b.ten + '" sẽ đăng lúc:\n' + dbzLichChu_(kq, thu) + '\n\nĐổi ý thì nhắn "dừng ' + d.ma + '" trước giờ đăng giúp em. Xem và chỉnh lịch trên Tàu Marcom: ' + dbzLink_(b));
   } catch (e) { return dbzDap_(x, 'Em chưa làm được với bài ' + d.ma + ' ạ. ' + dbzLoi_(e)); }
+}
+function dbzHoiNhap_(x, d, b, vuaDoi) {
+  var luot = dbDocLuot_(), co = luot.filter(function (l) { return l.bai === b.id && l.status === DB_LT.CHO; }), thieu = dbNhapThieu_(b, luot), tep = dbJson_(b.tep, []), vid = tep.filter(function (t) { return t.loai === 'video'; }).length;
+  if (thieu) return dbzDap_(x, 'Bài ' + d.ma + ' đang là bản nháp và còn thiếu nên em chưa lên lịch được ạ. ' + thieu + '\nSửa ở đây giúp em: ' + dbzLink_(b));
+  dbzCho_(x, { viec: 'duyetnhap', ma: d.ma, rev: String(b.rev) });
+  dbzDap_(x, 'Bài ' + d.ma + ' "' + b.ten + '" đang là bản nháp' + (vuaDoi ? ' và vừa được sửa thêm' : '') + ' ạ. ' + (b.note ? b.note + '. ' : '') + x.Xung + ' muốn duyệt luôn bản này không ạ?\n• Đăng lên: ' + co.map(function (l) { return DB.KENH[l.kenh]; }).join(', ') +
+    '\n• Kèm: ' + (vid ? 'video' : tep.length ? tep.length + ' ảnh' : 'chưa có ảnh, chỉ có chữ') + (b.xacNhan ? '\n• Cần kiểm trước: ' + b.xacNhan : '') + '\nXem lại bài: ' + dbzLink_(b) + '\n' + x.Xung + ' nhắn "đúng" là em lên lịch.');
 }
 /** Lịch đăng gọn: "• Facebook: 11:30 29/12", kèm một dòng nếu đang chạy thử. */
 function dbzLichChu_(ds, thu) {
@@ -315,7 +327,7 @@ function dbzLyDo_(chu, ma) {
 }
 function dbzDaXuLy_(d, x, ds) {
   if (x.status === DB_ST.CHO) { var m = ds.filter(function (y) { return y.cho && y.id === x.id; })[0]; return 'Bài ' + d.ma + ' vừa được sửa sau khi em gửi ạ.' + (m ? ' Bản mới mang mã ' + m.ma + (m.gui ? ', duyệt theo mã đó giúp em nhé.' : ', em gửi ngay đây.') : ''); }
-  return 'Bài ' + d.ma + ' "' + x.ten + '" ' + (x.status === DB_ST.OK ? 'thì ' + dbzGoiTen_(x.duyetBy) + ' đã duyệt lúc ' + dbGioChu_(x.duyetAt) + ' rồi ạ.' : x.status === DB_ST.HUY ? 'đã hủy rồi ạ.' : 'đang là bản nháp nên chưa duyệt được ạ.' + (x.note ? ' ' + x.note : '') + '\n\nMở bài này rồi bấm Duyệt và lên lịch, hoặc Gửi duyệt: ' + dbzLink_(x));
+  return 'Bài ' + d.ma + ' "' + x.ten + '" ' + (x.status === DB_ST.OK ? 'thì ' + dbzGoiTen_(x.duyetBy) + ' đã duyệt lúc ' + dbGioChu_(x.duyetAt) + ' rồi ạ.' : x.status === DB_ST.HUY ? 'đã hủy rồi ạ.' : 'đang là bản nháp ạ.' + (x.note ? ' ' + x.note + '.' : '') + ' ' + (dbzTenDuyet_() || 'Người duyệt') + ' nhắn ok ' + d.ma + ' là em hỏi lại rồi lên lịch, hoặc mở bài để sửa: ' + dbzLink_(x));
 }
 function dbzDanhSach_() {
   var cho = dbzBai_().filter(function (d) { return d.cho; }), bai = cho.length ? dbDocBai_() : [];

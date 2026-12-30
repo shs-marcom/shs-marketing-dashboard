@@ -78,7 +78,7 @@ function dangBaiRoute_(action, s, b) {
     case 'dangbai.lenlich': requirePerm_(s, 'dangbai.edit'); return dbLenLich_(s, b);
     case 'dangbai.cachduyet': requireSuper_(s); return dbCachDuyet_(s, b);
     case 'dangbai.luu': requirePerm_(s, 'dangbai.edit'); return dbLuu_(s, b);
-    case 'dangbai.duyet': requirePerm_(s, 'dangbai.admin'); return dbDuyet_(s, b);
+    case 'dangbai.duyet': requirePerm_(s, 'dangbai.admin'); return dbDuyet_(s, { id: b.id, rev: b.rev, xacNhan: b.xacNhan });   // duyệt thẳng bản nháp chỉ dành cho bot, sau khi đã hỏi lại
     case 'dangbai.tralai': requirePerm_(s, 'dangbai.admin'); return dbTraLai_(s, b);
     case 'dangbai.huy': requirePerm_(s, 'dangbai.edit'); return dbHuy_(s, b);
     case 'dangbai.doigio': requirePerm_(s, 'dangbai.edit'); return dbDoiGio_(s, b);
@@ -246,12 +246,14 @@ function dbThe_(t) {
 }
 
 /** Duyệt cả ba bản cùng lúc rồi xếp giờ. b: { id, rev, xacNhan: true khi bài có mục cần xác nhận } */
+/** b.nhap: người duyệt cho đăng thẳng bản nháp (nhắn qua Zalo, bot đã hỏi lại). Khi đó kiểm đủ những gì dbLuu_ vẫn kiểm lúc gửi duyệt. */
 function dbDuyet_(s, b) {
   var mau = dbMau_(), lock = lock_();
   try {
     var bai = dbDocBai_(), luot = dbDocLuot_(), x = dbTim_(bai, b.id);
     if (x.rev !== String(b.rev || '')) throw apiError_('Bài vừa được sửa. Xem lại bản mới rồi duyệt.', 'conflict');
-    if (x.status !== DB_ST.CHO) throw apiError_('Bài đang ở trạng thái "' + x.status + '", không duyệt được.', 'bad_state');
+    if (b.nhap && x.status === DB_ST.NHAP) { var thieu = dbNhapThieu_(x, luot); if (thieu) throw apiError_(thieu, 'validation'); }
+    else if (x.status !== DB_ST.CHO) throw apiError_('Bài đang ở trạng thái "' + x.status + '", không duyệt được.', 'bad_state');
     if (x.xacNhan && b.xacNhan !== true) throw apiError_('Bài còn mục cần xác nhận: ' + x.xacNhan + '. Tick xác nhận rồi duyệt.', 'validation');
     dbDuyetVao_(x, luot, s.name, DB.CHO_PHUT, mau);
     dbGhiBai_(bai); dbGhiLuot_(luot);
@@ -263,6 +265,15 @@ function dbDuyet_(s, b) {
 function dbNguoiDuyet_() { return dbProp_(DB.P_NGUOI).split(',').map(function (t) { return t.trim(); }).filter(Boolean); }
 
 /** Vì sao bài này phải có người duyệt xem trên trang. Rỗng = người nhập tự lên lịch được (chế độ 'zalo'). */
+function dbNhapThieu_(x, luot) {
+  var ban = {}, co = luot.filter(function (l) { return l.bai === x.id && l.status === DB_LT.CHO; });
+  if (!x.goc) return 'Bản nháp chưa có caption.';
+  if (!co.length) return 'Bản nháp chưa soạn bản cho kênh nào.';
+  co.forEach(function (l) { ban[l.kenh] = { dang: true, tieuDe: l.tieuDe, noiDung: l.noiDung, the: dbThe_(l.the), soan: l.soan }; });
+  var kiem = dbKiemHet_(ban, x.goc, dbJson_(x.tep, [])), o = [];
+  co.forEach(function (l) { (kiem[l.kenh] || []).forEach(function (y) { if (y.muc === 'chan') o.push(DB.KENH[l.kenh] + ': ' + y.chu); }); });
+  return o.join(' ');
+}
 function dbLyDoDuyet_(x, luot) {
   var o = [], ds = dbNguoiDuyet_(), ten = String(x.nguoiDuyetGoc || '').trim(), ban = {};
   if ((dbProp_(DB.P_DUYET) || 'hai') !== 'zalo') o.push('Đang đặt mọi bài đều có người duyệt trên trang');

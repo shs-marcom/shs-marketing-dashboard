@@ -142,8 +142,10 @@ function dbzTraLoiHoi_(x, chu) {
   if (/^(không|ko|k|thôi|khoan|chưa|đừng|sai)( (rồi|nhé|nha|em|đã|phải))*$/.test(t)) { dbzDap_(x, 'Dạ vâng, em để nguyên ạ. ' + x.Xung + ' cần gì thì nhắn em nhé.'); return true; }
   return false;
 }
+/** Nhớ 10 phút câu bot vừa hỏi người này. */
+function dbzCho_(x, h) { CacheService.getScriptCache().put('dbz_hoi_' + x.noi + '_' + x.id, JSON.stringify(h), 600); }
 function dbzHoiLai_(x, viec, d, b, lyDo) {
-  CacheService.getScriptCache().put('dbz_hoi_' + x.noi + '_' + x.id, JSON.stringify({ viec: viec, ma: d.ma, rev: d.rev, lyDo: lyDo || '' }), 600);
+  dbzCho_(x, { viec: viec, ma: d.ma, rev: d.rev, lyDo: lyDo || '' });
   var kenh = viec === 'duyet' ? ' lên ' + dbDocLuot_().filter(function (l) { return l.bai === b.id && l.status !== DB_LT.HUY; }).map(function (l) { return DB.KENH[l.kenh]; }).join(', ') : '';
   dbzDap_(x, x.Xung + ' muốn ' + { duyet: 'duyệt', tra: 'trả lại', dung: 'dừng' }[viec] + ' bài ' + d.ma + ' "' + b.ten + '"' + kenh + ' đúng không ạ?' +
     (viec === 'duyet' && b.xacNhan ? '\nBài còn chỗ này cần kiểm trước: ' + b.xacNhan + '.' : '') + (viec === 'duyet' && !dbJson_(b.tep, []).length ? '\nBài này chưa có ảnh, đăng bây giờ thì chỉ có chữ.' : '') + '\n' + x.Xung + ' nhắn "đúng" là em làm luôn.');
@@ -165,6 +167,7 @@ function dbzNoiChuyen_(x, chu, nk) {
   if (!x.key && viec !== 'sua' && viec !== 'xem') return dbzDap_(x, 'Việc này em phải chờ ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn mới làm được ạ.');
   var ung = viec === 'dung' || viec === 'xem' ? ds.filter(function (d) { return d.cho && d.gui || dbzConLich_(d); }) : cho, co = String(r.ma || '');
   var neu = ung.filter(function (d) { return chu.indexOf(d.ma) >= 0; })[0], d = neu || ung.filter(function (y) { return y.ma === co; })[0] || (ung.length === 1 ? ung[0] : null);
+  if (!d || !neu) { var so = (/(?:^|\D)(\d{4})(?!\d)/.exec(chu) || [])[1], nh = viec === 'duyet' && so && ds.filter(function (y) { return y.ma === so && !y.cho; })[0]; if (nh) return dbzLam_(x, 'duyet', so, {}); }   // nói rõ mã của bài đã thành nháp
   if (!d) return dbzDap_(x, ung.length ? x.Xung + ' đang nói bài nào ạ?\n' + dbzDanhSach_() : viec === 'dung' ? 'Giờ không có bài nào đang chờ để dừng ạ.' : 'Giờ không có bài nào chờ duyệt ạ.');
   var b = dbDocBai_().filter(function (y) { return y.id === d.id; })[0], mot = !!neu || ung.length === 1;
   if (!b) return dbzDap_(x, 'Bài ' + d.ma + ' không còn trên dashboard nữa ạ.');
