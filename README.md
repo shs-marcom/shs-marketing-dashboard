@@ -250,6 +250,27 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.20.0 (Ma Loa: nhận ảnh gửi rời, không hứa suông, sửa lỗi tìm bằng thử ngẫu nhiên, 30/12/2026)
+
+- Zalo chỉ chuyển cho bot tin có tag bot, nên ảnh gửi rời trong nhóm không tới. Người từng tag bot trong nhóm được gửi ảnh, hoặc cả bài, vào chat riêng với bot: ảnh tự ghép vào bài đang thiếu ảnh của người đó, xếp theo giờ gửi, giữ nguyên chữ, không gọi AI. Bản tóm tắt vẫn vào nhóm, duyệt vẫn trong nhóm (`DB_ZALO_QUEN`, xóa khi gỡ nhóm).
+- Nhiều bài cùng thiếu ảnh thì bot hỏi mã. `thêm ảnh 4821` kèm ảnh là thêm, `thay ảnh 4821` là thay.
+- Bài gửi qua Zalo chưa có ảnh: duyệt thì bot hỏi lại một câu, "CBQL đã phê duyệt" thì không lên lịch.
+- Câu nhờ về ảnh trả lời bằng mẫu có sẵn. Câu AI tự nhận việc ("em ghi nhận", "em sẽ") không được gửi.
+- Tải ảnh, video từ trang báo "Drive chưa cho tải tệp lên": `appsscript.json` chưa bật dịch vụ Drive v3 nên Drive từ chối lệnh gọi thẳng. Thêm dịch vụ vào manifest, quyền `drive.file` giữ nguyên. Lỗi giờ kèm mã Drive trả về. Phải chép cả manifest khi đưa lên.
+- Nhật ký chạy ghi tên các trường của tin có tệp, không ghi nội dung.
+
+### Sửa lỗi tìm được bằng thử ngẫu nhiên
+
+Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
+
+```
+node tools/thu-dang-bai.js                      # 182 ca viết tay, dưới 5 giây
+node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
+node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
+```
+
+Sửa bất cứ tệp `DangBai*.gs` nào thì chạy cả hai trước khi đưa lên. Không đổi trang, không cần quyền Google mới.
+
 ## API 2.19.0 (Ma Loa: bot Zalo gửi ít tin hơn, nói tự nhiên hơn, tự chọn kênh hợp nội dung, 29/12/2026)
 
 - Mỗi bài đúng một tin tóm tắt: giờ dự kiến và dòng đầu từng kênh, điểm nên xem lại, link `#bai=` để xem đủ. Nhiều bài cùng lúc thì ghép chung tin.
