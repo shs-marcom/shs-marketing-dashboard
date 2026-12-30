@@ -91,6 +91,7 @@ function dangBaiRoute_(action, s, b) {
     case 'dangbai.zalo.ma': requirePerm_(s, 'dangbai.admin'); return dbzMaNoi_(s);
     case 'dangbai.zalo.go': requirePerm_(s, 'dangbai.admin'); return dbzGoApi_(s, b);
     case 'dangbai.tep.mo': requirePerm_(s, 'dangbai.edit'); return dbTepMo_(s, b);
+    case 'dangbai.tep.xem': return dbTepXem_(b);
     case 'dangbai.tep.gui': requirePerm_(s, 'dangbai.edit'); return dbTepGui_(s, b);
     default: throw apiError_('Hành động không được hỗ trợ: ' + action, 'bad_action');
   }

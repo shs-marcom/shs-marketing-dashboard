@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo', 'DangBaiNhom'];
 const MA = "var CLAUDE = { MODEL: 'x' };\n" + FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzBoTag_ dbzCaption_ dbzLaBai_'.split(' ');
+const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -37,7 +37,7 @@ function may(o) {
     sheetNgoai: { '1lIYlT_HAJ428XF5wWet0xfj9L8pcKrBu8T655acQE6I': { FB_Bai_viet: fb, YT_Video: [['Video ID', 'Ngày đăng', 'Link', 'Lượt xem', 'Lượt thích', 'Bình luận']], Phan_loai_noi_dung: [['Kênh', 'ID']] } },
     mang(url, opt) {
       if (/generativelanguage/.test(url)) { if (o.model && o.model.test(url)) return { code: 429, text: '{"error":{"message":"quota"}}' }; const r = o.aiFn && o.aiFn(opt.payload) || o.ai[Math.min(lanAI++, o.ai.length - 1)]; return r ? { code: 200, text: JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(r) }] } }] }) } : { code: 400, text: '{}' }; }
-      if (/drive/.test(url) && !/upload\/drive/.test(url)) { const m = /bytes=(\d+)-(\d+)/.exec(opt.headers.Range), n = o.byte || 7057162; return { code: 206, head: { 'Content-Range': 'bytes ' + m[1] + '-' + m[2] + '/' + n }, bytes: o.byteThat ? Array.from({ length: Math.min(+m[2], n - 1) - +m[1] + 1 }, (_, i) => (+m[1] + i) % 251) : { length: Math.min(+m[2], n - 1) - +m[1] + 1, forEach() { } } }; }
+      if (/drive/.test(url) && (opt.headers || {}).Range) { const m = /bytes=(\d+)-(\d+)/.exec(opt.headers.Range), n = o.byte || 7057162; return { code: 206, head: { 'Content-Range': 'bytes ' + m[1] + '-' + m[2] + '/' + n }, bytes: o.byteThat ? Array.from({ length: Math.min(+m[2], n - 1) - +m[1] + 1 }, (_, i) => (+m[1] + i) % 251) : { length: Math.min(+m[2], n - 1) - +m[1] + 1, forEach() { } } }; }
       return (o.mang || (() => ({ nem: 'KHÔNG ĐƯỢC GỌI MẠNG' })))(url, opt, g);
     } });
   const ten = Object.keys(g.dich), m = new Function(...ten, 'console', MA + '\nreturn {' + XUAT.join(',') + '};')(...ten.map(k => g.dich[k]), { log() { }, warn(t) { if (process.env.SOI) process.stderr.write(t + '\n'); } });
@@ -279,6 +279,42 @@ ca('Gỡ nhóm: nhắn riêng cho bot cũng gỡ được', () => { const x = va
 
 ca('Gửi bài trong nhóm: caption và ảnh, bot gom ảnh, soạn ba bản, gửi lại; duyệt xong lên lịch', () => { const x = vaoNhom(), a = x.nhom('la', CAP, { photo_url: 'https://photo.zdn.vn/1.jpg' }), b = x.nhom('la', '', { photo_url: 'https://photo.zdn.vn/2.png' }, true); const truoc = st(x).length; x.phut(2); const y = st(x)[0], k = x.nhom('z1', 'ok');
   return a === '' && b === '' && truoc === 0 && st(x).length === 1 && y.nguon === 'Nhóm Zalo' && y.by === 'Diễm (Zalo)' && y.goc === CAP && y.tep.length === 2 && y.tep.every(t => t.rieng && t.loai === 'anh') && /sẽ đăng lúc/.test(k) && !/chưa có trong danh sách/.test(x.gui.map(t => t.text).join()) && !Object.keys(x.g.props).some(p => /GOM_/.test(p)) || [a, b, truoc, y, k]; });
+/* Drive giả: chỉ đủ cho thư mục Ma Loa và ảnh thu nhỏ. */
+function drive(o) {
+  o = o || {}; const f = o.f || {}, x = may({ bayGio: o.bayGio, mang(url, opt) {
+    const J = v => ({ code: 200, text: JSON.stringify(v) }), p = opt.payload && typeof opt.payload === 'string' ? JSON.parse(opt.payload) : {}, cach = String(opt.method || 'get').toLowerCase(); if (o.hong) return { code: 500, text: '' };
+    if (/upload\/drive/.test(url)) { const cha = (p.parents || ['root'])[0]; if (cha !== 'root' && !f[cha]) return { code: 404, text: '{}' }; x.moi = { name: p.name, cha }; return { code: 200, head: { Location: 'https://www.googleapis.com/len/1' } }; }
+    if (/drive\/v3\/files\?fields=id$/.test(url)) { const id = 'TM' + String(Object.keys(f).length).padStart(24, '0'); f[id] = { name: p.name, cha: (p.parents || ['root'])[0], tm: 1 }; return J({ id }); }
+    if (/drive\/v3\/files\?pageSize/.test(url)) return J({ files: Object.keys(f).filter(k => f[k].cha === 'root' && !f[k].tm).map(k => ({ id: k, name: f[k].name })) });
+    const m = /files\/([-\w]+)\?(.*)/.exec(url), t = m && f[m[1]];
+    if (m && !t) return { code: 404, text: '{}' };
+    if (m && cach === 'patch') { t.cha = /addParents=([-\w]+)/.exec(m[2])[1]; return J({ id: m[1] }); }
+    if (m && /thumbnailLink/.test(m[2])) return J({ name: t.name, mimeType: 'image/jpeg', size: '1000', thumbnailLink: t.nho });
+    if (m && /alt=media/.test(m[2])) return { code: 200, bytes: [-1, -40, 7] };
+    if (m) return J({ trashed: !!t.xoa });
+    if (/googleusercontent/.test(url)) { x.nhoUrl = url; return { code: 200, bytes: [0x89, 0x50, 9] }; }
+    return { nem: 'lạ ' + url };
+  } });
+  const len = () => { x.api('lam', 'tep.mo', { byte: 10, loai: 'image/png', ten: 'a.png' }); return x.moi; }, ten = id => id === 'root' ? '' : (f[f[id].cha] ? ten(f[id].cha) + '/' : '') + f[id].name;
+  return { x, f, len, noi: () => ten(len().cha) };
+}
+ca('Ảnh vào thư mục Ma Loa chia theo tháng, tải nhiều ảnh chỉ tạo một thư mục, sang tháng thì thêm thư mục mới', () => {
+  const d = drive({ bayGio: '2026-12-30T19:00' }), a = d.noi(), b = d.noi(), tenTep = d.x.moi.name, n = Object.keys(d.f).length; d.x.g.tua(60 * 24 * 3); const c = d.noi();
+  return a === 'Ma Loa/2026-12' && b === a && n === 2 && c === 'Ma Loa/2027-01' && Object.keys(d.f).length === 3 && tenTep === 'MaLoa 2026-12-30 a.png' || [a, b, c, n];
+});
+ca('Lần đầu có thư mục: gom tệp Ma Loa đang nằm ngoài Drive, tệp khác và tệp đã kéo đi thì để yên', () => {
+  const d = drive({ f: { ['A'.repeat(25)]: { name: 'MaLoa 2026-12-30 x.jpg', cha: 'root' }, ['B'.repeat(25)]: { name: 'MaLoaKhac.jpg', cha: 'root' }, ['C'.repeat(25)]: { name: 'MaLoa y.jpg', cha: 'noikhac' } } }); d.len();
+  return d.f[d.f['A'.repeat(25)].cha].name === '2026-12' && d.f['B'.repeat(25)].cha === 'root' && d.f['C'.repeat(25)].cha === 'noikhac';
+});
+ca('Thư mục bị xóa: tạo lại; vừa xóa xong hoặc Drive trục trặc: ảnh vẫn tải lên được', () => {
+  const d = drive(); d.noi(); Object.values(d.f).forEach(v => { v.xoa = 1; }); d.x.g.tua(60 * 7); const a = d.noi(); Object.keys(d.f).forEach(k => delete d.f[k]); const b = d.len().cha, c = d.noi();
+  return a === 'Ma Loa/2026-12' && b === 'root' && c === 'Ma Loa/2026-12' || [a, b, c];
+});
+ca('Ảnh thu nhỏ: chỉ trả tệp Ma Loa, chưa có ảnh thu nhỏ thì lấy ảnh gốc, địa chỉ lạ thì bỏ', () => {
+  const k = c => c.repeat(25), d = drive({ f: { [k('A')]: { name: 'MaLoa a.jpg', nho: 'https://lh3.googleusercontent.com/x=s220' }, [k('B')]: { name: 'MaLoa b.jpg' }, [k('C')]: { name: 'Lương.jpg' }, [k('D')]: { name: 'MaLoa d.jpg', nho: 'https://xau.com/x=s220' } } });
+  const r = d.x.api('lam', 'tep.xem', { ids: [k('A'), k('B'), k('C'), k('D'), 'ngắn', k('A')] }).anh;
+  return Object.keys(r).join() === [k('A'), k('B'), k('D')].join() && /^data:image\/png;base64,/.test(r[k('A')]) && /^data:image\/jpeg/.test(r[k('B')]) && /=s800$/.test(d.x.nhoUrl) && !d.x.g.goi.some(c => /xau\.com/.test(c.url)) || r;
+});
 ca('Drive từ chối tải tệp: báo kèm mã lỗi, mã nào gọi thẳng Drive thì manifest phải bật dịch vụ Drive', () => {
   const x = may({ mang: url => ({ code: 403, text: '{"error":{"code":403,"status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}}' }) }), fs = require('fs'), path = require('path');
   const m = JSON.parse(fs.readFileSync(path.join(__dirname, '../apps-script/appsscript.json'), 'utf8'));
@@ -328,6 +364,19 @@ ca('Ảnh gửi riêng trước, caption trong nhóm sau: vẫn một bài', () 
 ca('Gửi cả bài qua chat riêng, không cần tag: bản tóm tắt vào nhóm', () => { const x = vaoNhom(); x.nhom('la', 'xin chào em nhé'); const k = x.gui.length; x.rieng('la', '', P(1)); x.rieng('la', TOP30); x.phut(3); const g = x.gui.slice(k); return st(x).length === 1 && st(x)[0].tep.length === 1 && g.filter(t => t.chat_id === 'nh').length === 1 && g.some(t => t.chat_id === 'la' && /nhận bài rồi/.test(t.text)) || g; });
 ca('Hai bài cùng thiếu ảnh: hỏi mã, nhắn mã là ghép đúng bài', () => { const x = thieu(); const m1 = x.ma(); x.nhom('la', CAP); x.phut(3); const a = x.rieng('la', '', P(1)); x.rieng('la', 'bài ' + m1 + ' nhé'); x.phut(3); const b = st(x); return /nhắn em mã bài/.test(a) && b.find(y => /TOP 30/.test(y.ten)).tep.length === 1 && b.find(y => !/TOP 30/.test(y.ten)).tep.length === 0 || [a, b.map(y => y.tep.length)]; });
 ca('Ảnh kèm mã trong lời: thêm vào bài đã có ảnh, "thay" thì thay', () => { const x = thieu(); x.rieng('la', '', P(1)); x.phut(3); x.g.tua(30); x.rieng('la', 'thêm ảnh bài ' + x.ma(), P(2)); x.phut(3); const n = st(x)[0].tep.length; x.g.tua(30); x.rieng('la', 'thay ảnh bài ' + x.ma(), P(3)); x.phut(3); return n === 2 && st(x)[0].tep.length === 1 || [n, st(x)[0].tep.length]; });
+const co3 = () => { const x = thieu(); [1, 2, 3].forEach(n => x.rieng('la', '', P(n))); x.phut(3); return x; }, thuTu = x => st(x)[0].tep.map(t => t.id.slice(-1)).join('');
+ca('Xếp lại ảnh bằng một câu: đúng thứ tự, mã mới, giữ chữ, không gọi AI', () => {
+  const x = co3(), b0 = st(x)[0], m0 = x.ma(), a = goiAI(x), o = thuTu(x); x.nhom('la', 'xếp ảnh ' + m0 + ': 3 1 2'); x.phut(2); const t = x.cuoi(), b = st(x)[0];
+  return thuTu(x) === o[2] + o[0] + o[1] && x.ma() !== m0 && b.luot[0].noiDung === b0.luot[0].noiDung && goiAI(x) === a && /xếp lại 3 ảnh/.test(t) && t.includes('thay cho ' + m0) || [o, thuTu(x), t];
+});
+ca('Các cách nói khác về thứ tự ảnh', () => {
+  const thu = (c, dung) => { const x = co3(), o = thuTu(x); x.nhom('la', c); x.phut(2); const r = thuTu(x), can = dung.split('').map(i => o[i - 1]).join(''); return r === can ? '' : c + ' → ' + r + ' thay vì ' + can + ' | ' + x.cuoi(); };
+  return [['đổi thứ tự ảnh 2, 3, 1 nhé', '231'], ['xếp ảnh 312', '312'], ['ảnh 3 lên đầu', '312'], ['đưa ảnh 1 xuống cuối giúp em', '231'], ['bỏ ảnh 2', '13'], ['cho ảnh 2 làm bìa', '213']].map(v => thu(v[0], v[1])).filter(Boolean).join('\n') || true;
+});
+ca('Xếp ảnh mà thiếu số, sai số, hoặc bỏ ảnh không có: hỏi lại, không đổi bài', () => ['xếp ảnh 3 1', 'xếp ảnh 1 2 4', 'bỏ ảnh 7', 'ảnh 9 lên đầu'].map(c => { const x = co3(), o = thuTu(x), m = x.ma(), t = x.nhom('la', c); return thuTu(x) === o && x.ma() === m && /ghi đủ số của cả 3 ảnh/.test(t) ? '' : c + ' → ' + t; }).filter(Boolean).join('\n') || true);
+ca('Ảnh tới lộn xộn nhưng ghi số kèm từng ảnh: xếp theo số', () => { const x = thieu(); x.rieng('la', '2', P(2)); x.rieng('la', 'ảnh 3', P(3)); x.rieng('la', '1', P(1)); x.phut(3); const u = x.g.goi.filter(c => /zdn\.vn/.test(c.url)).map(c => c.url.match(/(\d)\.jpg/)[1]).join(''); return u === '123' && st(x)[0].tep.length === 3 || [u, st(x)[0].tep.length]; });
+ca('Câu sửa chữ có số không bị hiểu là xếp ảnh', () => ['sửa đoạn 2 cho gọn', 'đổi thứ tự đoạn 2 và 3', 'thứ tự hashtag 1 2', 'ok', 'bỏ ảnh hưởng ở dòng 2', 'xếp hạng 3 nhé'].every(c => vaoNhom().m.dbzLenhAnh_(c, 0) === null));
+ca('Bản nháp mà nhắn ok: bot chỉ chỗ mở lại', () => { const x = co3(), m = x.ma(), b = st(x)[0]; x.api('ql', 'tralai', { id: b.id, note: 'xem lại' }); const t = x.nhom('z1', 'ok ' + m); return /bản nháp nên chưa duyệt được/.test(t) && t.includes('#bai=' + b.id) || t; });
 ca('"đăng kèm 3 ảnh trước đó": nói thật là chưa thấy ảnh, không gọi AI, không nhận suông', () => { const x = thieu(), a = goiAI(x), t = x.nhom('la', 'đăng kèm 3 ảnh trước đó theo thứ tự đặt tên'); return /chưa có ảnh nào/.test(t) && /chat riêng/.test(t) && !/ghi nhận/.test(t) && goiAI(x) === a || t; });
 ca('AI trả lời kiểu nhận việc suông: không gửi câu đó', () => { const hua = ['Dạ em ghi nhận yêu cầu bổ sung ảnh cho bài 1285 của anh chị ạ.', 'Em sẽ báo lại Huệ ạ.', 'Vâng, em đã chuyển cho chị Huệ rồi ạ.', 'Em đang xử lý ạ.'], that = ['Bài 1285 đang chờ duyệt ạ.', 'Bài lên lúc 20:45 ạ.', 'Bài này Huệ đã duyệt lúc 18:00.', 'Em chưa thấy lịch của bài đó ạ.']; const kq = [...hua, ...that].map(c => { const x = vaoNhom({ aiFn: doan(() => ({ viec: 'hoi', traLoi: c })) }); x.nhap(); x.phut(); return x.nhom('la', 'thế còn vụ kia thì sao em').includes(c); }); return kq.join() === 'false,false,false,false,true,true,true,true' || kq; });
 ca('Duyệt bài chưa có ảnh: hỏi lại một câu, "đúng" mới lên lịch; CBQL thì không cho', () => { const x = thieu(), m = x.ma(), c = x.nhom('la', 'ok ' + m + ' - CBQL đã phê duyệt'), a = x.nhom('z1', 'ok ' + m), s = st(x)[0].status, b = x.nhom('z1', 'đúng'); return /chưa có ảnh/.test(c) && /chỉ có chữ/.test(a) && s === 'Chờ duyệt' && st(x)[0].status === 'Đã duyệt' && /sẽ đăng lúc/.test(b) || [c, a, s, b]; });

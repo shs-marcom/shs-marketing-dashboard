@@ -10,6 +10,7 @@
  * ========================================================================= */
 
 var DBK = {
+  P_THUMUC: 'DB_THU_MUC',              // JSON { goc, thang, id }: thư mục Ma Loa trên Drive và thư mục tháng đang dùng
   FB: 'https://graph.facebook.com/v26.0/', FB_VIDEO: 'https://graph-video.facebook.com/v26.0/',
   FB_PAGE: '100641540024606',          // Fanpage Chứng khoán SHS (mã công khai); đổi trang thì đặt DB_FB_PAGE
   BUF: 'https://api.buffer.com', BUF_UP: 'https://uploads.buffer.com/uploads',
@@ -496,13 +497,76 @@ function dbTepDoc_(t, tu, den) {
   return b.setName(t.loai === 'video' ? 'video.mp4' : (/png$/i.test(t.ten) ? 'anh.png' : 'anh.jpg'));
 }
 
+/** Gọi Drive bằng quyền drive.file: chỉ thấy tệp và thư mục do chính dashboard tạo. Trả null khi Drive không nhận. */
+function dbDrive_(cach, duong, than) {
+  var o = { method: cach, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } };
+  if (than) { o.contentType = 'application/json; charset=UTF-8'; o.payload = JSON.stringify(than); }
+  var r = UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/files' + duong, o);
+  if (r.getResponseCode() === 200) return dbJson_(r.getContentText(), null);
+  if (r.getResponseCode() !== 404) console.log('dbDrive_: ' + cach + ' Drive trả ' + r.getResponseCode());
+  return null;
+}
+/** Thư mục "Ma Loa / 2026-12" trong Drive của Marcom. Kéo thư mục đi chỗ khác vẫn dùng tiếp, xóa thì tạo lại.
+ *  Trục trặc thì trả rỗng và tệp vào thẳng Drive như cũ: không để chuyện thư mục chặn việc đăng bài. */
+function dbThuMuc_() {
+  var c = CacheService.getScriptCache(), thang = nowIso_().slice(0, 7), nho = 'db_thumuc_' + thang, id = c.get(nho), khoa;
+  if (id) return id;
+  try {
+    khoa = LockService.getUserLock();   // khóa riêng, không đụng khóa ghi bảng; album Zalo tới 3 lượt cùng lúc vẫn chỉ tạo một thư mục
+    if (!khoa.tryLock(15000)) return '';
+    id = c.get(nho); if (id) return id;
+    var o = dbJson_(dbProp_(DBK.P_THUMUC), {}), cu = JSON.stringify(o), LOAI = 'application/vnd.google-apps.folder';
+    var con = function (x) { var r = x && dbDrive_('get', '/' + x + '?fields=trashed'); return !!r && !r.trashed; };
+    if (!con(o.goc)) {
+      var g = dbDrive_('post', '?fields=id', { name: 'Ma Loa', mimeType: LOAI }); if (!g) return '';
+      o = { goc: g.id, gom: 1 };
+    }
+    if (o.thang !== thang || !con(o.id)) {
+      var m = dbDrive_('post', '?fields=id', { name: thang, mimeType: LOAI, parents: [o.goc] });
+      o.thang = thang; o.id = m ? m.id : ''; if (!m) return o.goc;
+    }
+    if (o.gom) { dbGomTepCu_(o.id); delete o.gom; }
+    if (JSON.stringify(o) !== cu) dbGhiProp_(DBK.P_THUMUC, JSON.stringify(o));
+    c.put(nho, o.id, 21600);
+    return o.id;
+  } catch (e) { console.log('dbThuMuc_: ' + e.message); return ''; }
+  finally { if (khoa) try { khoa.releaseLock(); } catch (e2) { } }
+}
+/** Một lần lúc tạo thư mục: dọn tệp Ma Loa đang nằm ngoài cùng của Drive vào đây. Tệp đã được kéo đi chỗ khác thì để yên. */
+function dbGomTepCu_(id) {
+  var r = dbDrive_('get', '?pageSize=100&fields=files(id,name)&q=' + encodeURIComponent("'root' in parents and trashed = false and name contains 'MaLoa'"));
+  (r && r.files || []).filter(function (f) { return /^MaLoa /.test(f.name); }).forEach(function (f) { dbDrive_('patch', '/' + f.id + '?addParents=' + id + '&removeParents=root&fields=id', {}); });
+}
+/** Ảnh thu nhỏ để người duyệt nhìn được đủ ảnh. Chỉ trả tệp Ma Loa đã tải lên; tệp chia sẻ bằng link thì trang tự lấy. */
+function dbTepXem_(b) {
+  var ids = (Array.isArray(b.ids) ? b.ids : []).map(String).filter(function (x, i, a) { return /^[-\w]{20,}$/.test(x) && a.indexOf(x) === i; }).slice(0, 10), anh = {};
+  if (!ids.length) return { ok: true, anh: anh };
+  var H = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, goi = function (u) { return { url: u, headers: H, muteHttpExceptions: true }; };
+  var tin = UrlFetchApp.fetchAll(ids.map(function (x) { return goi('https://www.googleapis.com/drive/v3/files/' + x + '?fields=name,mimeType,size,thumbnailLink'); }))
+    .map(function (r, i) { var m = r.getResponseCode() === 200 ? dbJson_(r.getContentText(), null) : null; return m && /^MaLoa /.test(m.name) ? { id: ids[i], m: m } : null; }).filter(Boolean);
+  var lay = function (ds, url) {
+    if (ds.length) UrlFetchApp.fetchAll(ds.map(function (x) { return goi(url(x)); })).forEach(function (r, i) {
+      var by = r.getResponseCode() === 200 ? r.getBlob().getBytes() : [], png = (by[0] & 255) === 0x89, jpg = (by[0] & 255) === 0xFF;
+      if (png || jpg) anh[ds[i].id] = 'data:image/' + (png ? 'png' : 'jpeg') + ';base64,' + Utilities.base64Encode(by);
+    });
+  };
+  lay(tin.filter(function (x) { return /^https:\/\/[\w.-]+\.googleusercontent\.com\//.test(x.m.thumbnailLink || ''); }), function (x) { return x.m.thumbnailLink.replace(/=s\d+$/, '=s800'); });
+  // Drive chưa kịp tạo ảnh thu nhỏ: lấy ảnh gốc nếu nhẹ.
+  lay(tin.filter(function (x) { return !anh[x.id] && /^image\//.test(x.m.mimeType) && +x.m.size < 3 * 1048576; }), function (x) { return 'https://www.googleapis.com/drive/v3/files/' + x.id + '?alt=media'; });
+  return { ok: true, anh: anh };
+}
+
 /** Trang gửi tệp theo từng phần; máy chủ chuyển tiếp vào Drive của Marcom. */
 function dbTepMo_(s, b) {
   var byte = +b.byte || 0, loai = String(b.loai || '');
   if (!/^(image\/(jpeg|png)|video\/mp4)$/.test(loai)) throw apiError_('Chỉ nhận ảnh JPG, PNG và video MP4.', 'validation');
   if (byte < 1 || byte > (loai === 'video/mp4' ? DBK.TEP_MB : DBK.ANH_MB) * 1048576) throw apiError_('Tệp quá lớn: ảnh tối đa ' + DBK.ANH_MB + ' MB, video tối đa ' + DBK.TEP_MB + ' MB.', 'validation');
-  var r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': loai, 'X-Upload-Content-Length': String(byte) }, payload: JSON.stringify({ name: 'MaLoa ' + nowIso_().slice(0, 10) + ' ' + String(b.ten || 'tep').slice(0, 120) }) });
+  var thuMuc = dbThuMuc_(), mo = function (tm) {
+    var than = { name: 'MaLoa ' + nowIso_().slice(0, 10) + ' ' + String(b.ten || 'tep').slice(0, 120) }; if (tm) than.parents = [tm];
+    return UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', { method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': loai, 'X-Upload-Content-Length': String(byte) }, payload: JSON.stringify(than) });
+  }, r = mo(thuMuc);
+  if (thuMuc && r.getResponseCode() === 404) { CacheService.getScriptCache().remove('db_thumuc_' + nowIso_().slice(0, 7)); r = mo(''); }   // thư mục vừa bị xóa: lần sau tạo lại
   var h = r.getAllHeaders(), url = h.Location || h.location;
   if (r.getResponseCode() !== 200 || !url) {
     var e = (dbJson_(r.getContentText(), {}) || {}).error || {}, ly = ((e.details || []).filter(function (x) { return x.reason; })[0] || (e.errors || [])[0] || {}).reason || e.status || '';

@@ -48,7 +48,7 @@ function theGioi(hat) {
   let uu = 0;   // đồng hồ giả đứng yên nên phần thời gian trong mã bài trùng nhau: phần còn lại phải khác nhau
   D.Utilities.getUuid = () => (++uu % 65536).toString(16).padStart(4, '0') + 'xxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(R() * 16).toString(16));
   let giu = 0, dem = 0;
-  D.LockService = { getScriptLock: () => ({ tryLock: () => { if (giu && giu !== w.sau) return false; giu = w.sau; dem++; return true; }, releaseLock: () => { if (giu === w.sau) { giu = 0; dem = 0; } } }) };
+  D.LockService = { getScriptLock: () => ({ tryLock: () => { if (giu && giu !== w.sau) return false; giu = w.sau; dem++; return true; }, releaseLock: () => { if (giu === w.sau) { giu = 0; dem = 0; } } }), getUserLock: () => ({ tryLock: () => true, releaseLock() { } }) };
   const kho = {};
   w.kho = kho; D.CacheService = { getScriptCache: () => ({ get: k => { const c = kho[k]; return c && c.h > D.Date.now() ? c.v : null; }, put: (k, v, s) => { if (w.chet) return; if (String(k).length > 250) throw new Error('Argument too large: key'); if (Buffer.byteLength(String(v)) > 102400) throw new Error('Argument too large: value'); kho[k] = { v: String(v), h: D.Date.now() + (s || 600) * 1000 }; }, remove: k => { if (!w.chet) delete kho[k]; } }) };
   const ghiProp = (k, v) => { if (w.chet) return; g.props[k] = String(v); const n = Buffer.byteLength(k + v); if (n > w.propTo) { w.propTo = n; w.propTen = k; } nhip(); };

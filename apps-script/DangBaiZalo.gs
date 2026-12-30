@@ -164,6 +164,7 @@ function dbzSoan_(d, x, luot, gio, laiMa) {
     return dau + doi.map(function (l) { return '\n' + (doi.length > 1 ? DB.KENH[l.kenh].toUpperCase() + '\n' : '') + dbzRut_(dbzVan_(l), cho); }).join('\n') + cuoi;
   }
   if (d.anh) return 'Em ghép ' + d.anh + ' ' + dbzGoiTen_(d.boi || '') + ' gửi vào bài ' + ten + ' rồi ạ, giờ bài có ' + kem + '. Mã mới là ' + d.ma + ', thay cho ' + d.tu + '.' + (luuY.length ? '\n\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
+  if (d.xep) return 'Em ' + d.xep + ' của bài ' + ten + ' theo ý ' + dbzGoiTen_(d.boi || '') + ' rồi ạ. Mã mới là ' + d.ma + ', thay cho ' + d.tu + '.' + hoi + cuoi;
   if (laiMa && !d.kenh) return 'Bài ' + ten + ' vừa được sửa trên Tàu Marcom. Mã mới là ' + d.ma + ', thay cho ' + laiMa + ' ạ.' + (luuY.length ? '\n\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
   var gio3 = luot.map(function (l) { return '• ' + DB.KENH[l.kenh] + khi(l) + ': ' + (l.kenh === 'fb' ? (quaZalo ? 'giữ nguyên caption' : 'theo caption đã nhập') : 'mở đầu "' + dbzRut_(l.tieuDe || mbFirstLine_(l.noiDung), 90) + '"'); }).join('\n');
   if (d.kenh) return 'Em ' + d.kenh + ' theo ý ' + dbzGoiTen_(d.boi) + ' rồi ạ. Mã mới là ' + d.ma + '.\n\nBài ' + ten + ' duyệt bây giờ thì em đăng:\n' + gio3 + (hoi ? '\n' + hoi : '') + cuoi;
@@ -314,7 +315,7 @@ function dbzLyDo_(chu, ma) {
 }
 function dbzDaXuLy_(d, x, ds) {
   if (x.status === DB_ST.CHO) { var m = ds.filter(function (y) { return y.cho && y.id === x.id; })[0]; return 'Bài ' + d.ma + ' vừa được sửa sau khi em gửi ạ.' + (m ? ' Bản mới mang mã ' + m.ma + (m.gui ? ', duyệt theo mã đó giúp em nhé.' : ', em gửi ngay đây.') : ''); }
-  return 'Bài ' + d.ma + ' "' + x.ten + '" ' + (x.status === DB_ST.OK ? 'thì ' + dbzGoiTen_(x.duyetBy) + ' đã duyệt lúc ' + dbGioChu_(x.duyetAt) + ' rồi ạ.' : x.status === DB_ST.HUY ? 'đã hủy rồi ạ.' : 'đang là bản nháp ạ.' + (x.note ? ' ' + x.note : ''));
+  return 'Bài ' + d.ma + ' "' + x.ten + '" ' + (x.status === DB_ST.OK ? 'thì ' + dbzGoiTen_(x.duyetBy) + ' đã duyệt lúc ' + dbGioChu_(x.duyetAt) + ' rồi ạ.' : x.status === DB_ST.HUY ? 'đã hủy rồi ạ.' : 'đang là bản nháp nên chưa duyệt được ạ.' + (x.note ? ' ' + x.note : '') + '\n\nMở bài này rồi bấm Duyệt và lên lịch, hoặc Gửi duyệt: ' + dbzLink_(x));
 }
 function dbzDanhSach_() {
   var cho = dbzBai_().filter(function (d) { return d.cho; }), bai = cho.length ? dbDocBai_() : [];
