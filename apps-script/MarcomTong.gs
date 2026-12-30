@@ -708,6 +708,12 @@ function mtCacheGet_() {
 
 /* ===================== Nhận định tự động (Claude Code trên máy quản trị viên) ===================== */
 
+/** 'yyyy-MM-dd' lùi n ngày. */
+function mtLuiNgay_(ymd, n) {
+  var p = String(ymd).split('-'), d = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] - n));
+  return Utilities.formatDate(d, 'UTC', 'yyyy-MM-dd');
+}
+
 /**
  * Các kỳ đã kết thúc nhưng chưa có nhận định, kèm bản số liệu để Claude viết.
  * Mỗi loại (Tuần / Tháng / Quý) chỉ xét kỳ vừa kết thúc gần nhất.
@@ -720,6 +726,7 @@ function marcomInsightPending_(s, b) {
   var data = marcomOverview_(s, { fresh: true });
   var today = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
   var items = [], skipped = [];
+  var convDen = (data.conv || []).reduce(function (m, r) { return (r.tot != null || r.paid != null) && r.date > m ? r.date : m; }, '');  // ngày cuối có số TK mở mới / nộp tiền
   MarcomCore.withData(data, today, function () {
     kinds.forEach(function (kind) {
       var per = MarcomCore.insPeriods(kind).filter(function (x) { return !x.running; })[0];
@@ -727,6 +734,10 @@ function marcomInsightPending_(s, b) {
       var ex = MarcomCore.insFor(per);
       if (ex && !/^Claude/.test(String(ex.by || ''))) { skipped.push(kind + ' ' + per.label + ': đã có bản do ' + ex.by + ' viết'); return; }
       if (ex && ex.to >= per.to && !(b && b.force)) { skipped.push(kind + ' ' + per.label + ': đã có'); return; }
+      // Tuần: chờ có số chuyển đổi tới cuối tuần (ít nhất thứ Sáu) rồi mới viết (anh Hiệp chốt 30/12/2026).
+      if (kind === 'Tuần' && convDen < mtLuiNgay_(per.to, 2)) {
+        skipped.push(kind + ' ' + per.label + ': chờ số chuyển đổi (mới có tới ' + (convDen || 'chưa có') + ')'); return;
+      }
       items.push({ kind: kind, from: per.from, to: per.to, label: per.label, data: MarcomCore.insightData(per) });
     });
   });
