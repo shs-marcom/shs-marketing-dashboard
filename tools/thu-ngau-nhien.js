@@ -267,11 +267,12 @@ function chayChuoi(ds, hat, log) {
         return in_('dữ liệu hỏng vào ' + v, thu(() => goi('sep', v, f), v === 'duyet' && f.id === (b && b.id)));
       }
       case 'ngat': { if (w.sau) return; w.ngatSau = Math.floor(R() * 14); const k = lam(chon(['thoiGian', 'thoiGian', 'thoiGian', 'duyet', 'sua', 'huyBai', 'zalo', 'nhap']), R); if (w.chet) { w.bai().forEach(x => { w.lech[x.id] = 1; }); w.vuaChet = true; } w.ngatSau = -1; w.chet = false; return k; }
-      case 'thoiGian': { if (w.sau) return; const n = chon([1, 1, 2, 4, 8, 24, 60]); if (log) log(g.luc().slice(5) + '  … ' + n * 15 + ' phút trôi qua'); for (let i = 0; i < n && !w.chet; i++) { g.tua(15); w.kenhDoi = w.xenDo = false; thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong'); thu(() => m.dbZalo()); } return; }
+      case 'quet': return thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong');
+      case 'thoiGian': { if (w.sau) return; const n = chon([1, 1, 2, 4, 8, 24, 60]); if (log) log(g.luc().slice(5) + '  … ' + n * 15 + ' phút trôi qua'); for (let i = 0; i < n * 3 && !w.chet; i++) { g.tua(5); w.kenhDoi = w.xenDo = false; thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong'); thu(() => m.dbZalo()); } return; }
     }
   };
   let Rx = null;
-  w.xenVao = () => { const v = ['huyBai', 'huyLuot', 'sua', 'duyet', 'dung', 'doigio', 'thulai', 'kenhthat', 'zalo', 'nhapLai']; if (log) log('   ┌ xen vào lúc đang đăng'); lam(v[Math.floor(Rx() * v.length)], Rx); if (log) log('   └'); };
+  w.xenVao = () => { const v = ['huyBai', 'huyLuot', 'sua', 'duyet', 'dung', 'doigio', 'thulai', 'kenhthat', 'zalo', 'nhapLai', 'quet', 'quet']; if (log) log('   ┌ xen vào lúc đang đăng'); lam(v[Math.floor(Rx() * v.length)], Rx); if (log) log('   └'); };
   let i = 0;
   for (const o of ds) {
     i++; Rx = xucXac(o.hat); w.r = Rx; doiR(w, Rx);

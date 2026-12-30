@@ -32,8 +32,9 @@ var DB = {
   P_KHUNG: 'DB_KHUNG',                 // khung giờ sau khi áp dụng đề xuất; trống = KHUNG bên dưới
   P_GHICHU: 'DB_GHICHU',               // ghi chú cách viết theo kênh, chỉ thêm khi đề xuất được duyệt
   P_MUOI: 'DB_MUOI',
-  P_NHIP: 'DB_NHIP',                   // lần cuối lịch 15 phút chạy
-  P_KE: 'DB_KE',                       // giờ của lượt gần nhất, để lịch 15 phút thoát sớm khi chưa có việc
+  P_NHIP: 'DB_NHIP',                   // lần cuối lịch quét chạy
+  P_QUET: 'DB_QUET', QUET_PHUT: 5,     // nhịp lịch quét đang bật; khác QUET_PHUT thì dbQuet tự đổi lịch (anh Hiệp 30/12/2026: quét thường xuyên hơn)
+  P_KE: 'DB_KE',                       // giờ của lượt gần nhất, để lịch quét thoát sớm khi chưa có việc
   KENH: { fb: 'Facebook', yt: 'YouTube', li: 'LinkedIn' },
   // Khung giờ khởi điểm là giả định, máy sẽ thử dần rồi nghiêng về khung có số tốt. LinkedIn chỉ ngày làm việc.
   KHUNG: { fb: ['07:30', '11:30', '17:00', '19:30', '20:45'], yt: ['11:30', '17:30', '19:30', '20:45'], li: ['08:30', '10:00', '11:30', '14:30', '16:30'] },
@@ -113,7 +114,7 @@ function dbGhiLuot_(rows) {
     var g = l.status === DB_LT.LICH ? l.gio : (l.status === DB_LT.DANG ? '0' : '');   // Đang đăng: phải quay lại xem
     if (g && (!ke || g < ke)) ke = g;
   });
-  if (ke) dbGhiProp_(DB.P_KE, ke);   // đặt mốc trước: script bị ngắt ngay sau khi ghi bảng thì lịch 15 phút vẫn biết có việc
+  if (ke) dbGhiProp_(DB.P_KE, ke);   // đặt mốc trước: script bị ngắt ngay sau khi ghi bảng thì lịch quét vẫn biết có việc
   writeTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), DB_LUOT_COLS, rows);
   if (!ke) dbGhiProp_(DB.P_KE, '');
 }
@@ -527,13 +528,17 @@ function dbXepGio_(l, luot, mau, som) {
   l.gio = c.gio; l.lyDo = c.lyDo; l.cach = 'Máy chọn';
 }
 
-/* ---------------- Lịch 15 phút: đăng ---------------- */
+/* ---------------- Lịch quét 5 phút: đăng ---------------- */
 
 function dbQuet() {
   var now = nowIso_(), h = +now.slice(11, 13);
   maXoProps_().setProperty(DB.P_NHIP, now);   // đèn trạng thái xem lịch còn chạy không
-  if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
-  ttThu_(dbZalo);
+  ttThu_(dbDoiNhip_);
+  // Việc phụ vẫn 15 phút một lần, để lượt không có bài thoát ngay: Google cho mọi lịch của một tài khoản gmail tổng 90 phút chạy mỗi ngày.
+  if (+now.slice(14, 16) % 15 < DB.QUET_PHUT) {
+    if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
+    ttThu_(dbZalo);
+  }
   var ke = dbProp_(DB.P_KE);
   if (!ke || ke > now.slice(0, 16)) return;
   var t0 = Date.now();
@@ -600,13 +605,25 @@ function dbMotLuot_() {
   return true;
 }
 /** Mỗi lượt quét chỉ hỏi lại một bài một lần. */
-function dbDaHoi_(l) { var c = CacheService.getScriptCache(), k = 'db_hoi_' + l.id; if (c.get(k)) return true; c.put(k, '1', 300); return false; }
+function dbDaHoi_(l) { var c = CacheService.getScriptCache(), k = 'db_hoi_' + l.id; if (c.get(k)) return true; c.put(k, '1', 240); return false; }
 
 function dbBatLich() {
   dbTatLich();
-  ScriptApp.newTrigger('dbQuet').timeBased().everyMinutes(15).create();
+  dbLichQuet_();
   ScriptApp.newTrigger('dbSang').timeBased().everyDays(1).atHour(9).inTimezone(TZ).create();
   return 'Đã bật lịch Ma Loa. Kênh đăng thật: ' + (dbProp_(DB.P_THAT) || 'không kênh nào, đang chạy thử') + '.';
+}
+/** Luôn chỉ còn đúng một lịch quét. */
+function dbLichQuet_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dbQuet') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('dbQuet').timeBased().everyMinutes(DB.QUET_PHUT).create();
+  maXoProps_().setProperty(DB.P_QUET, String(DB.QUET_PHUT));
+}
+/** Lịch cũ đang chạy thì lượt quét đầu tiên sau khi đưa mã mới lên tự đổi nhịp, không ai phải bấm. Đã tắt lịch thì hàm này không chạy. */
+function dbDoiNhip_() {
+  if (dbProp_(DB.P_QUET) === String(DB.QUET_PHUT)) return;
+  var lock = lock_();
+  try { if (dbProp_(DB.P_QUET) !== String(DB.QUET_PHUT)) dbLichQuet_(); } finally { lock.releaseLock(); }
 }
 function dbTatLich() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (['dbQuet', 'dbSang'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });

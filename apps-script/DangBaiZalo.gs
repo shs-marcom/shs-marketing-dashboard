@@ -135,7 +135,7 @@ function dbzLich_(bat) {
 
 function dbzConGui_(ds) { return ds.some(function (d) { return d.cho && !d.gui && d.lan < 3; }); }
 
-/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 15 phút một lần, phòng khi lịch này hỏng. */
+/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 15 phút một lần (trong ba lượt quét 5 phút), phòng khi lịch này hỏng. */
 function dbZalo() {
   var c = CacheService.getScriptCache();
   if (c.get('dbz_chay')) return; c.put('dbz_chay', '1', 330);
