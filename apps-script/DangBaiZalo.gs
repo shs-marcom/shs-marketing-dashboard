@@ -27,6 +27,8 @@ var DBZ = {
   URL: 'https://bot-api.zaloplatforms.com/bot',
   TRANG: 'https://shs-marcom.github.io/shs-marketing-dashboard/dangbai.html',
   DAI: 1900,                    // Zalo nhận tối đa 2.000 ký tự một tin
+  P_NHAC: 'DB_ZALO_NHAC',       // "2026-12:nhac": tháng này đã nhắc tới mức nào
+  HAN_NHAC: 0.8, HAN_CHAN: 0.95,
   HAN: 3000,                    // gói Basic miễn phí: số tin mỗi tháng
   NHO: 60                       // số mã giữ lại để trả lời "bài này đã xử lý"
 };
@@ -86,7 +88,15 @@ function dbzGoi_(viec, p) {
   var ma = j && j.error_code || res.getResponseCode();
   throw dbLoi_('Zalo báo lỗi ' + ma + ' (' + viec + '): ' + (+ma === 401 || +ma === 404 ? 'token không đúng hoặc đã đổi' : +ma === 429 ? 'hết lượt tin của tháng' : dbSach_(j && j.description || 'không rõ lý do')) + '.', true);
 }
-function dbzNhan_(id, chu) { dbzCat_(chu).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); dbzDem_(1); }); }
+/** can: tin không được bỏ (bài chờ duyệt, bài lỗi). Gần hết lượt tháng thì chỉ còn gửi loại này; câu lệnh nhắn cho bot vẫn được làm, kết quả xem trên trang. */
+function dbzNhan_(id, chu, can) {
+  var n = dbzDem_(0), muc = n >= DBZ.HAN * DBZ.HAN_CHAN ? 'chan' : n >= DBZ.HAN * DBZ.HAN_NHAC ? 'nhac' : '', dau = nowIso_().slice(0, 7) + ':' + muc, nhac = '';
+  if (muc && dbProp_(DBZ.P_NHAC) !== dau && dbzDich_().indexOf(id) >= 0) nhac = '\n\nTháng này em gửi khoảng ' + dbSoVn_(n) + ' trên ' + dbSoVn_(DBZ.HAN) + ' tin rồi ạ.' + (muc === 'chan' ? ' Từ giờ tới hết tháng em chỉ nhắn bài chờ duyệt và bài lỗi. Mọi người nhắn duyệt, sửa, dừng em vẫn làm, kết quả xem trên trang Ma Loa.' : '');
+  if (muc === 'chan' && !can && !nhac) return;
+  dbzCat_(chu + nhac).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); dbzDem_(1); });
+  if (nhac) maXoProps_().setProperty(DBZ.P_NHAC, dau);   // mỗi mức nhắc một lần trong tháng, ghép vào tin đang gửi nên không tốn thêm tin
+}
+function dbSoVn_(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.'); }
 /** Đếm gần đúng (hai lượt chạy cùng lúc có thể đếm hụt một tin). */
 function dbzDem_(them) {
   var th = nowIso_().slice(0, 7), v = dbProp_(DBZ.P_DEM).split(':'), n = v[0] === th ? +v[1] || 0 : 0;
@@ -135,7 +145,7 @@ function dbzLich_(bat) {
 
 function dbzConGui_(ds) { return ds.some(function (d) { return d.cho && !d.gui && d.lan < 3; }); }
 
-/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 15 phút một lần (trong ba lượt quét 5 phút), phòng khi lịch này hỏng. */
+/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 10 phút một lần, phòng khi lịch này hỏng. */
 function dbZalo() {
   var c = CacheService.getScriptCache();
   if (c.get('dbz_chay')) return; c.put('dbz_chay', '1', 330);
@@ -161,7 +171,7 @@ function dbzGui_() {
   // Nhiều bài cùng lúc (VD best cut đầu tuần) thì ghép vào chung tin cho đỡ tốn lượt.
   var goi = [], ma = viec.map(function (v) { return v.d.ma; }).join(', '), duoc = 0, loi = '';
   viec.forEach(function (v) { var c = goi.length - 1; if (c >= 0 && goi[c].length + v.tin.length + 6 <= DBZ.DAI) goi[c] += '\n\n———\n' + v.tin; else goi.push(v.tin); });
-  var gui = function (id) { try { goi.forEach(function (t) { dbzNhan_(id, t); }); dbzNk_(id, 'Bot', 'gửi bài ' + ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
+  var gui = function (id) { try { goi.forEach(function (t) { dbzNhan_(id, t, true); }); dbzNk_(id, 'Bot', 'gửi bài ' + ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
   dbzDich_().forEach(gui);
   if (!duoc && dbzNhom_()) Object.keys(dbzNguoi_()).forEach(gui);   // bot bị đưa ra khỏi nhóm thì quay về nhắn riêng
   if (duoc) return;
@@ -294,7 +304,7 @@ function dbzXuLy_(m) {
   if ((k = dbzKenhY_(chu)) && k.gon) return dbzKenhLenh_(x, chu, k);
   if (dbzNoiVeAnh_(chu)) return dbzChiAnh_(x, chu, '');
   if (x.key) {
-    if (/^dừng (hết|tất cả|mọi bài)/i.test(chu)) { dbDungBam_(x.s, { on: true, lyDo: 'Nhắn qua Zalo' }); return dbzDap_(x, 'Em dừng hết các bài rồi ạ. Khi nào chạy lại thì ' + x.xung + ' bật ở trang Ma Loa giúp em: ' + DBZ.TRANG); }
+    if (/^dừng (hết|tất cả|mọi bài)/i.test(chu)) { var dg = dbDungBam_(x.s, { on: true, lyDo: 'Nhắn qua Zalo' }).loi; return dbzDap_(x, (dg.length ? 'Em không gửi thêm bài nào nữa, nhưng còn bài đã hẹn trên kênh em chưa gỡ được ạ. ' + dg.join(' ') + ' Em thử gỡ tiếp ở lượt quét tới, cần gấp thì vào thẳng kênh xóa giúp em.' : 'Em dừng hết các bài rồi ạ.') + ' Khi nào chạy lại thì ' + x.xung + ' bật ở trang Ma Loa giúp em: ' + DBZ.TRANG); }
     if (dbzLenh_(x, chu, t)) return;
   }
   if (!x.key && /^(ok|oke|duyet|tra|dung)[\s:,.]*#?\d{4}/.test(t)) return dbzDap_(x, 'Việc này em phải chờ ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn mới làm được ạ.');

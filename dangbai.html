@@ -398,7 +398,7 @@ function veDuyet() {
 }
 
 /* ---------- Lịch ---------- */
-const MAU = { 'Chờ duyệt': 'cho', 'Đã lên lịch': 'ok', 'Đã đăng': 'ok', 'Đã chạy thử': 'thu', 'Lỗi': 'do', 'Cần người xem': 'do', 'Đang đăng': 'cho' };
+const MAU = { 'Chờ duyệt': 'cho', 'Đã lên lịch': 'ok', 'Đã hẹn giờ': 'ok', 'Đã đăng': 'ok', 'Đã chạy thử': 'thu', 'Lỗi': 'do', 'Cần người xem': 'do', 'Đang đăng': 'cho' };
 /* Link dạng facebook.com/<mã trang>/posts/<mã bài> bị app Facebook báo "This isn't available": đổi sang tên trang, như marcom.html. */
 const linkKenh = u => String(u || '').replace(/^https:\/\/(?:www\.|m\.)?facebook\.com\/\d+\/posts\/(\d+)\/?(?:[?#].*)?$/i, 'https://www.facebook.com/ChungKhoanSHSOfficial/posts/$1');
 const cacLuot = () => [].concat(...S.bai.map(b => b.luot.map(l => Object.assign({ b: b }, l))));
@@ -413,8 +413,8 @@ function veLich() {
 }
 async function moLuot(id) {
   const l = cacLuot().find(x => x.id === id), cua = S.canAdmin || S.canEdit && l.b.by === S.me, n = [{ label: 'Đóng', value: null }];
-  if (cua && ['Đã lên lịch', 'Lỗi', 'Cần người xem'].includes(l.status)) n.push({ label: 'Hủy kênh này', cls: 'danger', value: 'huy' });
-  if (cua && l.status === 'Đã lên lịch') n.push({ label: 'Đổi giờ', cls: 'primary', value: 'doigio' });
+  if (cua && ['Đã lên lịch', 'Đã hẹn giờ', 'Lỗi', 'Cần người xem'].includes(l.status)) n.push({ label: 'Hủy kênh này', cls: 'danger', value: 'huy' });
+  if (cua && ['Đã lên lịch', 'Đã hẹn giờ'].includes(l.status)) n.push({ label: 'Đổi giờ', cls: 'primary', value: 'doigio' });
   if (S.canAdmin && l.status === 'Lỗi') n.push({ label: 'Gửi lại', cls: 'primary', value: 'thulai' });
   if (S.canAdmin && l.status === 'Cần người xem') n.push({ label: 'Đã xem trên kênh', cls: 'primary', value: 'daxem' });
   const v = await SHS.modal({ title: KENH[l.kenh] + ', ' + gioVN(l.dangLuc || l.gio), buttons: n, html: '<p><span class="st ' + (MAU[l.status] || '') + '">' + esc(l.status) + '</span>' + (/^https:\/\//.test(l.link) ? ' <a href="' + esc(linkKenh(l.link)) + '" target="_blank" rel="noopener">Mở bài trên kênh</a>' : '') + '</p>' + (l.lyDo ? '<p>' + esc(l.lyDo) + '</p>' : '') + '<p>' + esc(l.b.duyetBy ? 'Duyệt: ' + l.b.duyetBy + '.' : '') + '</p><pre class="full">' + esc((l.tieuDe ? l.tieuDe + '\n\n' : '') + l.noiDung + (l.the ? '\n\n' + l.the : '')) + '</pre>' + (l.nhatKy ? '<details style="margin-top:12px"><summary>Nhật ký</summary><pre class="full">' + esc(l.nhatKy) + '</pre></details>' : '') });
@@ -485,7 +485,9 @@ const nut = { duyet: b => duyet(b.id, b.rev, b.xacNhan), zalo: b => nhanZalo(b),
       buttons: [{ label: 'Bỏ', value: null }, { label: 'Trả lại', cls: 'primary', collect: bg => [].slice.call(bg.querySelectorAll('[aria-pressed=true]')).map(n => n.dataset.ly).concat(bg.querySelector('#hoiO').value.trim() || []).join('. ') }] });
     if (c === null) return; await api('tralai', { id: b.id, note: c }); await tai(); SHS.toast('Đã trả lại, bài nằm ở Bản nháp.', 'ok'); },
   xoanhap: async b => { if (!await SHS.confirm('Xóa bản nháp?', esc(b.ten) + '<br>Bài sẽ không đăng nữa. Ảnh, video trên Drive vẫn còn.', 'Xóa', true)) return; await api('huy', { id: b.id }); await tai(); veNhap(); SHS.toast('Đã xóa bản nháp.', 'ok'); },
-  huybai: async b => { if (!await SHS.confirm('Hủy bài?', esc(b.ten), 'Hủy bài', true)) return; await api('huy', { id: b.id }); await tai(); } };
+  huybai: async b => { if (!await SHS.confirm('Hủy bài?', esc(b.ten), 'Hủy bài', true)) return; const r = await api('huy', { id: b.id }); await tai(); chuaGo(r); } };
+/** Bài đã hẹn trên kênh mà gỡ chưa được: nói rõ, không để người bấm tưởng đã xong. */
+function chuaGo(r) { if (r && r.loi && r.loi.length) SHS.modal({ title: 'Chưa gỡ được trên kênh', html: r.loi.map(t => '<p>' + esc(t) + '</p>').join('') + '<p>Thử lại sau ít phút, hoặc vào thẳng kênh để xóa bài hẹn.</p>', buttons: [{ label: 'Đã rõ', cls: 'primary', value: 1 }] }); }
 document.addEventListener('click', e => {
   const t = q => e.target.closest('main ' + q); let n;
   if ((n = t('[data-to]'))) { const im = n.querySelector('img'); if (im) SHS.modal({ title: n.dataset.ten, html: '<img src="' + esc(im.src) + '" alt="' + esc(n.dataset.ten) + '" style="max-width:100%;max-height:70vh;display:block;margin:0 auto">' }); }
@@ -504,14 +506,14 @@ function veKhac() {
   $('the').innerHTML = ds.map(x => '<button type="button" role="tab" aria-selected="' + (x[0] === V) + '" data-the="' + x[0] + '">' + x[1] + (x[3] ? '<i>' + x[3] + '</i>' : '') + '</button>').join('');
   Object.keys(VE).forEach(k => { $('v-' + k).hidden = k !== V; });
   $('chot').hidden = !(V === 'dang' && F && F.ban);
-  const cho = S.bai.filter(b => b.status === 'Chờ duyệt').length, nay = S.now.slice(0, 10), hn = cacLuot().filter(l => l.status === 'Đã lên lịch' && l.gio.slice(0, 10) === nay).length;
+  const cho = S.bai.filter(b => b.status === 'Chờ duyệt').length, nay = S.now.slice(0, 10), hn = cacLuot().filter(l => ['Đã lên lịch', 'Đã hẹn giờ'].includes(l.status) && l.gio.slice(0, 10) === nay).length;
   $('chao').textContent = (S.canAdmin && cho ? cho + ' bài chờ duyệt. ' : '') + (hn ? 'Hôm nay còn ' + hn + ' lượt đăng.' : S.canAdmin && cho ? '' : 'Hôm nay chưa có lượt đăng nào.');
   $('che').className = 'che' + (S.dung ? ' dung' : S.that.length ? ' that' : ''); $('che').textContent = S.dung ? S.dung.by + ' đã dừng mọi bài' : S.that.length ? 'Đăng thật: ' + S.that.map(k => KENH[k]).join(', ') : 'Đang chạy thử, chưa gửi gì ra ngoài';
   $('dung').hidden = !S.canEdit || S.dung && !S.canAdmin; $('dung').textContent = S.dung ? 'Cho chạy lại' : 'Dừng mọi bài';
   $('baos').innerHTML = S.ai ? '' : '<div class="bao">Chưa có key AI nên bản YouTube, LinkedIn chỉ là bản cắt gọn từ caption, cần sửa tay.</div>';
   VE[V]();
 }
-$('dung').onclick = () => lam($('dung'), async () => { if (!S.dung && !await SHS.confirm('Dừng mọi bài?', 'Không bài nào được gửi đi cho tới khi người duyệt cho chạy lại.', 'Dừng', true)) return; await api('dung', { on: !S.dung }); await tai(); });
+$('dung').onclick = () => lam($('dung'), async () => { if (!S.dung && !await SHS.confirm('Dừng mọi bài?', 'Không bài nào được gửi đi cho tới khi người duyệt cho chạy lại.', 'Dừng', true)) return; const r = await api('dung', { on: !S.dung }); await tai(); chuaGo(r); });
 /** Link bot gửi (#bai=mã bài): mở bài để tự sửa. Bài đã duyệt, hoặc key không có quyền Làm, thì chỉ xem. */
 async function moBai() {
   const id = (/#bai=([\w-]+)/.exec(location.hash) || [])[1]; if (!id) return;

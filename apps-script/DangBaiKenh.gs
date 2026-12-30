@@ -10,6 +10,7 @@
  * ========================================================================= */
 
 var DBK = {
+  AN: 'Người ngoài chưa xem được bài này: mở cửa sổ ẩn danh kiểm giúp, và xem app Meta đã ở chế độ Live chưa.',
   P_THUMUC: 'DB_THU_MUC',              // JSON { goc, thang, id }: thư mục Ma Loa trên Drive và thư mục tháng đang dùng
   FB: 'https://graph.facebook.com/v26.0/', FB_VIDEO: 'https://graph-video.facebook.com/v26.0/',
   FB_TEN: 'ChungKhoanSHSOfficial',
@@ -332,8 +333,8 @@ function dbSanSang_(kenh) {
 }
 
 /** Đăng một lượt. Trả { ma, link } | { cho: true, ma }; ném lỗi có chacChan. */
-function dbDang_(l, tep, that, ghi) {
-  var ctx = { that: that, ghi: ghi };
+function dbDang_(l, tep, that, ghi, hen) {
+  var ctx = { that: that, ghi: ghi, hen: hen ? l.gio : '' };   // hen: giao cho kênh kèm giờ đăng, không đăng ngay
   if (that) try { dbSanSang_(l.kenh); } catch (e) { throw dbLoi_(e.message, true); }
   tep.forEach(function (t) { t.co = dbTepCo_(t); });
   return { fb: dbDangFb_, yt: dbDangYt_, li: dbDangLi_ }[l.kenh](ctx, l, tep, dbGhep_(l.noiDung, dbThe_(l.the)));
@@ -358,7 +359,7 @@ function dbDangFb_(ctx, l, tep, chu) {
     }
     post(DBK.FB_VIDEO, 'videos', { upload_phase: 'finish', upload_session_id: u.upload_session_id, description: chu, published: 'true' }, { viec: 'Facebook, đăng video', tom: dbTom_(chu), cuoi: true, gia: { success: true } });
     ma = u.video_id;
-  } else if (tep.length === 1) {
+  } else if (tep.length === 1 && !ctx.hen) {
     r = post(DBK.FB, 'photos', { message: chu, published: 'true', source: ctx.that ? dbTepDoc_(tep[0]) : '' }, { viec: 'Facebook, đăng 1 ảnh', tom: dbCo_(tep[0]) + ', ' + dbTom_(chu), cuoi: true, gia: { post_id: 'thu' } });
     ma = r.post_id || r.id;
   } else {
@@ -366,12 +367,14 @@ function dbDangFb_(ctx, l, tep, chu) {
     // bài Top 30 ngày 30/12/2026 lên ngược 3 2 1 dù ảnh tải lên đúng thứ tự.
     var anh = [];
     tep.forEach(function (t, i) {
-      var a = post(DBK.FB, 'photos', { published: 'false', source: ctx.that ? dbTepDoc_(t) : '' }, { viec: 'Facebook, tải ảnh ' + (i + 1) + '/' + tep.length + ' (chưa hiện)', tom: dbCo_(t), gia: { id: 'thu' + i } });
+      var a = post(DBK.FB, 'photos', Object.assign({ published: 'false', source: ctx.that ? dbTepDoc_(t) : '' }, ctx.hen ? { temporary: 'true' } : {}), { viec: 'Facebook, tải ảnh ' + (i + 1) + '/' + tep.length + ' (chưa hiện)', tom: dbCo_(t), gia: { id: 'thu' + i } });
       anh.push(String(a.id));
     });
     var p = { message: chu }; if (anh.length) p.attached_media = JSON.stringify(anh.map(function (id) { return { media_fbid: id }; }));
+    if (ctx.hen) { dbConKip_(ctx.hen); p.published = 'false'; p.scheduled_publish_time = String(dbUnix_(ctx.hen)); p.unpublished_content_type = 'SCHEDULED'; }
     ma = post(DBK.FB, 'feed', p, { viec: 'Facebook, đăng bài', tom: (tep.length ? tep.length + ' ảnh, ' : '') + dbTom_(chu), cuoi: true, gia: { id: 'thu' } }).id;
   }
+  if (ctx.hen) { if (!ma) throw dbLoi_('Facebook nhận bài nhưng không trả mã.', false); return { hen: true, ma: ma, ghiChu: dbFbThuTu_(ctx, ma, anh, H) }; }
   var link = '', ghiChu = ctx.that && anh ? dbFbThuTu_(ctx, ma, anh, H) : '';
   if (ctx.that) try { link = dbGoi_(ctx, { viec: 'Facebook, lấy link', url: DBK.FB + ma + '?fields=permalink_url', opt: { headers: H } }).json.permalink_url || ''; link = dbFbLink_(link, page); } catch (e) { link = ''; }
   return { ma: ma, link: link, ghiChu: ghiChu };
@@ -434,10 +437,12 @@ function dbDangLi_(ctx, l, tep, chu) {
   });
   var vao = { text: chu, channelId: dbProp_('DB_BUFFER_LI'), schedulingType: { e: 'automatic' }, mode: { e: 'shareNow' }, metadata: { linkedin: { annotations: [] } } };
   if (ids.length) vao.assets = ids;
+  if (ctx.hen) { dbConKip_(ctx.hen); vao.mode = { e: 'customScheduled' }; vao.dueAt = new Date(dbUnix_(ctx.hen) * 1000).toISOString(); }
   var q = dbGoi_(ctx, { viec: 'LinkedIn, đăng qua Buffer', tom: (ids.length ? ids.length + ' tệp, ' : '') + dbTom_(chu), cuoi: true, url: DBK.BUF, gia: { data: { createPost: { post: { id: 'thu' } } } },
     opt: { method: 'post', contentType: 'application/json', headers: H, payload: JSON.stringify({ query: 'mutation { createPost(input: ' + dbGql_(vao) + ') { ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }' }) } }).json;
   var kq = q.data && q.data.createPost || {};
   if (!kq.post) throw dbLoi_('Buffer không nhận bài: ' + (kq.message || 'không rõ lý do'), !!kq.message);
+  if (ctx.hen) return { hen: true, ma: kq.post.id, ghiChu: '' };
   return ctx.that ? { cho: true, ma: kq.post.id } : { ma: 'thu', link: '' };
 }
 function dbBufferPost_(ma, truong) {
@@ -450,6 +455,98 @@ function dbHoi_(l) {
   if (p.status === 'sent') return { ma: l.ma, link: p.externalLink || '' };
   if (p.status === 'error') return { loi: 'LinkedIn báo lỗi: ' + dbSach_(p.error && p.error.message || 'không rõ'), chacChan: true };
   return { cho: true, ma: l.ma };
+}
+
+/** Bài Fanpage có đang ẩn với người ngoài không. Xem như một người chưa đăng nhập, qua khung nhúng bài của Facebook, không gửi khóa.
+ *  Bài Top 30 ngày 30/12/2026 báo "đã đăng", API trả đủ link, mà chỉ người có vai trò trong app Meta thấy. Chỉ trả true khi Facebook nói rõ là không xem được; không rõ thì false. */
+function dbFbAn_(link) {
+  if (!/^https:\/\/www\.facebook\.com\/[^\/]+\/posts\//.test(link)) return false;   // reel, video: khung nhúng khác, chưa kiểm
+  try {
+    for (var i = 0; i < 2; i++) {
+      if (i) Utilities.sleep(8000);   // bài vừa lên có thể chậm vài giây
+      var t = UrlFetchApp.fetch('https://www.facebook.com/plugins/post.php?locale=en_US&href=' + encodeURIComponent(link), { muteHttpExceptions: true }).getContentText();
+      if (!/post is no longer available/i.test(t)) return false;
+    }
+    return true;
+  } catch (e) { return false; }
+}
+
+/* ----- Bài đã hẹn trên kênh: xem, gỡ, dò lại -----
+ * Facebook: bài hẹn là một bài chưa đăng (is_published = false), nằm ở /scheduled_posts, xóa bằng DELETE.
+ * LinkedIn: bài hẹn nằm ở Buffer (status scheduled), xóa bằng deletePost. */
+function dbUnix_(gio) { return Math.round(Date.parse(gio.slice(0, 16) + ':00+07:00') / 1000); }
+/** Tải ảnh xong mà sát giờ quá thì Facebook không nhận: dừng ở đây, chắc chắn chưa có bài nào. */
+function dbConKip_(gio) { if (gio < dbCong_(nowIso_(), 11)) throw dbLoi_('Còn dưới 10 phút nên không hẹn kịp.', true); }
+function dbFbDoc_(duong, viec, cach) { return dbGoi_({ that: true, ghi: [] }, { viec: 'Facebook, ' + viec, url: DBK.FB + duong, opt: { method: cach || 'get', headers: { Authorization: 'Bearer ' + dbProp_('DB_FB_TOKEN') } } }).json; }
+function dbFbDaHen_() { return dbFbDoc_((dbProp_('DB_FB_PAGE') || DBK.FB_PAGE) + '/scheduled_posts?limit=100&fields=id,message,scheduled_publish_time', 'đọc bài đã hẹn').data; }
+var DB_MAT = /does not exist|not found|nonexisting|không tồn tại/i;
+
+/** Bài đã hẹn đang ra sao: { tt: 'len' đã lên | 'cho' còn hẹn | 'mat' không còn trên kênh | 'loi' kênh báo lỗi, link, loi }. Không chắc thì ném lỗi. */
+function dbHenXem_(l) {
+  if (l.kenh === 'fb') {
+    try {
+      var j = dbFbDoc_(l.ma + '?fields=is_published,permalink_url', 'xem bài đã hẹn');
+      if (j.is_published === true) return { tt: 'len', link: dbFbLink_(j.permalink_url || '', dbProp_('DB_FB_PAGE')) };
+      if (j.is_published === false) return { tt: 'cho' };
+      throw dbLoi_('Facebook không nói bài đã đăng hay chưa.', false);
+    } catch (e) {
+      if (!DB_MAT.test(e.message)) throw e;
+      var ds = dbFbDaHen_();   // hết quyền cũng báo "does not exist": chỉ tin khi đọc được danh sách bài hẹn và không thấy
+      if (!Array.isArray(ds) || ds.some(function (y) { return y.id === l.ma; })) throw e;
+      return { tt: 'mat' };
+    }
+  }
+  try {
+    var p = dbBufferPost_(l.ma, 'status externalLink error { message }');
+    if (p.status === 'sent') return { tt: 'len', link: p.externalLink || '' };
+    if (p.status === 'error') return { tt: 'loi', loi: 'LinkedIn báo lỗi: ' + dbSach_(p.error && p.error.message || 'không rõ') };
+    if (p.status) return { tt: 'cho', gui: p.status !== 'scheduled' };
+    throw dbLoi_('Buffer không nói bài đã đăng hay chưa.', false);
+  } catch (e2) { if (DB_MAT.test(e2.message)) return { tt: 'mat' }; throw e2; }
+}
+/** Tới giờ: hỏi kênh. */
+function dbHenHoi_(l) {
+  var r = dbHenXem_(l);
+  if (r.tt === 'len') return { ma: l.ma, link: r.link };
+  if (r.tt === 'loi') return { loi: r.loi, chacChan: true };
+  if (r.tt === 'mat') return { loi: 'Bài đã hẹn không còn trên ' + DB.KENH[l.kenh] + ', có thể ai đó đã xóa hoặc đăng tay.', chacChan: false };
+  return { cho: true, ma: l.ma };
+}
+/** Gỡ bài đã hẹn. Trả 'go' khi chắc chắn kênh không còn giữ, 'len' khi bài đã lên. Không chắc thì ném lỗi. Không bao giờ xóa bài đã lên. */
+function dbGoHen_(l) {
+  var r = dbHenXem_(l), now = nowIso_();
+  if (r.tt === 'len') return 'len';
+  if (r.tt !== 'cho') return 'go';
+  if (r.gui || l.gio <= dbCong_(now, 2) && l.gio >= dbCong_(now, -10)) throw dbLoi_('Đang tới giờ đăng nên không gỡ kịp.', true);
+  try {
+    if (l.kenh === 'fb') { if (dbFbDoc_(l.ma, 'gỡ bài đã hẹn', 'delete').success !== true) throw dbLoi_('Facebook chưa xác nhận đã gỡ.', false); }
+    else {
+      var j = dbGoi_({ that: true, ghi: [] }, { viec: 'LinkedIn, gỡ bài đã hẹn', url: DBK.BUF, opt: { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + dbProp_('DB_BUFFER_KEY') }, payload: JSON.stringify({ query: 'mutation { deletePost(input: { id: ' + JSON.stringify(l.ma) + ' }) { ... on DeletePostSuccess { id } ... on MutationError { message } } }' }) } }).json, k = j.data && j.data.deletePost || {};
+      if (!k.id) throw dbLoi_('Buffer chưa gỡ: ' + (k.message || 'không rõ lý do'), false);
+    }
+    return 'go';
+  } catch (e) {   // mất trả lời: xem lại, không còn thì coi như gỡ xong
+    r = dbHenXem_(l); if (r.tt === 'mat') return 'go'; if (r.tt === 'len') return 'len'; throw e;
+  }
+}
+/** Mất trả lời lúc giao: tìm đúng bài đó trong danh sách bài đã hẹn. Trả mã, '' khi đọc được danh sách mà không có. */
+function dbHenTim_(l) {
+  var chu = dbGhep_(l.noiDung, dbThe_(l.the)), bo = function (t) { return String(t || '').normalize('NFC').replace(/\s+/g, ' ').trim(); }, luc = dbUnix_(l.gio), ds;
+  var cu = {}; dbDocLuot_().forEach(function (y) { if (y.ma && y.id !== l.id) cu[y.ma] = 1; });
+  // Cùng giờ mà khác chữ (có người sửa thẳng trong Sheet, hoặc kênh đổi chữ): không dám nói là chưa có.
+  var khop = function (id, m, t) { if (cu[id] || Math.abs((typeof t === 'number' || /^\d+$/.test(t) ? +t : Date.parse(t) / 1000) - luc) >= 120) return ''; if (bo(m) === bo(chu)) return id; la = true; return ''; }, la = false;
+  var chot = function (ds) { var ma = ds.filter(Boolean)[0] || ''; if (!ma && la) throw dbLoi_('Trên ' + DB.KENH[l.kenh] + ' có một bài hẹn cùng giờ nhưng khác chữ, mở kênh xem giúp.', false); return ma; };
+  if (l.kenh === 'fb') { ds = dbFbDaHen_(); if (Array.isArray(ds)) return chot(ds.map(function (y) { return khop(y.id, y.message, y.scheduled_publish_time); })); }
+  else {
+    var j = dbGoi_({ that: true, ghi: [] }, { viec: 'Buffer, đọc bài đã hẹn', url: DBK.BUF, opt: { method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + dbProp_('DB_BUFFER_KEY') }, payload: JSON.stringify({ query: 'query { posts(input: { organizationId: ' + JSON.stringify(dbProp_('DB_BUFFER_ORG')) + ', filter: { status: [scheduled] } }) { edges { node { id text dueAt } } } }' }) } }).json;
+    ds = j.data && j.data.posts && j.data.posts.edges; if (Array.isArray(ds)) return chot(ds.map(function (y) { return khop(y.node.id, y.node.text, y.node.dueAt); }));
+  }
+  throw dbLoi_('Không đọc được danh sách bài đã hẹn trên ' + DB.KENH[l.kenh] + '.', false);
+}
+function dbHenDo_(l) {
+  var ma = dbHenTim_(l);
+  if (!ma && l.gio <= dbCong_(nowIso_(), 2)) throw dbLoi_('Đã tới giờ đăng nên danh sách bài hẹn không còn nói được bài đã lên hay chưa.', false);   // bài vừa tự lên cũng rời danh sách: gửi lại là thành hai bài
+  return ma ? { hen: true, ma: ma, ghiChu: '' } : { loi: 'Kênh không nhận được lịch hẹn lần trước.', chacChan: true };
 }
 function dbSoLi_(ma) {
   var v = null, e = null;

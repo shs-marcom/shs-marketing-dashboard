@@ -21,7 +21,7 @@ function xucXac(hat) { let a = hat >>> 0; return () => { a = (a + 0x6D2B79F5) >>
 /* Bước chuyển được phép của một lượt đăng (một bài trên một kênh). '' = chưa có / bị xóa khi người nhập lưu bản mới. */
 const CHUYEN = {
   '': ['Chờ duyệt', 'Đã lên lịch'], 'Chờ duyệt': ['Đã lên lịch', 'Đã hủy', ''], 'Đã lên lịch': ['Đang đăng', 'Chờ duyệt', 'Cần người xem', 'Đã hủy', ''],
-  'Đang đăng': ['Đã đăng', 'Đã chạy thử', 'Lỗi', 'Cần người xem'], 'Lỗi': ['Đã lên lịch', 'Đã hủy', ''], 'Cần người xem': ['Đã đăng', 'Lỗi'],
+  'Đang đăng': ['Đã đăng', 'Đã chạy thử', 'Lỗi', 'Cần người xem', 'Đã hẹn giờ', 'Đã lên lịch', 'Chờ duyệt'], 'Đã hẹn giờ': ['Đã đăng', 'Đã lên lịch', 'Chờ duyệt', 'Lỗi', 'Cần người xem', 'Đã hủy', ''], 'Lỗi': ['Đã lên lịch', 'Đã hủy', ''], 'Cần người xem': ['Đã đăng', 'Lỗi'],
   'Đã đăng': [], 'Đã chạy thử': [''], 'Đã hủy': ['']
 };
 
@@ -85,6 +85,19 @@ function theGioi(hat) {
   w.luot = () => m.dbDocLuot_(); w.bai = () => m.dbDocBai_();
   w.chuCua = l => l.tieuDe + '|' + m.dbGhep_(l.noiDung, m.dbThe_(l.the));
 
+  /* ---- Bài hẹn trên kênh: tới giờ kênh tự đăng. Lúc đó dashboard phải còn giữ đúng lượt ấy, đúng chữ đã duyệt, đúng giờ. ---- */
+  const hen = require('./kenh-gia.js')({ luc: g.luc, sai, len(b) {
+    const q = (/Q(\d+)Q/.exec(b.chu) || [])[1], L = m.DB_LT, ds = w.luot().filter(l => l.kenh === b.kenh), l = ds.find(l => l.ma === b.id) || ds.find(l => !l.ma && /^cho/.test(l.hen) && (l.status === L.DANG || l.status === L.XEM) && l.noiDung.includes('Q' + q + 'Q')), x = l && w.bai().find(y => y.id === l.bai);
+    if (w.ghiLog) w.ghiLog('   ★ ' + b.kenh + ' tự đăng bài hẹn ' + b.id + ' Q' + q + ' (lượt ' + (l ? l.status : 'không có') + ')');
+    if (!l || [L.HEN, L.DANG, L.XEM].indexOf(l.status) < 0) return sai('Bài hẹn vẫn lên ' + b.kenh + ' dù dashboard ghi "' + (l ? l.status : 'không còn lượt') + '"');
+    w.pub.push({ kenh: b.kenh, goc: x && x.goc, id: l.id });
+    if (w.duyet[l.id] === undefined) sai('Bài hẹn lên ' + b.kenh + ' mà chưa ai duyệt'); else if (w.duyet[l.id] !== l.tieuDe + '|' + b.chu) sai('Bài hẹn lên ' + b.kenh + ' khác bản đã duyệt');
+    if (Math.abs(b.luc - Date.parse(l.gio + ':00+07:00') / 1000) > 60) sai('Bài hẹn lên sai giờ');
+    if (w.pub.filter(p => p.id === l.id).length > 1) sai('Một lượt lên ' + b.kenh + ' hai lần');
+    if (w.pub.filter(p => p.kenh === b.kenh && p.goc === (x && x.goc)).length > 1) sai('Cùng một bài lên ' + b.kenh + ' hai lần (nhập lại sau khi hủy)');
+  } });
+  w.hen = hen; const tuaCu = g.tua; g.tua = p => { for (; p > 0; p -= 5) { tuaCu(Math.min(5, p)); hen.nhip(); } };
+
   /* ---- Nền tảng giả: ghi lại bài nào thật sự hiện công khai ---- */
   function hienCongKhai(kenh, tieuDe, chu) {
     const q = (/Q(\d+)Q/.exec(chu) || [])[1], l = w.luot().find(l => l.kenh === kenh && l.status === m.DB_LT.DANG && (q ? l.noiDung.includes('Q' + q + 'Q') : !l.ma)), goc = l && (w.bai().find(x => x.id === l.bai) || {}).goc;
@@ -117,14 +130,16 @@ function theGioi(hat) {
     if (/googleapis\.com\/len/.test(url)) return J({ id: 'Z' + String(++w.so).padStart(31, '0') });
     if (/drive/.test(url) && !(opt.headers || {}).Range) return { code: 200, text: '' };   // danh sách thư mục Ma Cắt: trống
     if (/drive/.test(url)) { if (w.xau && R() < 0.04) return { code: 403, text: '' }; const b = /bytes=(\d+)-(\d+)/.exec(opt.headers.Range), n = 9000000, den = Math.min(+b[2], n - 1); return { code: 206, head: { 'Content-Range': 'bytes ' + b[1] + '-' + b[2] + '/' + n, 'Content-Type': 'video/mp4' }, bytes: { length: den - +b[1] + 1, forEach() { } } }; }
+    if (/plugins\/post\.php/.test(url)) return { code: 200, text: 'ok' };
     /* Tới đây là gọi nền tảng: trong lúc chờ, người khác vẫn bấm được. */
-    if (!w.kenhThatLucNay() && !/"viec":"xem"|"query":"query/.test(p || ''))   // chỉ đọc (kiểm kênh, đọc số) thì được
+    if (!w.kenhThatLucNay() && !/"viec":"xem"|"query":"query|deletePost/.test(p || '') && !(/graph\.facebook/.test(url) && opt.method !== 'post'))   // chỉ đọc (kiểm kênh, đọc số) thì được
       sai('Gọi nền tảng khi mọi kênh đang chạy thử');
     if (w.xenVao && w.sau === 1 && R() < 0.25) { w.xenDo = true; w.xenVao(); }
     nhip(); if (w.chet && R() < 0.5) return { nem: 'đã ngắt' };
     const k = kieuLoi(); if (k === 'mat') return { nem: 'timeout' }; if (k === 'tuchoi') return { code: 400, text: '{"error":{"message":"từ chối ' + FBTOKEN + '"}}' }; if (k === 'hong') return { code: 503, text: 'x' };
     const tra = lam(); return k === 'matSau' ? { nem: 'timeout' } : k === 'rac' ? { code: 200, text: '<html>' } : tra;
     function lam() {
+      const kh = hen.goi(url, opt); if (kh) return kh;
       if (/graph-video/.test(url)) {
         if (p.upload_phase === 'start') return J({ upload_session_id: 'u', video_id: 'v' + (++w.so), start_offset: '0', end_offset: '8388608' });
         if (p.upload_phase === 'transfer') { const t = Math.min(+p.start_offset + 8388608, 9000000); return J({ start_offset: String(t), end_offset: String(Math.min(t + 8388608, 9000000)) }); }
@@ -167,6 +182,7 @@ function kiemTinh(w, chet) {
     if (l.status === L.LOI && w.pub.some(p => p.id === l.id)) w.sai('Ghi "Lỗi, chưa lên" nhưng bài đã lên ' + l.kenh);
     if (chet) return;   // vừa bị ngắt giữa hai lần ghi: hai bảng lệch nhau một nhịp, phần "không đăng nhầm" vẫn kiểm ở trên
     if (w.lech[b.id]) return;
+    if (l.status === L.HEN && (!l.ma || b.status !== S.OK && l.hen !== 'go')) w.sai('Lượt "Đã hẹn giờ" thiếu mã, hoặc của bài "' + b.status + '"');
     if (l.status === L.LICH && b.status !== S.OK) w.sai('Lượt "Đã lên lịch" của bài "' + b.status + '"');
     if ([L.CHO, L.LICH, L.DANG].indexOf(l.status) >= 0 && b.status === S.HUY) w.sai('Bài đã hủy vẫn còn lượt "' + l.status + '"');
     if (b.status === S.OK && l.status === L.CHO) w.sai('Bài đã duyệt vẫn còn lượt chờ duyệt');
@@ -220,7 +236,7 @@ function chayChuoi(ds, hat, log) {
   const lam = (o, R) => {
     const chon = a => a[Math.floor(R() * a.length)], bai = w.bai(), luot = w.luot(), b = chon(bai), l = chon(luot), theoTt = (...st) => chon(luot.filter(x => st.indexOf(x.status) >= 0)) || l, choDuyet = chon(bai.filter(x => x.status === 'Chờ duyệt')) || b;
     const admin = chon(['sep', 'ql', 'ql', 'lam', 'kh']), ai = chon(['lam', 'lam', 'ql', 'sep', 'kh']), laAdmin = k => k === 'sep' || k === 'ql' && !w.ha;
-    const in_ = (chu, kq) => { if (log) log(g.luc().slice(5) + '  ' + chu + '  →  ' + (kq && kq.loi ? 'BÁO: ' + kq.loi.slice(0, 150) : 'xong')); return kq; };
+    const in_ = (chu, kq) => { if (log) log(g.luc().slice(5) + '  ' + chu + '  →  ' + (kq && kq.loi && kq.loi.length ? 'BÁO: ' + String(kq.loi).slice(0, 150) : 'xong')); return kq; };
     switch (o) {
       case 'nhap': case 'nhapLai': {
         const cu = o === 'nhapLai' && b, n = cu ? (/Q(\d+)Q/.exec(b.goc) || [0, ++soBai])[1] : ++soBai, tep = cu ? JSON.parse(b.tep || '[]') : tepNgau(n, R), ban = banNgau(n, tep, R);
@@ -232,7 +248,7 @@ function chayChuoi(ds, hat, log) {
       case 'tralai': if (!choDuyet) return; return in_(admin + ' trả lại', thu(() => goi(admin, 'tralai', { id: choDuyet.id, rev: choDuyet.rev, note: 'sửa giúp' })));
       case 'huyBai': if (!b) return; return in_(ai + ' hủy bài Q' + (/Q(\d+)Q/.exec(b.goc) || [])[1] + ' (' + b.status + ')', thu(() => goi(ai, 'huy', { id: b.id })));
       case 'huyLuot': { const x = R() < 0.4 ? theoTt('Cần người xem', 'Lỗi') : l; if (!x) return; return in_(ai + ' hủy lượt ' + x.kenh + ' (' + x.status + ')', thu(() => goi(ai, 'huy', { luot: x.id }))); }
-      case 'doigio': { const x = theoTt('Đã lên lịch'); if (!x) return; const gio = R() < 0.1 ? chon(RAC) : congPhut(g.luc(), Math.floor(R() * 3000) - 100); return in_(admin + ' đổi giờ ' + x.kenh + ' sang ' + gio, thu(() => goi(admin, 'doigio', { luot: x.id, gio }))); }
+      case 'doigio': { const x = theoTt('Đã lên lịch', 'Đã hẹn giờ'); if (!x) return; const gio = R() < 0.1 ? chon(RAC) : congPhut(g.luc(), Math.floor(R() * 3000) - 100); return in_(admin + ' đổi giờ ' + x.kenh + ' sang ' + gio, thu(() => goi(admin, 'doigio', { luot: x.id, gio }))); }
       case 'thulai': { const x = theoTt('Lỗi'); if (!x) return; return in_(admin + ' gửi lại ' + x.kenh + ' (' + x.status + ')', thu(() => goi(admin, 'thulai', { luot: x.id }))); }
       case 'daxem': { const x = theoTt('Cần người xem'); if (!x) return; const len = w.pub.some(p => p.id === x.id), r = in_(admin + ' xem kênh ' + x.kenh + ': bài ' + (len ? 'đã lên' : 'chưa lên'), thu(() => goi(admin, 'daxem', { luot: x.id, len, link: 'https://x.vn/1' }))); if (r && r.ok && len) w.nguoiNoi[x.id] = 1; return; }
       case 'dung': return in_(ai + ' bấm dừng', thu(() => goi(ai, 'dung', { on: true })));
@@ -268,7 +284,7 @@ function chayChuoi(ds, hat, log) {
       }
       case 'ngat': { if (w.sau) return; w.ngatSau = Math.floor(R() * 14); const k = lam(chon(['thoiGian', 'thoiGian', 'thoiGian', 'duyet', 'sua', 'huyBai', 'zalo', 'nhap']), R); if (w.chet) { w.bai().forEach(x => { w.lech[x.id] = 1; }); w.vuaChet = true; } w.ngatSau = -1; w.chet = false; return k; }
       case 'quet': return thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong');
-      case 'thoiGian': { if (w.sau) return; const n = chon([1, 1, 2, 4, 8, 24, 60]); if (log) log(g.luc().slice(5) + '  … ' + n * 15 + ' phút trôi qua'); for (let i = 0; i < n * 3 && !w.chet; i++) { g.tua(5); w.kenhDoi = w.xenDo = false; thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong'); thu(() => m.dbZalo()); } return; }
+      case 'thoiGian': { if (w.sau) return; const n = chon([1, 1, 2, 4, 8, 24, 60]); if (log) log(g.luc().slice(5) + '  … ' + n * 15 + ' phút trôi qua'); for (let i = 0; i < Math.ceil(n * 1.5) && !w.chet; i++) { g.tua(10); w.kenhDoi = w.xenDo = false; thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong'); thu(() => m.dbZalo()); } return; }
     }
   };
   let Rx = null;
@@ -285,7 +301,8 @@ function chayChuoi(ds, hat, log) {
   thu(() => goi('sep', 'dung', { on: false }));
   for (let k = 0; k < 12 * 24 * 2; k++) { g.tua(30); w.kenhDoi = w.xenDo = false; if (w.vuot.length) break; thu(() => m.dbQuet(), g.props.DB_BESTCUT === 'tudong'); if (!g.props.DB_KE) { if (k > 8) break; } }
   kiemTinh(w);
-  w.luot().forEach(l => { if (l.status === 'Đang đăng' || l.status === 'Đã lên lịch' && l.gio < g.luc()) w.sai('Lượt kẹt mãi ở "' + l.status + '"'); });
+  w.luot().forEach(l => { if (l.status === 'Đang đăng' || ['Đã lên lịch', 'Đã hẹn giờ'].indexOf(l.status) >= 0 && l.gio < g.luc()) w.sai('Lượt kẹt mãi ở "' + l.status + '"'); });
+  w.hen.con().forEach(b => { if (!w.luot().some(l => l.ma === b.id && l.status === 'Đã hẹn giờ')) w.sai('Bài hẹn bị bỏ quên trên ' + b.kenh); });
   if (!w.vuot.length) w.bai().forEach(b => {
     if (b.status !== 'Chờ duyệt' && b.status !== 'Nháp') return;
     const cho = w.luot().filter(l => l.bai === b.id && l.status !== 'Đã hủy'), ban = {}; cho.forEach(l => { ban[l.kenh] = { dang: true, tieuDe: l.tieuDe || 'Tiêu đề', noiDung: l.noiDung || 'Nội dung', the: l.the, gio: '' }; });

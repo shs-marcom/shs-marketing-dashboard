@@ -20,7 +20,8 @@ Viết ngày 29/12/2026, theo mã API 2.22.0. `tools/thu-ngau-nhien.js` kiểm �
 |---|---|---|
 | Chờ duyệt | Đã lên lịch, Đã hủy | |
 | Đã lên lịch | Đang đăng, Chờ duyệt, Cần người xem, Đã hủy | |
-| Đang đăng | Đã đăng, Đã chạy thử, Lỗi, Cần người xem | Không ai hủy hay sửa được lúc này |
+| Đang đăng | Đã đăng, Đã chạy thử, Lỗi, Cần người xem, Đã hẹn giờ, Đã lên lịch, Chờ duyệt | Không ai hủy hay sửa được lúc này. Ba trạng thái cuối chỉ khi đang giao hẹn giờ |
+| Đã hẹn giờ | Đã đăng, Đã lên lịch, Chờ duyệt, Lỗi, Cần người xem, Đã hủy | Kênh đang giữ bài và tự đăng. Muốn đổi gì cũng phải gỡ được trên kênh trước |
 | Lỗi | Đã lên lịch, Đã hủy | Chắc chắn chưa lên kênh. Chỉ gửi lại khi bài đang "Đã duyệt" |
 | Cần người xem | Đã đăng, Lỗi | Phải có người mở kênh xem. Không hủy thẳng được |
 | Đã đăng | (hết) | |
@@ -36,7 +37,9 @@ Viết ngày 29/12/2026, theo mã API 2.22.0. `tools/thu-ngau-nhien.js` kiểm �
 6. Bài nào đang chờ cũng có đường đi tiếp: duyệt được, sửa được, hoặc hủy rồi nhập lại được.
 7. Hai bài gửi liền nhau vẫn là hai bài.
 8. Khóa không xuất hiện trong tin Zalo, mail hay nhật ký.
-9. Tin Zalo không dài quá 2.000 ký tự, không trống, không có chữ "undefined".
+9. Kênh tự đăng bài hẹn thì dashboard phải đang ghi "Đã hẹn giờ", đúng chữ đã duyệt, đúng giờ. Hủy hay sửa rồi mà bài vẫn lên là lỗi.
+10. Không bao giờ xóa bài đã lên kênh.
+11. Tin Zalo không dài quá 2.000 ký tự, không trống, không có chữ "undefined".
 
 ## Lỗi tìm được và đã sửa ở 2.20.0
 
@@ -51,7 +54,7 @@ Viết ngày 29/12/2026, theo mã API 2.22.0. `tools/thu-ngau-nhien.js` kiểm �
 | LinkedIn lỗi, hủy rồi nhập lại theo lời hướng dẫn: báo trùng | So trùng theo từng kênh |
 | Tắt đăng thật lúc LinkedIn đang chờ kết quả: ghi "chạy thử" dù bài đã lên | Có mã chờ nghĩa là đã gửi thật |
 | Gửi lại kênh lỗi khi bài đang chờ duyệt lại: kẹt | Báo rõ, duyệt xong mới gửi lại |
-| Script bị ngắt đúng lúc lưu lịch: lịch 15 phút không biết có bài | Đặt mốc trước khi ghi bảng |
+| Script bị ngắt đúng lúc lưu lịch: lịch quét không biết có bài | Đặt mốc trước khi ghi bảng |
 | Nhận giờ không có thật (30/2, 25:61) | Báo lỗi |
 | "Dừng" khi bài đã lên hết vẫn trả lời là đã dừng | Nói đúng tình trạng |
 | Lời báo lỗi của nền tảng ghi nguyên vào nhật ký chạy | Che chuỗi giống khóa |

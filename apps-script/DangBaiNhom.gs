@@ -46,7 +46,7 @@ function dbzNk_(noi, ai, chu) {
   return o;
 }
 /** Trả lời trong đúng cuộc chat vừa nhắn. */
-function dbzDap_(x, chu) { dbzNk_(x.noi, 'Bot', chu); dbzNhan_(x.noi, chu); }
+function dbzDap_(x, chu, can) { dbzNk_(x.noi, 'Bot', chu); dbzNhan_(x.noi, chu, can); }
 /** Nhắc một việc nhiều nhất một lần trong 6 giờ, để không ai làm cạn lượt tin. */
 function dbzDapMotLan_(x, viec, chu) { var c = CacheService.getScriptCache(), k = 'dbz_1_' + viec + '_' + x.noi + '_' + x.id; if (c.get(k)) return; c.put(k, '1', 21600); dbzDap_(x, chu); }
 
@@ -176,7 +176,7 @@ function dbzNoiChuyen_(x, chu, nk) {
   if (viec === 'duyet' && r.chac && mot && !b.xacNhan && (b.nguon !== 'Nhóm Zalo' || dbJson_(b.tep, []).length) && dbzRoDuyet_(chu, b.ten)) return dbzLam_(x, 'duyet', d.ma, { rev: d.rev });
   return dbzHoiLai_(x, viec, d, b, '');
 }
-function dbzConLich_(d) { return dbDocLuot_().some(function (l) { return l.bai === d.id && l.status === DB_LT.LICH; }); }
+function dbzConLich_(d) { return dbDocLuot_().some(function (l) { return l.bai === d.id && (l.status === DB_LT.LICH || l.status === DB_LT.HEN); }); }
 
 /* ---------------- Chọn kênh bằng một câu ---------------- */
 
@@ -269,8 +269,8 @@ function dbzXem_(x, ma, kenh) {
 /** Dừng một bài: bài chờ duyệt thì hủy, bài đã lên lịch thì hủy các lượt chưa đăng. */
 function dbzDung_(x, d, b) {
   var r = dbHuy_(x.s, { id: b.id }), xem = r.con.filter(function (l) { return l.status === DB_LT.XEM; }), dang = r.con.filter(function (l) { return l.status === DB_LT.DANG; }), k = function (ds) { return dbzKenhTen_(ds.map(function (l) { return l.kenh; })); };
-  var them = (dang.length ? ' ' + k(dang) + ' đang gửi dở nên em không kịp dừng.' : '') + (xem.length ? ' ' + k(xem) + ' thì em chưa chắc đã lên hay chưa, mọi người mở kênh xem rồi đánh dấu giúp em: ' + dbzLink_(b) : '');
-  if (!r.huy && r.con.length) return dbzDap_(x, 'Bài "' + b.ten + '" không còn kênh nào chờ đăng để dừng ạ.' + them);
+  var them = (dang.length ? ' ' + k(dang) + (dang[0].gio > nowIso_().slice(0, 16) ? ' đang gửi dở sang kênh, khoảng 10 phút nữa nhắn em dừng lại lần nữa nhé.' : ' đang gửi dở nên em không kịp dừng.') : '') + (r.loi && r.loi.length ? ' Em chưa gỡ được bài đã hẹn trên kênh ạ. ' + r.loi.join(' ') + ' Nhắn em dừng lại lần nữa, hoặc vào thẳng kênh xóa giúp em.' : '') + (xem.length ? ' ' + k(xem) + ' thì em chưa chắc đã lên hay chưa, mọi người mở kênh xem rồi đánh dấu giúp em: ' + dbzLink_(b) : '');
+  if (!r.huy && r.con.length) return dbzDap_(x, r.loi && r.loi.length ? 'Em chưa dừng được bài "' + b.ten + '" ạ.' + them : 'Bài "' + b.ten + '" không còn kênh nào chờ đăng để dừng ạ.' + them, !!(r.loi && r.loi.length));
   if (them) return dbzDap_(x, 'Em dừng các kênh chưa đăng của bài "' + b.ten + '" rồi ạ.' + them);
   dbzDap_(x, 'Em dừng bài "' + b.ten + '" rồi ạ, kênh nào chưa đăng thì em không đăng nữa. Khi nào muốn đăng lại thì gửi bài cho em nhé.');
 }
@@ -436,7 +436,7 @@ function dbzSoanHet_() {
       maXoProps_().deleteProperty(k);   // xóa trước khi soạn: thà nhờ gửi lại còn hơn tạo hai bài
     } finally { lock.releaseLock(); }
     try { if (!g.chu && !g.ma) dbzNhan_(g.noi, dbzGoiTen_(g.ten) + ' ơi, em chưa thấy caption đi kèm ảnh nên chưa tạo bài được ạ. Gửi lại em cả ảnh và caption nhé.'); else dbzSoanBai_(g); }
-    catch (e) { try { dbzNhan_(g.noi, dbzGoiTen_(g.ten) + ' ơi, em chưa tạo được bài ạ. ' + dbzLoi_(e)); } catch (e2) { console.warn('Ma Loa Zalo: ' + dbSach_(e2 && e2.message || e2)); } }
+    catch (e) { try { dbzNhan_(g.noi, dbzGoiTen_(g.ten) + ' ơi, em chưa tạo được bài ạ. ' + dbzLoi_(e), true); } catch (e2) { console.warn('Ma Loa Zalo: ' + dbSach_(e2 && e2.message || e2)); } }
   });
 }
 function dbzNguoiGui_(g) { return { id: 'zalo', name: (g.ten || 'Người gửi').slice(0, 60) + ' (Zalo)', zalo: true }; }
@@ -518,18 +518,27 @@ function dbzSoanSua_(g) {
 
 /* ---------------- Báo kết quả đăng ---------------- */
 
-/** Bài gửi hoặc duyệt qua Zalo: chờ mọi kênh xong rồi báo MỘT tin; kênh lỗi hoặc cần người xem thì báo ngay. */
+/** Bài đã hẹn trên kênh mà có điểm phải xem (VD ảnh lệch thứ tự): nhắn ngay, còn kịp sửa trước giờ đăng. */
+function dbzBaoHen_(l, x, chu) {
+  if (!dbzBat_() || !x) return;
+  dbzDich_().forEach(function (id) { try { dbzNhan_(id, 'Bài "' + x.ten + '" em đã hẹn trên ' + DB.KENH[l.kenh] + ' lúc ' + dbGioChu_(l.gio) + ', nhưng có chỗ cần xem trước ạ. ' + chu + '\n' + dbzLink_(x), true); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); } });
+}
+/** Bài gửi hoặc duyệt qua Zalo: các kênh đăng cùng ngày xong hết thì báo MỘT tin; kênh lỗi hoặc cần người xem thì báo ngay. */
 function dbzBaoDang_(l, x) {
   if (!dbzBat_() || !x || !(x.nguon === 'Nhóm Zalo' || /\(qua Zalo\)$/.test(x.duyetBy))) return;
   var k = DB.KENH[l.kenh], ten = '"' + x.ten + '"', chu = '';
   if (l.status === DB_LT.LOI) chu = 'Bài ' + ten + ' chưa lên được ' + k + ' ạ. ' + String(l.nhatKy).split('\n').pop().slice(0, 300) + '\nMọi người vào đây xử lý giúp em nhé: ' + dbzLink_(x);
   else if (l.status === DB_LT.XEM) chu = 'Em chưa chắc bài ' + ten + ' đã lên ' + k + ' hay chưa ạ. Mọi người mở kênh xem giúp em, rồi đánh dấu ở đây nhé: ' + dbzLink_(x);
   else if (l.status === DB_LT.XONG || l.status === DB_LT.THU) {
-    var ds = dbDocLuot_().filter(function (y) { return y.bai === x.id && y.status !== DB_LT.HUY; });
-    if (ds.some(function (y) { return [DB_LT.CHO, DB_LT.LICH, DB_LT.DANG].indexOf(y.status) >= 0; })) return;   // còn kênh chưa tới giờ
+    // Gộp theo ngày đăng: kênh cùng ngày chờ nhau rồi báo một tin, kênh hẹn sang ngày khác thì báo sau khi nó lên (anh Hiệp 30/12/2026).
+    var het = dbDocLuot_().filter(function (y) { return y.bai === x.id && y.status !== DB_LT.HUY; }), ngay = String(l.gio).slice(0, 10), chuaLen = function (y) { return [DB_LT.LICH, DB_LT.HEN, DB_LT.DANG].indexOf(y.status) >= 0; };
+    var ds = het.filter(function (y) { return String(y.gio).slice(0, 10) === ngay; }), sau = het.filter(function (y) { return chuaLen(y) && String(y.gio).slice(0, 10) > ngay; });
+    if (ds.some(chuaLen)) return;   // còn kênh cùng ngày chưa tới giờ
     var that = ds.filter(function (y) { return y.status === DB_LT.XONG; }), thu = ds.filter(function (y) { return y.status === DB_LT.THU; });
     chu = that.length ? dbzCau_(String(l.gio).slice(14, 16), ['Bài ' + ten + ' lên kênh rồi ạ', 'Em đăng xong bài ' + ten + ' rồi ạ', 'Bài ' + ten + ' đã lên sóng ạ']) + ', mọi người xem giúp em nhé:\n' + that.map(function (y) { return '• ' + DB.KENH[y.kenh] + (y.link ? ': ' + y.link : ''); }).join('\n') : 'Em chạy thử xong bài ' + ten + ' rồi ạ, chưa đăng gì lên kênh thật.';
     if (that.length && thu.length) chu += '\n' + thu.map(function (y) { return DB.KENH[y.kenh]; }).join(', ') + ' thì em mới chạy thử, chưa lên thật ạ.';
+    that.forEach(function (y) { if (String(y.nhatKy).indexOf(DBK.AN) >= 0) chu += '\n' + DB.KENH[y.kenh] + ': ' + DBK.AN; });
+    if (sau.length) chu += '\n' + sau.map(function (y) { return DB.KENH[y.kenh] + ' em hẹn ' + dbGioChu_(y.gio); }).join(', ') + ' ạ.';
   }
-  if (chu) dbzDich_().forEach(function (id) { try { dbzNhan_(id, chu); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); } });
+  if (chu) dbzDich_().forEach(function (id) { try { dbzNhan_(id, chu, l.status === DB_LT.LOI || l.status === DB_LT.XEM); } catch (e) { console.warn('Ma Loa Zalo: ' + dbSach_(e && e.message || e)); } });
 }

@@ -21,7 +21,7 @@ var TT = {
   LICH: {
     maxo: { gio: ['10:52', '13:52', '16:52'], cho: 90, thu: [1, 2, 3, 4, 5, 6, 7] },
     macat: { gio: ['09:37'], cho: 270, thu: [1] },
-    maloa: { cho: 60 },    // lịch 15 phút, quá 60 phút không chạy là trễ
+    maloa: { cho: 60 },    // lịch 10 phút, quá 60 phút không chạy là trễ
     maso: { gio: ['14:00'], cho: 120, thu: [1, 2, 3, 4, 5] },
     mlc: { gio: ['08:30'], cho: 60, thu: [1, 2, 3, 4, 5] },
     kenh: { gio: ['07:00'], cho: 120, thu: [1, 2, 3, 4, 5, 6, 7] },
@@ -106,7 +106,7 @@ function ttDoc_() {
     mabut: ttThu_(function () { return { ai: !!mbAIConf_().ok, dung: nk.mabut || '' }; }),
     maloa: ttThu_(function () {
       var ds = dbDocLuot_(), dem = function (t) { return ds.filter(function (l) { return l.status === t; }).length; };
-      return { nhip: dbProp_(DB.P_NHIP), dung: !!dbProp_(DB.P_DUNG), that: Object.keys(DB.KENH).filter(dbLaThat_).map(function (k) { return DB.KENH[k]; }), loi: dem(DB_LT.LOI), xem: dem(DB_LT.XEM), cho: dem(DB_LT.LICH) };
+      return { nhip: dbProp_(DB.P_NHIP), dung: !!dbProp_(DB.P_DUNG), that: Object.keys(DB.KENH).filter(dbLaThat_).map(function (k) { return DB.KENH[k]; }), loi: dem(DB_LT.LOI), xem: dem(DB_LT.XEM), cho: dem(DB_LT.LICH) + dem(DB_LT.HEN) };
     }),
     mlc: nk.hong ? nk : ttThu_(function () { return { bat: mlcHasTrigger_(), mode: mlcMode_(), mail: nk.mlc }; }),
     maso: { hoi: String(props.getProperty(TT.P_MASO) || '') },

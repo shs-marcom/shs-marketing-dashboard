@@ -33,7 +33,9 @@ var DB = {
   P_GHICHU: 'DB_GHICHU',               // ghi chú cách viết theo kênh, chỉ thêm khi đề xuất được duyệt
   P_MUOI: 'DB_MUOI',
   P_NHIP: 'DB_NHIP',                   // lần cuối lịch quét chạy
-  P_QUET: 'DB_QUET', QUET_PHUT: 5,     // nhịp lịch quét đang bật; khác QUET_PHUT thì dbQuet tự đổi lịch (anh Hiệp 30/12/2026: quét thường xuyên hơn)
+  P_QUET: 'DB_QUET', QUET_PHUT: 10,    // nhịp lịch quét đang bật; khác QUET_PHUT thì dbQuet tự đổi lịch (anh Hiệp 30/12/2026: "Facebook dùng hẹn giờ nhé. Quét 10 phút / lần để kiểm bài và gửi link")
+  HEN: ['fb', 'li'],                   // kênh nhận bài trước kèm giờ đăng: Facebook tự hẹn, LinkedIn qua Buffer. Bỏ 'li' thì LinkedIn đăng theo lượt quét như cũ
+  HEN_SOM: 15, HEN_XA: 29 * 1440,      // giao trước giờ đăng ít nhất 15 phút (Facebook đòi 10), xa nhất 29 ngày (Facebook nhận tới 30)
   P_KE: 'DB_KE',                       // giờ của lượt gần nhất, để lịch quét thoát sớm khi chưa có việc
   KENH: { fb: 'Facebook', yt: 'YouTube', li: 'LinkedIn' },
   // Khung giờ khởi điểm là giả định, máy sẽ thử dần rồi nghiêng về khung có số tốt. LinkedIn chỉ ngày làm việc.
@@ -50,7 +52,7 @@ var DB = {
   FROM_HOUR: 6, TO_HOUR: 22
 };
 var DB_ST = { NHAP: 'Nháp', CHO: 'Chờ duyệt', OK: 'Đã duyệt', HUY: 'Đã hủy' };
-var DB_LT = { CHO: 'Chờ duyệt', LICH: 'Đã lên lịch', DANG: 'Đang đăng', XONG: 'Đã đăng', THU: 'Đã chạy thử', LOI: 'Lỗi', XEM: 'Cần người xem', HUY: 'Đã hủy' };
+var DB_LT = { CHO: 'Chờ duyệt', LICH: 'Đã lên lịch', HEN: 'Đã hẹn giờ', DANG: 'Đang đăng', XONG: 'Đã đăng', THU: 'Đã chạy thử', LOI: 'Lỗi', XEM: 'Cần người xem', HUY: 'Đã hủy' };
 
 var DB_BAI_COLS = [
   ['id', 'ID'], ['nguon', 'Nguồn'], ['ten', 'Tên bài'], ['goc', 'Caption Facebook đã duyệt'], ['tep', 'Ảnh, video (JSON)'],
@@ -60,7 +62,7 @@ var DB_BAI_COLS = [
 var DB_LUOT_COLS = [
   ['id', 'ID'], ['bai', 'ID bài'], ['kenh', 'Kênh'], ['tieuDe', 'Tiêu đề'], ['noiDung', 'Nội dung'], ['the', 'Hashtag'],
   ['gio', 'Giờ đăng'], ['cach', 'Ai chọn giờ'], ['lyDo', 'Vì sao giờ này'], ['status', 'Trạng thái'], ['soan', 'Bản do ai soạn'],
-  ['ma', 'Mã bài trên nền tảng'], ['link', 'Link'], ['dangLuc', 'Đăng lúc'], ['nhatKy', 'Nhật ký'], ['so', 'Số đo (JSON)'], ['dong', 'Phương án dòng đầu (JSON)']
+  ['ma', 'Mã bài trên nền tảng'], ['link', 'Link'], ['dangLuc', 'Đăng lúc'], ['nhatKy', 'Nhật ký'], ['so', 'Số đo (JSON)'], ['dong', 'Phương án dòng đầu (JSON)'], ['hen', 'Hẹn trên kênh']
 ];
 var DB_DX_COLS = [
   ['id', 'ID'], ['at', 'Lúc'], ['kenh', 'Kênh'], ['loai', 'Loại'], ['noi', 'Đề xuất'], ['canCu', 'Căn cứ'], ['giaTri', 'Giá trị áp dụng'],
@@ -109,14 +111,22 @@ function dbDocLuot_() { return readTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), D
 function dbDocDx_() { return readTable_(sheet_(DB.SHEET_DX, DB_DX_COLS), DB_DX_COLS).map(function (r) { DB_DX_COLS.forEach(function (c) { r[c[0]] = toIsoStr_(r[c[0]]); }); return r; }); }
 function dbGhiBai_(rows) { writeTable_(sheet_(DB.SHEET_BAI, DB_BAI_COLS), DB_BAI_COLS, rows); ttThu_(function () { dbzDanhDau_(rows); }); }   // Zalo hỏng không được làm hỏng việc lưu bài
 function dbGhiLuot_(rows) {
-  var ke = '';
-  rows.forEach(function (l) {
-    var g = l.status === DB_LT.LICH ? l.gio : (l.status === DB_LT.DANG ? '0' : '');   // Đang đăng: phải quay lại xem
-    if (g && (!ke || g < ke)) ke = g;
-  });
+  var ke = dbKe_(rows);
   if (ke) dbGhiProp_(DB.P_KE, ke);   // đặt mốc trước: script bị ngắt ngay sau khi ghi bảng thì lịch quét vẫn biết có việc
   writeTable_(sheet_(DB.SHEET_LUOT, DB_LUOT_COLS), DB_LUOT_COLS, rows);
   if (!ke) dbGhiProp_(DB.P_KE, '');
+}
+/** Lúc gần nhất phải quay lại xem bảng. '0' = ngay lượt quét tới. */
+function dbKe_(rows) {
+  var ke = '', now = nowIso_().slice(0, 16), dung = !!dbProp_(DB.P_DUNG);
+  rows.forEach(function (l) {
+    var g = '';
+    if (l.status === DB_LT.DANG) g = '0';   // Đang đăng: phải quay lại xem
+    else if (l.status === DB_LT.HEN) g = dbNenGo_(l) && l.gio > dbCong_(now, 2) ? '0' : l.gio;
+    else if (l.status === DB_LT.LICH) g = dung || !/^cho/.test(l.hen) || !dbLaThat_(l.kenh) ? l.gio : dbCanHen_(l, now) ? '0' : l.gio > dbCong_(now, DB.HEN_XA) ? dbCong_(l.gio, -DB.HEN_XA) : l.gio;
+    if (g && (!ke || g < ke)) ke = g;
+  });
+  return ke;
 }
 function dbTim_(rows, id, ten) {
   var hit = rows.filter(function (r) { return r.id === String(id || ''); })[0];
@@ -200,6 +210,7 @@ function dbLuu_(s, b) {
       x = dbTim_(bai, b.id);
       if (x.rev !== String(b.rev || '')) throw apiError_('Người khác vừa sửa bài này. Tải lại trang để lấy bản mới.', 'conflict');
       if (x.status === DB_ST.HUY) throw apiError_('Bài đã hủy, không sửa được.', 'bad_state');
+      if (luot.some(function (l) { return l.bai === x.id && l.status === DB_LT.DANG && l.gio > now.slice(0, 16); })) throw apiError_('Bài đang được gửi sang kênh để hẹn giờ. Khoảng 10 phút nữa sửa lại giúp.', 'bad_state');
       if (luot.some(function (l) { return l.bai === x.id && [DB_LT.DANG, DB_LT.XONG, DB_LT.XEM].indexOf(l.status) >= 0; }))
         throw apiError_('Bài đã lên hoặc đang lên ít nhất một kênh, không sửa ở đây được nữa. Hủy lượt chưa đăng rồi nhập bài mới.', 'bad_state');
     } else {
@@ -208,6 +219,7 @@ function dbLuu_(s, b) {
     }
     var trung = dbTrung_(bai, luot, { id: x.id, goc: goc, tep: tep, kenh: chon });
     if (trung) throw apiError_('Trùng với bài "' + trung + '" đã có trong ' + DB.TRUNG_NGAY + ' ngày qua (cùng caption hoặc cùng tệp).', 'duplicate');
+    if (b.id) dbGoDuoc_(luot, function (l) { return l.bai === x.id; });
     var daDuyet = x.status === DB_ST.OK;
     x.ten = (String(b.ten || '').trim() || mbFirstLine_(goc)).slice(0, 150); x.goc = goc; x.tep = JSON.stringify(tep);
     x.nguoiDuyetGoc = String(b.nguoiDuyetGoc || '').trim().slice(0, 100); x.bang = /^[-\w]{20,}$/.test(String(b.bang || '')) ? String(b.bang) : '';
@@ -227,7 +239,7 @@ function dbTaoLuot_(x, ban) {
   return Object.keys(DB.KENH).filter(function (k) { return ban[k] && ban[k].dang; }).map(function (k) {
     var v = ban[k], gio = dbGioVao_(v.gio);
     return { id: newId_() + k, bai: x.id, kenh: k, tieuDe: String(v.tieuDe || '').trim(), noiDung: String(v.noiDung || '').trim(), the: dbThe_(v.the).join(' '),
-      gio: gio, cach: gio ? 'Người chọn' : '', lyDo: '', status: DB_LT.CHO, soan: String(v.soan || 'Người nhập').slice(0, 40), ma: '', link: '', dangLuc: '', nhatKy: '', so: '',
+      gio: gio, cach: gio ? 'Người chọn' : '', lyDo: '', status: DB_LT.CHO, soan: String(v.soan || 'Người nhập').slice(0, 40), ma: '', link: '', dangLuc: '', nhatKy: '', so: '', hen: '',
       dong: JSON.stringify((Array.isArray(v.dongDau) ? v.dongDau : []).slice(0, 3).map(function (t) { return String(t).slice(0, 200); })) };
   });
 }
@@ -346,7 +358,7 @@ function dbDuyetVao_(x, luot, who, choPhut, mau) {
     if (l.bai !== x.id || l.status !== DB_LT.CHO) return;   // kênh đã đăng, đã chạy thử hay đang lỗi thì giữ nguyên, không xếp lại
     if (l.gio && l.gio < som) throw apiError_(DB.KENH[l.kenh] + ': giờ đăng phải sau lúc duyệt ít nhất ' + choPhut + ' phút.', 'validation');
     if (!l.gio) dbXepGio_(l, luot, mau, som);
-    l.status = DB_LT.LICH;
+    l.status = DB_LT.LICH; l.hen = dbHenDuoc_(l, dbJson_(x.tep, [])) ? 'cho' : '';
     dbNhatKy_(l, 'Duyệt: ' + who + '. Hẹn ' + dbGioChu_(l.gio) + '.');
   });
   x.status = DB_ST.OK; x.duyetBy = who; x.duyetAt = now; x.note = ''; x.van = dbVan_(x, luot);
@@ -356,6 +368,7 @@ function dbTraLai_(s, b) {
   return dbSua_(s, 'dangbai.tralai', b.id, function (x) {
     if (x.status !== DB_ST.CHO) throw apiError_('Bài không ở trạng thái chờ duyệt.', 'bad_state');
     if (b.rev && x.rev !== String(b.rev)) throw apiError_('Bài vừa được sửa. Xem lại bản mới.', 'conflict');
+    if (dbDocLuot_().some(function (l) { return l.bai === x.id && l.status === DB_LT.HEN; })) throw apiError_('Bài còn hẹn giờ trên kênh. Hủy kênh đó trước rồi trả lại.', 'bad_state');
     x.status = DB_ST.NHAP; x.note = 'Trả lại: ' + (String(b.note || '').trim().slice(0, 500) || 'không ghi lý do') + ' (' + s.name + ')'; x.rev = String((+x.rev || 0) + 1);
   });
 }
@@ -368,18 +381,20 @@ function dbHuy_(s, b) {
     if (!can_(s, 'dangbai.admin') && x.by !== s.name) throw apiError_('Bài của người khác: cần quyền Quản lý để hủy.', 'forbidden');
     var n = 0, khop = x.status === DB_ST.OK && x.van === dbVan_(x, luot);
     if (l0 && l0.status === DB_LT.XEM) throw apiError_('Chưa rõ bài đã lên ' + DB.KENH[l0.kenh] + ' hay chưa. Mở kênh xem, bấm "Đã lên" hoặc "Chưa lên" trước rồi hãy hủy.', 'bad_state');
+    var go = dbGoHet_(luot, function (l) { return l0 ? l.id === l0.id : l.bai === x.id; }, s.name);   // bài đã giao cho kênh: gỡ được trên kênh rồi mới hủy ở đây
+    if (l0 && go.loi.length) throw apiError_(go.loi.join(' '), 'bad_state');
     luot.forEach(function (l) {   // "Cần người xem" giữ nguyên: hủy đi thì nhập lại được, dễ thành hai bài trên kênh
       if (l0 ? l.id !== l0.id : l.bai !== x.id) return;
       if ([DB_LT.CHO, DB_LT.LICH, DB_LT.LOI].indexOf(l.status) < 0) return;
       l.status = DB_LT.HUY; dbNhatKy_(l, 'Hủy: ' + s.name); n++;
     });
-    if (l0 && !n) throw apiError_('Lượt này đang đăng hoặc đã xong, không hủy được nữa.', 'bad_state');
+    if (l0 && !n) throw apiError_(l0.status === DB_LT.DANG && l0.gio > nowIso_().slice(0, 16) ? 'Bài đang được gửi sang ' + DB.KENH[l0.kenh] + ' để hẹn giờ. Khoảng 10 phút nữa hủy lại giúp.' : 'Lượt này đang đăng hoặc đã xong, không hủy được nữa.', 'bad_state');
     var con = luot.filter(function (l) { return l.bai === x.id && l.status !== DB_LT.HUY; });
     if (!con.length) x.status = DB_ST.HUY;
     else if (khop) x.van = dbVan_(x, luot);  // bớt một kênh, nội dung các kênh còn lại không đổi; đã lệch từ trước (sửa thẳng trong Sheet) thì để nguyên cho bước đăng chặn lại
     dbGhiBai_(bai); dbGhiLuot_(luot);
     log_(s.name, 'dangbai.huy', x.ten + (l0 ? ' (' + DB.KENH[l0.kenh] + ')' : ''));
-    return { ok: true, huy: n, con: con.map(function (l) { return { kenh: l.kenh, status: l.status }; }) };
+    return { ok: true, huy: n, loi: go.loi, con: con.map(function (l) { return { kenh: l.kenh, status: l.status, gio: l.gio }; }) };
   } finally { lock.releaseLock(); }
 }
 
@@ -395,11 +410,12 @@ function dbSuaLuot_(s, viec, id, fn) {
 }
 
 function dbDoiGio_(s, b) {
-  return dbSuaLuot_(s, 'dangbai.doigio', b.luot, function (l) {
-    if (l.status !== DB_LT.LICH) throw apiError_('Chỉ đổi giờ được bài đang chờ đăng.', 'bad_state');
+  return dbSuaLuot_(s, 'dangbai.doigio', b.luot, function (l, luot) {
+    if (l.status !== DB_LT.LICH && l.status !== DB_LT.HEN) throw apiError_('Chỉ đổi giờ được bài đang chờ đăng.', 'bad_state');
     if (!can_(s, 'dangbai.admin') && dbTim_(dbDocBai_(), l.bai).by !== s.name) throw apiError_('Bài của người khác: cần quyền Quản lý để đổi giờ.', 'forbidden');
     var g = dbGioVao_(b.gio);
     if (!g || g < dbCong_(nowIso_(), 5)) throw apiError_('Chọn giờ sau hiện tại ít nhất 5 phút.', 'validation');
+    dbGoDuoc_(luot, function (x) { return x === l; });   // đã giao cho kênh thì gỡ lịch cũ, lượt quét tới giao lại với giờ mới
     dbNhatKy_(l, 'Đổi giờ ' + dbGioChu_(l.gio) + ' sang ' + dbGioChu_(g) + ': ' + s.name);
     l.gio = g; l.cach = 'Người chọn'; l.lyDo = '';
   });
@@ -410,7 +426,7 @@ function dbThuLai_(s, b) {
   return dbSuaLuot_(s, 'dangbai.thulai', b.luot, function (l) {
     if (l.status !== DB_LT.LOI) throw apiError_('Chỉ gửi lại được lượt đang ở trạng thái Lỗi.', 'bad_state');
     if (dbTim_(dbDocBai_(), l.bai).status !== DB_ST.OK) throw apiError_('Bài đang chờ duyệt lại. Duyệt xong rồi hãy gửi lại kênh này.', 'bad_state');
-    l.status = DB_LT.LICH; l.gio = dbCong_(nowIso_(), 5); l.cach = 'Người chọn'; l.lyDo = ''; l.ma = '';
+    l.status = DB_LT.LICH; l.gio = dbCong_(nowIso_(), 5); l.cach = 'Người chọn'; l.lyDo = ''; l.ma = ''; l.hen = '';
     dbNhatKy_(l, 'Cho gửi lại: ' + s.name);
   });
 }
@@ -422,16 +438,22 @@ function dbDaXem_(s, b) {
     if (b.len) {
       if (!/^https:\/\/\S+$/.test(String(b.link || ''))) throw apiError_('Dán link bài đã lên kênh.', 'validation');
       l.status = DB_LT.XONG; l.link = String(b.link).slice(0, 600); l.dangLuc = l.dangLuc || nowIso_();
-    } else l.status = DB_LT.LOI;
+    } else { dbChacChuaLen_(l); l.status = DB_LT.LOI; l.ma = ''; l.hen = ''; }
     dbNhatKy_(l, s.name + ' đã xem trên kênh: ' + (b.len ? 'bài đã lên' : 'bài chưa lên'));
   });
 }
 
 function dbDungBam_(s, b) {
-  if (b.on) maXoProps_().setProperty(DB.P_DUNG, JSON.stringify({ by: s.name, at: nowIso_(), lyDo: String(b.lyDo || '').trim().slice(0, 300) }));
-  else maXoProps_().deleteProperty(DB.P_DUNG);
+  var loi = [];
+  if (b.on) {
+    maXoProps_().setProperty(DB.P_DUNG, JSON.stringify({ by: s.name, at: nowIso_(), lyDo: String(b.lyDo || '').trim().slice(0, 300) }));
+    var lock = null;   // bài đã hẹn trên kênh thì gỡ ngay; gỡ chưa được thì lượt quét sau gỡ tiếp
+    try { lock = lock_(); var luot = dbDocLuot_(), go = dbGoHet_(luot, function () { return true; }, s.name + ' dừng mọi bài'); loi = go.loi; if (go.go || loi.length) dbGhiLuot_(luot); }
+    catch (e) { if (!e.code) throw e; loi = ['Chưa gỡ được bài đã hẹn trên kênh: ' + e.message]; dbGhiProp_(DB.P_KE, '0'); }
+    finally { if (lock) lock.releaseLock(); }
+  } else { maXoProps_().deleteProperty(DB.P_DUNG); dbGhiProp_(DB.P_KE, '0'); }
   log_(s.name, b.on ? 'dangbai.dung' : 'dangbai.chaylai', String(b.lyDo || ''));
-  return { ok: true, dung: dbJson_(dbProp_(DB.P_DUNG), null) };
+  return { ok: true, dung: dbJson_(dbProp_(DB.P_DUNG), null), loi: loi };
 }
 function dbCheDoBestCut_(s, b) {
   if (['duyet', 'tudong'].indexOf(b.cheDo) < 0) throw apiError_('Chế độ không hợp lệ.', 'validation');
@@ -445,13 +467,16 @@ function dbKenhThat_(s, b) {
   var lock = lock_();
   try {
     var moi = k.filter(function (x) { return !dbLaThat_(x); }), bai = dbDocBai_(), luot = dbDocLuot_(), n = 0;
+    var canLai = function (x) { return x.status === DB_ST.OK && luot.some(function (l) { return l.bai === x.id && l.status === DB_LT.LICH && moi.indexOf(l.kenh) >= 0; }); }, lai = bai.filter(canLai).map(function (x) { return x.id; });
+    dbGoDuoc_(luot, function (l) { return k.indexOf(l.kenh) < 0 || lai.indexOf(l.bai) >= 0; }, true);   // kênh sắp tắt, và bài sắp phải duyệt lại
     bai.forEach(function (x) {
-      if (x.status !== DB_ST.OK || !luot.some(function (l) { return l.bai === x.id && l.status === DB_LT.LICH && moi.indexOf(l.kenh) >= 0; })) return;
+      if (lai.indexOf(x.id) < 0) return;
       x.status = DB_ST.CHO; x.van = ''; x.note = 'Kênh chuyển sang đăng thật, cần duyệt lại.'; n++;
       luot.forEach(function (l) { if (l.bai === x.id && l.status === DB_LT.LICH) { l.status = DB_LT.CHO; l.gio = ''; l.cach = ''; l.lyDo = ''; } });
     });
-    if (n) { dbGhiBai_(bai); dbGhiLuot_(luot); }
+    if (n) dbGhiBai_(bai);
     dbGhiProp_(DB.P_THAT, k.join(','));
+    dbGhiLuot_(luot);
   } finally { lock.releaseLock(); }
   log_(s.name, 'dangbai.kenhthat', k.join(', ') || 'không kênh nào');
   return { ok: true, that: k, duyetLai: n };
@@ -522,86 +547,152 @@ function dbChonGio_(kenh, mau, som, daHen, khungs) {
 }
 
 function dbXepGio_(l, luot, mau, som) {
-  var hen = luot.filter(function (x) { return x !== l && x.kenh === l.kenh && [DB_LT.LICH, DB_LT.DANG, DB_LT.XONG, DB_LT.THU].indexOf(x.status) >= 0; })
+  var hen = luot.filter(function (x) { return x !== l && x.kenh === l.kenh && [DB_LT.LICH, DB_LT.HEN, DB_LT.DANG, DB_LT.XONG, DB_LT.THU].indexOf(x.status) >= 0; })
     .map(function (x) { return (x.dangLuc || x.gio).slice(0, 16); }).filter(Boolean);
   var c = dbChonGio_(l.kenh, mau[l.kenh], som, hen, dbKhung_(l.kenh));
   l.gio = c.gio; l.lyDo = c.lyDo; l.cach = 'Máy chọn';
 }
 
-/* ---------------- Lịch quét 5 phút: đăng ---------------- */
+/* ---------------- Hẹn giờ trên chính kênh ----------------
+ * Duyệt xong, lượt quét tới giao bài kèm giờ đăng cho Facebook, Buffer (LinkedIn); tới giờ kênh tự đăng, mình chỉ kiểm và gửi link.
+ * hen: 'cho', 'cho1', 'cho2' = sẽ giao, đã hỏng mấy lần; '' = đăng theo lượt quét như trước (video Facebook, YouTube, hỏng ba lần, bài duyệt trước bản này).
+ * Bài đã giao thì sửa, hủy, đổi giờ, dừng đều phải gỡ được trên kênh trước. Gỡ không được thì báo, giữ nguyên trạng thái. */
+
+/** Facebook: chỉ bài chữ, ảnh. Tài liệu Meta không nói rõ cách xem lại và gỡ video đã hẹn, nên video vẫn đăng theo lượt quét. */
+function dbHenDuoc_(l, tep) { return DB.HEN.indexOf(l.kenh) >= 0 && !(l.kenh === 'fb' && tep.some(function (t) { return t.loai === 'video'; })); }
+function dbCanHen_(l, now) { return l.status === DB_LT.LICH && /^cho/.test(l.hen) && dbLaThat_(l.kenh) && l.gio >= dbCong_(now, DB.HEN_SOM) && l.gio <= dbCong_(now, DB.HEN_XA); }
+function dbNenGo_(l) { return !!dbProp_(DB.P_DUNG) || !dbLaThat_(l.kenh) || l.hen === 'go'; }
+/** Gỡ mọi bài không được để kênh tự đăng nữa: đang dừng, kênh tắt đăng thật, bài phải duyệt lại trong lúc đang giao. */
+function dbGoNen_(luot, bai, chon, ai) {
+  var ok = {}; bai.forEach(function (b) { if (b.status === DB_ST.OK) ok[b.id] = 1; });
+  luot.forEach(function (l) { if (l.status === DB_LT.HEN && chon(l)) l.hen = ok[l.bai] ? (l.hen === 'go' ? 'cho' : l.hen) : 'go'; });
+  var o = dbGoHet_(luot, function (l) { return chon(l) && dbNenGo_(l); }, ai);
+  luot.forEach(function (l) { if (l.status === DB_LT.LICH && !ok[l.bai] && chon(l)) { l.status = DB_LT.CHO; l.gio = ''; } });
+  return o;
+}
+/** Gỡ trên kênh các bài đã hẹn thỏa chon, đưa về "Đã lên lịch". Chưa ghi bảng. Trả { go, loi: [câu cho người đọc] }. */
+function dbGoHet_(luot, chon, ai) {
+  var o = { go: 0, loi: [], len: 0 };
+  luot.forEach(function (l) {
+    if (l.status !== DB_LT.HEN || !chon(l)) return;
+    try {
+      if (dbGoHen_(l) === 'len') { o.len++; l.hen = 'go'; if (l.gio > nowIso_().slice(0, 16)) l.gio = nowIso_().slice(0, 16); o.loi.push(DB.KENH[l.kenh] + ': bài đã lên kênh, không gỡ ở đây được.'); return; }
+      l.status = DB_LT.LICH; l.ma = ''; l.hen = 'cho'; o.go++; dbNhatKy_(l, 'Gỡ lịch hẹn trên ' + DB.KENH[l.kenh] + (ai ? ': ' + ai : '') + '.');
+    } catch (e) { var c = dbSach_(e && e.message || e); o.loi.push(DB.KENH[l.kenh] + ': bài vẫn đang hẹn ' + dbGioChu_(l.gio) + ' trên kênh, chưa gỡ được. ' + c); dbNhatKy_(l, 'Chưa gỡ được lịch hẹn. ' + c); }
+  });
+  return o;
+}
+/** Như trên, nhưng còn bài chưa gỡ được thì dừng cả thao tác. Bài nào gỡ rồi vẫn ghi lại đúng trạng thái. */
+function dbGoDuoc_(luot, chon, keLen) {   // keLen: bài vừa lên kênh thì không vướng gì, lượt quét tới tự ghi "Đã đăng"
+  var o = dbGoHet_(luot, chon, '');
+  if (o.loi.length <= (keLen ? o.len : 0)) return;
+  dbGhiLuot_(luot);
+  throw apiError_(o.loi.join(' '), 'bad_state');
+}
+/** Người xem nói bài chưa lên: nếu từng giao hẹn giờ thì phải chắc kênh không còn giữ, kẻo gửi lại thành hai bài. */
+function dbChacChuaLen_(l) {
+  if (!l.hen) return;
+  try { if (!l.ma) l.ma = dbHenTim_(l); if (l.ma && dbGoHen_(l) === 'len') throw dbLoi_('kênh báo bài đã lên, mở kênh lấy link.', true); }
+  catch (e) { throw apiError_(DB.KENH[l.kenh] + ': ' + dbSach_(e && e.message || e), 'bad_state'); }
+}
+
+/* ---------------- Lịch quét 10 phút: giao bài, kiểm bài, đăng phần không hẹn được ---------------- */
 
 function dbQuet() {
   var now = nowIso_(), h = +now.slice(11, 13);
   maXoProps_().setProperty(DB.P_NHIP, now);   // đèn trạng thái xem lịch còn chạy không
   ttThu_(dbDoiNhip_);
-  // Việc phụ vẫn 15 phút một lần, để lượt không có bài thoát ngay: Google cho mọi lịch của một tài khoản gmail tổng 90 phút chạy mỗi ngày.
-  if (+now.slice(14, 16) % 15 < DB.QUET_PHUT) {
-    if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
-    ttThu_(dbZalo);
-  }
+  if (h >= DB.FROM_HOUR && h <= DB.TO_HOUR) ttThu_(dbBestCut_);   // bài người hẹn ngoài khung này (VD 23h) vẫn đăng đúng giờ
+  ttThu_(dbZalo);
   var ke = dbProp_(DB.P_KE);
   if (!ke || ke > now.slice(0, 16)) return;
   var t0 = Date.now();
   for (var i = 0; i < 6 && Date.now() - t0 < 200000; i++) if (!dbMotLuot_()) break;
 }
 
-/** Xử lý một lượt tới giờ. Trả false khi hết việc. */
+/** Xử lý một việc tới lượt. Trả false khi hết việc.
+ *  kieu: 'dang' đăng ngay (cách cũ) | 'hen' giao cho kênh kèm giờ | 'hoi' hỏi kết quả bài đã gửi hoặc đã hẹn | 'tim' giao mà mất trả lời, dò xem kênh đã nhận chưa */
 function dbMotLuot_() {
-  var lock = lock_(), viec = null, bai, x, that = false;
+  var lock = lock_(), viec = null, bai, x, that = false, kieu = 'dang';
   try {
-    var luot = dbDocLuot_(), now = nowIso_(), doi = false;
+    var luot = dbDocLuot_(), now = nowIso_(), doi = false, dangGiao = function (l) { return l.status === DB_LT.DANG && !l.ma && /^cho/.test(l.hen); };
     bai = dbDocBai_();
     // Lượt trước bị ngắt giữa chừng: không biết bài đã lên chưa, để người xem. Lượt chờ nền tảng xử lý (có mã) thì hỏi lại.
     luot.forEach(function (l) {
       if (l.status !== DB_LT.DANG || dbMs_(now) - dbMs_(l.dangLuc) < 20 * 60000) return;
       if (l.ma && dbMs_(now) - dbMs_(l.dangLuc) < 180 * 60000) return;
+      if (dangGiao(l) && l.gio > dbCong_(now, -20)) return;   // giao hẹn giờ mà chưa rõ kênh nhận chưa: còn dò được
       l.status = DB_LT.XEM; dbNhatKy_(l, 'Không nhận được kết quả. Mở kênh xem bài đã lên chưa.'); doi = true; dbBaoLoi_(l, bai);
     });
+    // Đang dừng mọi bài, hoặc kênh vừa tắt đăng thật, mà kênh còn giữ bài hẹn: gỡ tiếp.
+    var conHen = {}; luot.forEach(function (l) { if (l.status === DB_LT.HEN && l.gio > dbCong_(now, 2) && dbNenGo_(l) && !dbDaHoi_(l)) conHen[l.id] = 1; });
+    var go = Object.keys(conHen).length ? dbGoNen_(luot, bai, function (l) { return conHen[l.id]; }, '') : { go: 0, loi: [] };
+    if (go.go || go.loi.length) doi = true;
     var cho = null;
-    luot.some(function (l) { if (l.status === DB_LT.DANG && l.ma && !dbDaHoi_(l)) cho = l; return !!cho; });
-    if (cho) viec = cho;
+    luot.some(function (l) { if ((l.status === DB_LT.DANG && l.ma || l.status === DB_LT.HEN && l.gio < now.slice(0, 16)) && !dbDaHoi_(l)) cho = l; return !!cho; });
+    if (cho) { viec = cho; kieu = 'hoi'; }
+    else if ((viec = luot.filter(function (l) { return dangGiao(l) && dbMs_(now) - dbMs_(l.dangLuc) >= 8 * 60000 && !dbDaHoi_(l); })[0])) kieu = 'tim';
     else if (!dbProp_(DB.P_DUNG)) {
-      viec = luot.filter(function (l) { return l.status === DB_LT.LICH && l.gio <= now.slice(0, 16); }).sort(function (a, b) { return a.gio < b.gio ? -1 : 1; })[0];
+      var som = function (a, b) { return a.gio < b.gio ? -1 : 1; };
+      viec = luot.filter(function (l) { return l.status === DB_LT.LICH && l.gio <= now.slice(0, 16); }).sort(som)[0];
+      if (!viec && (viec = luot.filter(function (l) { return dbCanHen_(l, now); }).sort(som)[0])) kieu = 'hen';
       if (viec) {
         x = bai.filter(function (b) { return b.id === viec.bai; })[0]; doi = true;
         if (!x || x.status !== DB_ST.OK || !x.van || x.van !== dbVan_(x, luot)) {
           viec.status = DB_LT.XEM; dbNhatKy_(viec, 'Nội dung khác bản đã duyệt, không đăng. Mở bài, xem lại và duyệt lại.');
           if (x && x.status === DB_ST.OK) { x.status = DB_ST.CHO; x.van = ''; x.note = 'Nội dung đổi sau khi duyệt, cần duyệt lại.'; x.rev = String((+x.rev || 0) + 1);
+            dbGoNen_(luot, bai, function (l) { return l.bai === x.id; }, 'bài phải duyệt lại');
             luot.forEach(function (l) { if (l.bai === x.id && (l.status === DB_LT.LICH || l === viec)) { l.status = DB_LT.CHO; l.gio = ''; } }); dbGhiBai_(bai); }
           dbBaoLoi_(viec, bai); dbGhiLuot_(luot); return true;
         }
-        if (dbMs_(now) - dbMs_(viec.gio) > DB.TRE_PHUT * 60000) {
+        if (kieu === 'dang' && dbMs_(now) - dbMs_(viec.gio) > DB.TRE_PHUT * 60000) {
           var cu = viec.gio; dbXepGio_(viec, luot, dbMau_(), dbCong_(now, 15));
           dbNhatKy_(viec, 'Lỡ giờ ' + dbGioChu_(cu) + ', chuyển sang ' + dbGioChu_(viec.gio) + '.'); dbGhiLuot_(luot); return true;
         }
-        viec.status = DB_LT.DANG; viec.dangLuc = now; viec.ma = '';
+        viec.status = DB_LT.DANG; viec.dangLuc = now; viec.ma = ''; if (kieu === 'dang') viec.hen = '';
       }
     }
     if (doi) dbGhiLuot_(luot);
-    if (!viec) return false;
-    that = !!viec.ma || dbLaThat_(viec.kenh);   // có mã chờ nghĩa là đã gửi thật, dù kênh vừa bị tắt đăng thật
+    if (!viec) { if (!doi) dbGhiProp_(DB.P_KE, dbKe_(luot)); return false; }
+    that = kieu !== 'dang' || dbLaThat_(viec.kenh);   // đã gửi hoặc đã giao nghĩa là thật, dù kênh vừa bị tắt đăng thật
     SpreadsheetApp.flush();   // dấu "Đang đăng" phải nằm trong Sheet trước khi gọi nền tảng
   } finally { lock.releaseLock(); }
 
   x = x || bai.filter(function (b) { return b.id === viec.bai; })[0];
-  var kq, hoi = !!viec.ma, ghi = [];
-  try { kq = hoi ? dbHoi_(viec, that) : dbDang_(viec, dbJson_(x.tep, []), that, ghi); }
+  var kq, ghi = [], hoi = kieu === 'hoi' || kieu === 'tim', truoc = viec.status, ma = viec.ma;
+  try { kq = kieu === 'tim' ? dbHenDo_(viec) : kieu === 'hoi' ? (viec.status === DB_LT.HEN ? dbHenHoi_(viec) : dbHoi_(viec)) : dbDang_(viec, dbJson_(x.tep, []), that, ghi, kieu === 'hen'); }
   catch (e) { kq = hoi ? { cho: true, hut: dbSach_(e && e.message || e) } : { loi: dbSach_(e && e.message || e), chacChan: !!(e && e.chacChan) }; }
 
-  var bao = null; lock = lock_();
+  if (that && viec.kenh === 'fb' && kq.link && !kq.loi && !kq.cho) kq.an = dbFbAn_(kq.link);
+  var bao = null, xem = ''; lock = lock_();
   try {
-    var ds = dbDocLuot_(), l = dbTim_(ds, viec.id, 'lượt đăng');
-    if (kq.hut) dbNhatKy_(l, 'Chưa hỏi được kết quả: ' + kq.hut);
-    else if (kq.loi) { l.status = kq.chacChan ? DB_LT.LOI : DB_LT.XEM; dbNhatKy_(l, (kq.chacChan ? 'Chưa lên kênh. ' : 'Không chắc bài đã lên chưa, mở kênh xem. ') + kq.loi); dbBaoLoi_(l, bai); }
-    else if (kq.cho) { if (!hoi) { l.ma = kq.ma; dbNhatKy_(l, 'Đã gửi, chờ nền tảng xử lý.'); } }
-    else {
-      l.status = that ? DB_LT.XONG : DB_LT.THU; l.ma = kq.ma || l.ma; l.link = kq.link || ''; l.dangLuc = nowIso_();
-      dbNhatKy_(l, that ? 'Đã đăng.' + (kq.ghiChu ? ' ' + kq.ghiChu : '') : 'CHẠY THỬ, không gửi gì lên kênh. Gói tin sẽ gửi:\n' + ghi.join('\n'));
+    var ds = dbDocLuot_(), l = ds.filter(function (y) { return y.id === viec.id; })[0], tre = dbMs_(nowIso_()) - dbMs_(viec.gio);
+    if (!l || l.status !== truoc || l.ma !== ma) return true;   // trong lúc hỏi, bài đã được gỡ, sửa hoặc hủy
+    if (truoc === DB_LT.HEN && kq.cho) {   // tới giờ mà kênh chưa báo đã đăng: đợi thêm, quá lâu thì nhờ người xem
+      if (tre < (kq.hut ? 180 : 60) * 60000) return true;
+      l.status = DB_LT.XEM; dbNhatKy_(l, 'Quá giờ hẹn ' + Math.round(tre / 60000) + ' phút mà chưa thấy ' + DB.KENH[l.kenh] + ' báo đã đăng. Mở kênh xem.' + (kq.hut ? ' ' + kq.hut : '')); dbBaoLoi_(l, bai);
     }
+    else if (kq.hut) { dbNhatKy_(l, 'Chưa hỏi được kết quả: ' + kq.hut); dbGhiLuot_(ds); return true; }
+    else if (kq.hen) {
+      l.status = DB_LT.HEN; l.ma = kq.ma; l.dangLuc = ''; xem = kq.ghiChu || '';
+      dbNhatKy_(l, 'Đã giao cho ' + DB.KENH[l.kenh] + ', hẹn ' + dbGioChu_(l.gio) + '.' + (xem ? ' ' + xem : ''));
+      dbGoNen_(ds, dbDocBai_(), function (y) { return y === l; }, 'vừa có lệnh mới');   // người bấm dừng, tắt kênh hoặc bắt duyệt lại đúng lúc đang giao
+    }
+    else if (kq.loi && (kieu === 'hen' || kieu === 'tim')) {
+      if (!kq.chacChan) dbNhatKy_(l, 'Chưa rõ ' + DB.KENH[l.kenh] + ' đã nhận lịch chưa, lượt quét sau dò lại. ' + kq.loi);
+      else { l.hen = { cho: 'cho1', cho1: 'cho2' }[l.hen] || ''; l.status = DB_LT.LICH; l.dangLuc = ''; dbNhatKy_(l, 'Chưa hẹn được trên ' + DB.KENH[l.kenh] + '. ' + kq.loi + (l.hen ? ' Lượt quét sau thử lại.' : ' Tới giờ sẽ đăng thẳng.')); dbGoNen_(ds, dbDocBai_(), function (y) { return y === l; }, ''); }
+    }
+    else if (kq.loi) { l.status = kq.chacChan ? DB_LT.LOI : DB_LT.XEM; dbNhatKy_(l, (kq.chacChan ? 'Chưa lên kênh. ' : 'Không chắc bài đã lên chưa, mở kênh xem. ') + kq.loi); dbBaoLoi_(l, bai); }
+    else if (kq.cho) { if (hoi) return true; l.ma = kq.ma; dbNhatKy_(l, 'Đã gửi, chờ nền tảng xử lý.'); }
+    else {
+      l.status = that ? DB_LT.XONG : DB_LT.THU; l.ma = kq.ma || l.ma; l.link = kq.link || ''; l.dangLuc = truoc === DB_LT.HEN ? l.gio : nowIso_();
+      dbNhatKy_(l, that ? 'Đã đăng.' + (kq.ghiChu ? ' ' + kq.ghiChu : '') + (kq.an ? ' ' + DBK.AN : '') : 'CHẠY THỬ, không gửi gì lên kênh. Gói tin sẽ gửi:\n' + ghi.join('\n'));
+    }
+    if (kq.an && l.status === DB_LT.XONG) dbBaoLoi_(l, bai);
     dbGhiLuot_(ds); bao = l;
     log_('Ma Loa', 'dangbai.dang', DB.KENH[l.kenh] + ': ' + l.status + ' – ' + (x ? x.ten : ''));
   } finally { lock.releaseLock(); }
-  if (bao) ttThu_(function () { dbzBaoDang_(bao, x); });
+  if (bao) ttThu_(function () { if (bao.status === DB_LT.HEN && xem) dbzBaoHen_(bao, x, xem); else dbzBaoDang_(bao, x); });
   return true;
 }
 /** Mỗi lượt quét chỉ hỏi lại một bài một lần. */
