@@ -57,15 +57,12 @@ function dbzNoiNhom_(x) {
   if (cu && cu.id === x.noi) return dbzDap_(x, 'Nhóm này em nối rồi ạ, mọi người cứ gửi bài vào đây nhé.');
   dbzGhi_(DBN.P_NHOM, { id: x.noi, by: x.ng.ten, luc: nowIso_().slice(0, 16) });
   log_(x.ng.ten, 'dangbai.zalo.nhom', 'nối');
-  dbzDap_(x, 'Chào cả nhóm, em là Ma Loa, lo việc đăng bài của Marcom. Từ giờ bài chờ duyệt em gửi vào đây, không nhắn riêng nữa ạ.\n\n' + dbzHdNhom_());
+  dbzDap_(x, 'Chào cả nhóm, em là Ma Loa, lo việc đăng bài của Marcom. Từ giờ bài chờ duyệt em gửi vào đây, không nhắn riêng nữa ạ.\n\n' + dbzHuongDan_());
 }
 function dbzBoNhom_(x) {
   if (!dbzNhom_()) return dbzDap_(x, 'Em chưa nối với nhóm nào ạ.');
   maXoProps_().deleteProperty(DBN.P_NHOM); maXoProps_().deleteProperty(DBN.P_QUEN); log_(x.ng.ten, 'dangbai.zalo.nhom', 'gỡ');
   dbzDap_(x, 'Em gỡ nhóm rồi ạ. Từ giờ em nhắn riêng bài chờ duyệt cho người duyệt.');
-}
-function dbzHdNhom_() {
-  return 'Mọi người làm việc với em thế này nhé:\n• Gửi bài: tag em và dán caption, hoặc link Drive của video. Khoảng 2 đến 4 phút sau em gửi bản tóm tắt để duyệt.\n• Gửi ảnh: vào chat riêng với em, từng ảnh một theo thứ tự muốn đăng, hoặc ghi số 1, 2, 3 kèm mỗi ảnh. Lệch thứ tự thì nhắn xếp ảnh 4821: 3 1 2. Ảnh gửi trong nhóm mà không tag em thì em không thấy.\n• Duyệt: ' + (dbzTenDuyet_() || 'người duyệt') + ' trả lời tin của em là ok.\n• Cần sửa: cứ nói em sửa chỗ nào.\n• Chọn kênh: em tự xét bài hợp kênh nào, muốn khác thì nhắn thêm LinkedIn, bỏ YouTube, hoặc chỉ đăng Facebook.\n• Đọc đủ nội dung: mở link trong tin, hoặc nhắn xem 4821.\n• Đã được duyệt ở ngoài: nhắn ok 4821 - CBQL đã phê duyệt.\n• Dừng: ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn dừng kèm mã bài.\nEm chỉ thấy tin nào tag em hoặc trả lời tin của em thôi ạ.';
 }
 function dbzTenDuyet_() { var o = dbzNguoi_(); return Object.keys(o).map(function (k) { return o[k].ten; }).join(', '); }
 
@@ -154,13 +151,13 @@ function dbzHoiLai_(x, viec, d, b, lyDo) {
 /** Tin không khớp mẫu lệnh nào. */
 function dbzNoiChuyen_(x, chu, nk) {
   var r = dbzHieu_(x, chu, nk);
-  if (!r) return dbzDap_(x, x.rieng ? DBZ_HD : dbzHdNhom_());
+  if (!r) return dbzDap_(x, dbzHuongDan_());
   var ds = dbzBai_(), cho = ds.filter(function (d) { return d.cho && d.gui; }), viec = r.viec;
   if (viec === 'hoi' || viec === 'khac' || !DBN_SCHEMA.properties.viec.enum.some(function (v) { return v === viec; })) {
     var tl = String(r.traLoi || '').replace(/https?:\/\/\S+/g, '').trim().slice(0, 600);
     if (dbzHuaSuong_(tl)) { console.warn('Ma Loa Zalo: bỏ câu AI nhận việc không làm'); return dbzDap_(x, 'Việc này em chưa làm được qua Zalo ạ. ' + x.Xung + ' làm trên Tàu Marcom giúp em nhé: ' + DBZ.TRANG); }
     if (!tl && viec === 'khac') return;   // chuyện phiếm: im lặng cho đỡ tốn tin
-    return dbzDap_(x, tl || 'Em chưa hiểu ý ' + x.xung + ' lắm ạ. ' + (x.rieng ? DBZ_HD : dbzHdNhom_()));
+    return dbzDap_(x, tl || 'Em chưa hiểu ý ' + x.xung + ' lắm ạ. Cần xem các lệnh thì nhắn em "hướng dẫn" nhé.');
   }
   var y = dbzKenhY_(chu); if (viec === 'doikenh') return dbzKenhLenh_(x, chu, y, r.ma);
   if (viec === 'anh') return dbzChiAnh_(x, chu, r.ma);

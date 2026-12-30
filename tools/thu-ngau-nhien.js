@@ -29,7 +29,7 @@ const CHUYEN = {
 const CAU = [
   ['ok #', 1], ['duyệt #', 1], ['ok', 1], ['duyệt nhé', 1], ['ok # xác nhận', 1], ['đồng ý em', 1], ['đăng đi em', 1], ['đúng rồi', 1], ['ừ', 1], ['chốt nhé', 1], ['ok # nhé em', 1],
   ['chưa duyệt nhé', 0], ['đừng đăng', 0], ['khoan đã em', 0], ['ok để anh xem đã', 0], ['duyệt chưa em', 0], ['không ok', 0], ['ok # nhưng sửa dòng đầu', 0], ['mai hãy đăng', 0], ['ai duyệt bài này', 0], ['sao chưa đăng', 0], ['bài này được duyệt chưa?', 0],
-  ['trả # viết ngắn lại', 0], ['trả lại', 0], ['dừng #', 0], ['dừng', 0], ['không', 0], ['thôi', 0], ['ds', 0], ['xem #', 0], ['xem # linkedin', 0], ['bỏ YouTube #', 0], ['thêm LinkedIn', 0], ['chỉ đăng Facebook #', 0], ['đăng LinkedIn nhé', 0], ['bỏ hết các kênh', 0],
+  ['hướng dẫn', 0], ['cách gửi ảnh', 0], ['trả # viết ngắn lại', 0], ['trả lại', 0], ['dừng #', 0], ['dừng', 0], ['không', 0], ['thôi', 0], ['ds', 0], ['xem #', 0], ['xem # linkedin', 0], ['bỏ YouTube #', 0], ['thêm LinkedIn', 0], ['chỉ đăng Facebook #', 0], ['đăng LinkedIn nhé', 0], ['bỏ hết các kênh', 0],
   ['sửa # dòng đầu cho gọn', 0], ['bản LinkedIn viết lại câu cuối', 0], ['cảm ơn em', 0], ['gọi tôi là anh Nam', 0], ['ok 9999', 0], ['duyệt 0000', 0], ['', 0], ['👍', 0], ['ok'.repeat(700), 0], ['nối nhóm', 0], ['gỡ nhóm', 0], ['123456', 0], ['__proto__', 0], ['constructor #', 0], ['tạm thời chưa ok', 0], ['ok gì mà ok', 0], ['duyệt sau nhé', 0], ['chờ sếp duyệt', 0], ['hủy bài này', 0]
 ];
 const CBQL = [['ok # - CBQL đã phê duyệt', 1], ['ok # CBQL Nam đã duyệt', 1], ['ok # CBQL chưa duyệt', 0], ['ok # CBQL sẽ duyệt', 0], ['CBQL đã phê duyệt', 2]];

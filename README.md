@@ -250,6 +250,15 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.23.0 (Ma Loa: lệnh "hướng dẫn" cho bot Zalo, 30/12/2026)
+
+- Nhắn `hướng dẫn` (hoặc `cách dùng`, `lệnh`, `cú pháp`, `help`) trong nhóm hay chat riêng: bot gửi một tin đủ lệnh và hai cách gửi ảnh, kèm kênh nào đang đăng thật. Nhắn `cách gửi ảnh` thì chỉ gửi phần ảnh. Không gọi Gemini.
+- Mọi hướng dẫn lấy từ một bảng `DBZ_LENH` (DangBaiZalo.gs). Thêm lệnh thì thêm một dòng; bộ thử nhắn từng câu mẫu để hướng dẫn luôn khớp với mã.
+- Mỗi lệnh ghi y nguyên cách gõ, kèm tag bot, lấy đúng tên bot Zalo trả về. Dán lại bản hướng dẫn vào nhóm thì bot bỏ qua, không coi là bài mới.
+- Bài phải duyệt lại do vừa bật đăng thật: bot nói đúng lý do đó, không còn ghi "vừa được sửa".
+
+Đổi 3 tệp: Code, DangBaiZalo, DangBaiNhom. Không đổi trang. Quay lại: phiên bản 61.
+
 ## API 2.22.0 (Ma Loa: duyệt bản nháp qua Zalo, 30/12/2026)
 
 - Người duyệt nhắn `ok 1285` với bài đã thành bản nháp: bot nhắc bài đang là nháp, đăng kênh nào, mấy ảnh, vì sao bị trả, rồi chờ "đúng" mới lên lịch. Nháp còn thiếu nội dung thì bot nói thiếu gì. Nháp vừa đổi sau câu hỏi thì hỏi lại.
@@ -283,7 +292,7 @@ Không cần quyền Google mới. Quay lại: phiên bản 59.
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 199 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 205 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

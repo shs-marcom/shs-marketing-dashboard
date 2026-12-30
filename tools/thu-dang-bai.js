@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo', 'DangBaiNhom'];
 const MA = "var CLAUDE = { MODEL: 'x' };\n" + FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_'.split(' ');
+const XUAT = 'doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_ dbzHoiHd_ DBZ DBZ_LENH'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -338,7 +338,7 @@ ca('AI bịa mã bài: không làm gì trên bài khác khi có nhiều bài', (
 ca('Bài cần xác nhận số, nói "đăng đi": hỏi lại kèm mục cần xác nhận', () => { const x = vaoNhom({ aiFn: doan(() => ({ viec: 'duyet' })) }); x.m.dbNhapBestCut_(BC()); x.phut(); const c = st(x).find(b => b.xacNhan), m = JSON.parse(x.g.props.DB_ZALO_BAI).find(d => d.id === c.id).ma, t = x.nhom('z1', 'bài ' + m + ' đăng đi'); return /cần kiểm trước/.test(t) && x.bai(c.id).status === 'Chờ duyệt' || t; });
 ca('Người không có quyền nói "đăng đi", "dừng": không làm', () => ['duyet', 'tra', 'dung'].every(v => { const x = vaoNhom({ aiFn: doan(() => ({ viec: v })) }), r = x.nhap(); x.phut(); const t = x.nhom('la', 'bài này xử lý luôn em ơi'); return /chờ Huệ/.test(t) && x.bai(r.id).status === 'Chờ duyệt'; }));
 ca('Hỏi thông tin: trả lời theo AI, bỏ link lạ; chuyện phiếm thì im lặng', () => { const x = vaoNhom({ aiFn: doan(t => /giờ nào/.test(t) ? { viec: 'hoi', traLoi: 'Bài lên lúc 20:00 ạ. https://evil.vn/x' } : {}) }); return x.nhom('la', 'bài lên giờ nào em') === 'nh> Bài lên lúc 20:00 ạ.' && x.nhom('la', 'alo') === ''; });
-ca('Không có AI hoặc AI lỗi: mẫu lệnh vẫn chạy, câu lạ thì hướng dẫn', () => { const x = vaoNhom({ khongAI: true, aiFn: null }), r = x.nhap({ ban: { fb: { dang: true, noiDung: CAP } } }); x.phut(); const a = x.nhom('z1', 'bài hay đấy'), b = x.nhom('z1', 'ok ' + x.ma() + ' nhưng sửa dòng đầu'), s = x.bai(r.id).status; x.nhom('z1', 'ok ' + x.ma()); return /Mọi người làm việc với em/.test(a) && /chưa chắc ý/.test(b) && s === 'Chờ duyệt' && x.bai(r.id).status === 'Đã duyệt' || [a, b, s]; });
+ca('Không có AI hoặc AI lỗi: mẫu lệnh vẫn chạy, câu lạ thì hướng dẫn', () => { const x = vaoNhom({ khongAI: true, aiFn: null }), r = x.nhap({ ban: { fb: { dang: true, noiDung: CAP } } }); x.phut(); const a = x.nhom('z1', 'bài hay đấy'), b = x.nhom('z1', 'ok ' + x.ma() + ' nhưng sửa dòng đầu'), s = x.bai(r.id).status; x.nhom('z1', 'ok ' + x.ma()); return /Mọi người dùng em thế này/.test(a) && /chưa chắc ý/.test(b) && s === 'Chờ duyệt' && x.bai(r.id).status === 'Đã duyệt' || [a, b, s]; });
 
 ca('Nhờ sửa chữ: chỉ kênh được nhờ đổi, ra bản mới với mã mới, phải duyệt lại', () => { const x = vaoNhom({ aiFn: doan(() => ({ viec: 'sua' }), b => Object.assign({}, b, { linkedin: 'DÒNG ĐẦU MỚI\n\n' + b.linkedin.split('\n').slice(2).join('\n') })) }), r = x.nhap(); x.phut(); const m = x.ma(), f = luot(x.bai(r.id), 'fb').noiDung, a = x.nhom('la', 'bản LinkedIn đổi câu đầu ngắn lại giúp mình'); x.phut(); const y = x.bai(r.id); return /bản LinkedIn/i.test(a) && /Mã mới là/.test(a) && a.split('\n---\n').length === 1 && /^DÒNG ĐẦU MỚI/.test(luot(y, 'li').noiDung) && luot(y, 'fb').noiDung === f && y.status === 'Chờ duyệt' && x.ma() !== m && /sửa theo Zalo/.test(luot(y, 'li').soan) && !/sửa theo Zalo/.test(luot(y, 'fb').soan) || [a, y.luot, x.cuoi()]; });
 ca('Bản sửa theo lời nhắn: chỉ gửi lại kênh vừa đổi, vẫn duyệt được bằng mã mới', () => { const x = vaoNhom({ aiFn: doan(() => ({ viec: 'sua' }), b => Object.assign({}, b, { linkedin: 'DÒNG ĐẦU MỚI\n\nNội dung.' })) }), r = x.nhap(); x.phut(); const m = x.ma(), k = x.gui.length; x.nhom('z1', 'viết lại bản LinkedIn thật ngắn'); x.phut(); const t = x.gui.slice(k).map(y => y.text); x.nhom('z1', 'ok ' + x.ma()); return t.length === 1 && /bản LinkedIn/i.test(t[0]) && !t[0].includes(m) && /DÒNG ĐẦU MỚI/.test(t[0]) && !t[0].includes('miền Bắc từ tháng 5') && x.bai(r.id).status === 'Đã duyệt' || t; });
@@ -398,6 +398,34 @@ ca('Nói thường kèm mã của bản nháp: cũng hỏi lại rồi mới duy
   return /đang là bản nháp/.test(t) && giua === 'Nháp' && tt(x, b.id).status === 'Đã duyệt' || [t, giua, tt(x, b.id).status];
 });
 ca('Nháp: trang vẫn không duyệt thẳng được bản nháp', () => { const { x, id } = nhap3(), b = tt(x, id); return /không duyệt được/.test(loi(() => x.api('ql', 'duyet', { id, rev: b.rev }))); });
+/* Lệnh "hướng dẫn" */
+const HD = ['hướng dẫn', 'Hướng dẫn', 'huong dan', 'hướng dẫn nhé', 'cho anh xin hướng dẫn', 'hướng dẫn sử dụng', 'cách dùng', 'cách dùng bot', 'cách gửi bài', 'lệnh', 'các lệnh', 'cú pháp', 'help', 'menu', 'hướng dẫn tiêu lệnh', 'gửi lại hướng dẫn cho cả nhóm nhé', 'cập nhật hướng dẫn các lệnh, cách gửi ảnh qua Zalo hoặc trên Tàu Marcom', 'dùng bot thế nào?', 'hướng dẫn anh với'];
+ca('"hướng dẫn" nói nhiều kiểu: một tin, đủ lệnh, đủ hai cách gửi ảnh, không gọi AI', () => {
+  const x = vaoNhom({ aiFn: doan(() => ({ viec: 'hoi', traLoi: 'AI' })) }), n = goiAI(x), hong = [];
+  HD.forEach(c => { const k = x.gui.length, t = x.nhom('z1', c), g = x.gui.length - k; if (g !== 1 || !/GỬI ẢNH[\s\S]*chat riêng[\s\S]*Trên Tàu Marcom[\s\S]*DUYỆT\n• Huệ duyệt: @Bot Ma Loa SHS ok 4821[\s\S]*@Bot Ma Loa SHS ok 4821 - CBQL đã phê duyệt/.test(t) || t.length < 900 || t.length > 1900) hong.push([c, g, t.slice(0, 80)]); });
+  return !hong.length && goiAI(x) === n || [hong, goiAI(x) - n];
+});
+ca('"cách gửi ảnh": chỉ gửi phần ảnh; người gửi bài hỏi trong chat riêng cũng được', () => {
+  const x = vaoNhom(); x.nhom('la', 'chào em'); return ['cách gửi ảnh', 'gửi ảnh thế nào', 'hướng dẫn gửi ảnh qua Zalo', 'cách xếp ảnh'].every(c => [x.nhom('la', c), x.rieng('la', c)].every(t => /hai cách/.test(t) && /Trên Tàu Marcom/.test(t) && /@Bot Ma Loa SHS xếp ảnh/.test(t) && !/DUYỆT/.test(t) || (console.log(c, t), false)));
+});
+ca('Caption, câu duyệt, câu nói thường không bị hiểu nhầm là hỏi hướng dẫn', () => {
+  const m = x => x.m.dbzHoiHd_, x = vaoNhom(), nham = ['HƯỚNG DẪN MỞ TÀI KHOẢN SHS TRONG 3 PHÚT', 'Hướng dẫn nhà đầu tư đọc báo cáo', 'cách đăng bài này hay đấy', 'ok 4821', 'sửa dòng đầu', 'đăng đi em', 'gửi bài này cho anh Nam nhé', 'xếp ảnh 4821: 3 1 2', 'lệnh mua bán hôm nay', 'cách viết này ổn', 'bao giờ đăng', 'duyệt nhé', 'đăng Facebook thôi', 'xem 4821', 'thêm ảnh vào bài'].filter(c => m(x)(c));
+  return !nham.length || nham;
+});
+ca('Mọi câu mẫu trong hướng dẫn đều chạy được, không cần AI', () => {
+  const hong = [], thu = [].concat(...co3().m.DBZ_LENH.map(d => d.thu || []));
+  thu.forEach(c => { const x = co3(), b0 = JSON.stringify(st(x)[0]), t = x.nhom('z1', c.replace('4821', x.ma())); if (!t || /không tìm thấy|chưa hiểu|chưa chắc|dùng em thế này/.test(t) || !/^(ds|xem)/.test(c) && !/vẫn đang để đăng|còn mấy điểm/.test(t) && JSON.stringify(st(x)[0]) === b0) hong.push([c, t.slice(0, 160)]); });
+  return thu.length >= 11 && !hong.length || hong;
+});
+ca('Hướng dẫn ghi đúng kênh đăng thật; dán lại hướng dẫn thì bot bỏ qua', () => {
+  const x = vaoNhom(), a = x.nhom('z1', 'hướng dẫn'); x.g.props[x.m.DB.P_THAT] = 'fb,li'; const b = x.nhom('z1', 'hướng dẫn'), k = x.gui.length;
+  x.nhom('la', b.replace(/^nh> /, '')); x.nhom('z1', b.replace(/^nh> /, '')); x.phut(5);
+  return /Đang chạy thử: Facebook, YouTube, LinkedIn\./.test(a) && /Đang đăng thật: Facebook, LinkedIn\. Đang chạy thử: YouTube\./.test(b) && x.gui.length === k && !st(x).length || [a.slice(-160), b.slice(-160), x.gui.length - k, st(x).length];
+});
+ca('Bật đăng thật khi bài đã duyệt: bot nói đúng lý do phải duyệt lại', () => {
+  const x = co3(), m = x.ma(); x.nhom('z1', 'ok ' + m); x.g.props.DB_FB_TOKEN = 'T'; const k = x.gui.length; x.api('sep', 'kenhthat', { kenh: ['fb'] }); x.phut(2); const t = x.gui.slice(k).map(y => y.text).join('\n'), u = x.nhom('z1', 'ok ' + m);
+  return /cần duyệt lại vì kênh vừa bật đăng thật/.test(t) && /cần duyệt lại vì kênh/.test(u) && !/vừa được sửa/.test(t + u) || [t, u, st(x)[0].status];
+});
 ca('"đăng kèm 3 ảnh trước đó": nói thật là chưa thấy ảnh, không gọi AI, không nhận suông', () => { const x = thieu(), a = goiAI(x), t = x.nhom('la', 'đăng kèm 3 ảnh trước đó theo thứ tự đặt tên'); return /chưa có ảnh nào/.test(t) && /chat riêng/.test(t) && !/ghi nhận/.test(t) && goiAI(x) === a || t; });
 ca('AI trả lời kiểu nhận việc suông: không gửi câu đó', () => { const hua = ['Dạ em ghi nhận yêu cầu bổ sung ảnh cho bài 1285 của anh chị ạ.', 'Em sẽ báo lại Huệ ạ.', 'Vâng, em đã chuyển cho chị Huệ rồi ạ.', 'Em đang xử lý ạ.'], that = ['Bài 1285 đang chờ duyệt ạ.', 'Bài lên lúc 20:45 ạ.', 'Bài này Huệ đã duyệt lúc 18:00.', 'Em chưa thấy lịch của bài đó ạ.']; const kq = [...hua, ...that].map(c => { const x = vaoNhom({ aiFn: doan(() => ({ viec: 'hoi', traLoi: c })) }); x.nhap(); x.phut(); return x.nhom('la', 'thế còn vụ kia thì sao em').includes(c); }); return kq.join() === 'false,false,false,false,true,true,true,true' || kq; });
 ca('Duyệt bài chưa có ảnh: hỏi lại một câu, "đúng" mới lên lịch; CBQL thì không cho', () => { const x = thieu(), m = x.ma(), c = x.nhom('la', 'ok ' + m + ' - CBQL đã phê duyệt'), a = x.nhom('z1', 'ok ' + m), s = st(x)[0].status, b = x.nhom('z1', 'đúng'); return /chưa có ảnh/.test(c) && /chỉ có chữ/.test(a) && s === 'Chờ duyệt' && st(x)[0].status === 'Đã duyệt' && /sẽ đăng lúc/.test(b) || [c, a, s, b]; });
