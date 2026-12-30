@@ -262,6 +262,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 
 - Bài nhiều ảnh trên Facebook lên ngược thứ tự đã duyệt. Nay cả danh sách ảnh nằm trong một trường; đăng xong đọc lại, còn khác thì ghi vào nhật ký lượt đăng.
 - LinkedIn giữ nguyên bản Facebook đã duyệt, chỉ chỉnh nhẹ: mã bỏ emoji, địa chỉ, link, hashtag thừa (`dbLiSach_`), AI chỉ được tỉa vế thừa. Bản AI có câu nào không nằm trong caption thì bỏ (`dbLiLech_`), dùng bản làm sạch. Mẫu mức chỉnh ở `DB_LI_MAU`.
+- Mô tả YouTube theo cùng quy tắc (`dbTia_`), giữ link, bỏ link Facebook. Tiêu đề YouTube được viết lại nhưng mọi chữ và số phải có trong caption (`dbTdLech_`); không phương án nào đạt thì bắt viết lại một lần, vẫn sai thì lấy dòng đầu caption. Máy không bắt được nghĩa sai ghép từ chữ đúng, người duyệt vẫn đọc tiêu đề.
 - Hẹn giờ trên chính kênh: bài đã duyệt được giao trước cho Facebook và Buffer (LinkedIn) kèm giờ đăng, tới giờ kênh tự đăng. Trạng thái mới "Đã hẹn giờ", cột mới "Hẹn trên kênh". Hủy, sửa, đổi giờ, dừng, tắt đăng thật đều gỡ bài hẹn trên kênh trước; gỡ chưa được thì báo rõ và lượt quét sau gỡ tiếp. Video Facebook, YouTube và bài duyệt trước bản này vẫn đăng theo lượt quét. Bỏ LinkedIn khỏi hẹn giờ: sửa `DB.HEN`.
 - Lịch quét `dbQuet` 10 phút một lần để giao bài, kiểm bài, gửi link và đăng phần không hẹn được. Lượt quét đầu tiên sau khi triển khai tự đổi lịch, không phải bấm. Xem tổng thời gian chạy trong mục Lần thực thi, so với mức 90 phút mỗi ngày của tài khoản gmail.
 - Bài Facebook lên xong thì xem thử như người chưa đăng nhập (`dbFbAn_`); không xem được thì ghi nhật ký, báo mail và nhóm Zalo. Bài Top 30 ngày 30/12 chỉ người có vai trò trong app Meta thấy.
@@ -307,7 +308,7 @@ Không cần quyền Google mới. Quay lại: phiên bản 59.
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 257 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 267 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

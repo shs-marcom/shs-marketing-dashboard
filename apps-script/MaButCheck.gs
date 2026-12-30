@@ -138,6 +138,7 @@ var MB_KENH = {
     'Phần lớn người xem chưa đăng ký kênh, đến từ tìm kiếm và đề xuất: viết cho người chưa biết chương trình.',
     'Tiêu đề: chủ đề đứng đầu, tên chương trình và ngày xuống cuối. Dưới 70 ký tự, Shorts dưới 50. Dùng câu người ta gõ để tìm hoặc một điều gây tò mò nhưng đúng với video. Không viết hoa cả câu, không "[LIVESTREAM]", không emoji đầu câu.',
     'Hai dòng đầu mô tả trả lời ngay câu hỏi ở tiêu đề, nêu ai nói và chức danh. Sau đó 2–4 ý chính, rồi mới tới link.',
+    'Nội dung đã duyệt trên Facebook thì mô tả giữ nguyên ý, thứ tự và câu chữ, chỉ bỏ emoji, link Facebook và vế thừa; tiêu đề viết lại được nhưng chỉ dùng dữ kiện có trong caption.',
     'Video dài: thêm mốc chương bắt đầu từ 0:00, tên chương là câu hỏi hoặc ý chính.',
     '2–3 hashtag (YouTube chỉ hiện 3 cạnh tiêu đề). Ô thẻ từ khóa gần như không giúp xếp hạng, đừng tốn công.',
     'Ảnh bìa: mặt người nói rõ nét, nền tương phản, tối đa 5 chữ, không chép lại tiêu đề. Video ngang dùng ảnh 16:9, Shorts dùng ảnh 9:16.',
