@@ -255,7 +255,7 @@ function dbGoi_(ctx, r) {
   catch (e) { throw dbLoi_(r.viec + ': mất kết nối.', !r.cuoi); }
   try { json = JSON.parse(res.getContentText()); } catch (e) { json = null; }
   var loi = json && (json.error && (json.error.message || json.error) || json.errors && json.errors[0] && json.errors[0].message);
-  if (loi || (code >= 400) || (r.nhan && r.nhan.indexOf(code) < 0)) throw dbLoi_(r.viec + ' (HTTP ' + code + '): ' + (loi || 'không rõ lý do'), !r.cuoi || (code >= 400 && code < 500));
+  if (loi || (code >= 400) || (r.nhan && r.nhan.indexOf(code) < 0)) throw dbLoi_(r.viec + ' (HTTP ' + code + '): ' + (loi ? dbSach_(loi) : 'không rõ lý do'), !r.cuoi || (code >= 400 && code < 500));
   return { code: code, json: json || {}, head: res.getAllHeaders() };
 }
 function dbLoi_(chu, chacChan) { var e = new Error(chu); e.chacChan = !!chacChan; return e; }
