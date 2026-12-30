@@ -61,7 +61,9 @@ try {
 
   $login = Invoke-ShsApi @{ action = 'login'; key = $key }
   $key = $null
-  if ($login.user.role -ne 'admin') { throw 'Key đã lưu không phải key Admin.' }
+  # Từ 15/12/2026 vai trò đổi (Chủ hệ thống / Super Admin / Thành viên): cần quyền Quản lý ở MARCOM OVERVIEW.
+  $u = $login.user
+  if (-not ($u.owner -or $u.super -or ($u.perms -contains 'marcom.admin'))) { throw 'Key đã lưu chưa có quyền Quản lý MARCOM OVERVIEW.' }
   $token = $login.token
 
   $pd = Invoke-ShsApi @{ action = 'marcom.insight.pending'; token = $token; kinds = $Ky; force = [bool]$VietLai }
