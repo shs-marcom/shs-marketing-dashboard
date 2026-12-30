@@ -496,7 +496,8 @@ function dbzSoanSua_(g) {
   var d = dbzBai_().filter(function (y) { return y.ma === g.ma; })[0], b = d && dbDocBai_().filter(function (y) { return y.id === d.id; })[0];
   if (!b || !d.cho || b.status !== DB_ST.CHO || String(b.rev) !== g.rev) throw apiError_('bài vừa được duyệt hoặc sửa ở chỗ khác.', 'conflict');
   // Sửa đúng một chỗ là việc nhẹ: dùng model nhanh, nhiều lượt; để dành model viết hay (ít lượt, chậm) cho lúc soạn bài.
-  var conf = mbAIConf_('phanloai'); if (!conf.ok) throw apiError_('em chưa có AI để sửa.', 'config');
+  // Bảo viết lại cả bài là việc viết, không phải sửa một chỗ: dùng model tốt.
+  var conf = mbAIConf_(/viết lại/i.test(String(g.yc).normalize('NFC')) ? 'viet' : 'phanloai'); if (!conf.ok) throw apiError_('em chưa có AI để sửa.', 'config');
   var ban = dbzBanCua_(b), vao = {};
   if (ban.fb) vao.facebook = ban.fb.noiDung; if (ban.yt) { vao.youtube_tieu_de = ban.yt.tieuDe; vao.youtube_mo_ta = ban.yt.noiDung; } if (ban.li) vao.linkedin = ban.li.noiDung;
   var r = mbAI_(conf, 'low', '<bai>\n' + JSON.stringify(vao) + '\n</bai>\n<yeu_cau>\n' + g.yc + '\n</yeu_cau>', DBN_SUA, DBN_SUA_SCHEMA), doi = [];
