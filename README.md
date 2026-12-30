@@ -250,6 +250,14 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.24.0 (Ma Loa: link "Thêm ảnh", 31/12/2026)
+
+- Tin tóm tắt của bot có link thêm ảnh: mở trên điện thoại, chọn cả loạt, kéo đổi thứ tự, bỏ bớt, lưu. Bot gửi lại bài với mã mới, vẫn phải duyệt.
+- Trang mới `themanh.html` không cần key. Link có chữ ký riêng từng bài (`dbaKy_`), chỉ đụng được ảnh của đúng bài đó và chỉ khi bài đang chờ duyệt; không đọc caption, không duyệt được. Chỉ nhận JPG, PNG, tối đa 10 ảnh mỗi bài, 40 lần tải mỗi 6 giờ. Muốn hủy mọi link cũ: xóa `DB_ZALO_KHOA` rồi bấm nối Zalo lại.
+- Bài có video thì không có link này.
+
+Đổi 3 tệp: Code, DangBaiZalo, DangBaiNhom, và thêm `themanh.html`. Đưa trang lên trước, rồi mới triển khai mã. Quay lại: phiên bản 61 (đi cùng một lần với 2.23.0).
+
 ## API 2.23.0 (Ma Loa: hẹn giờ trên kênh, đúng thứ tự ảnh, LinkedIn giữ bản Facebook, lệnh "hướng dẫn", 31/12/2026)
 
 - Bài nhiều ảnh trên Facebook lên ngược thứ tự đã duyệt. Nay cả danh sách ảnh nằm trong một trường; đăng xong đọc lại, còn khác thì ghi vào nhật ký lượt đăng.
@@ -299,7 +307,7 @@ Không cần quyền Google mới. Quay lại: phiên bản 59.
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 249 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 257 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

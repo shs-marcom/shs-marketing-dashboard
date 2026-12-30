@@ -418,9 +418,10 @@ ca('Sửa chữ mà AI làm rơi nửa bài: bỏ bản đó, bài giữ nguyên
 
 console.log('— Ảnh gửi rời trong nhóm (bài thật 30/12/2026)');
 const TOP30 = 'SHS ĐƯỢC VINH DANH TOP 30 THƯƠNG HIỆU TIÊN PHONG SAO VÀNG ĐẤT VIỆT 2026\n🏆 Công ty Cổ phần Chứng khoán Sài Gòn – Hà Nội (SHS) được vinh danh trong Top 30 Thương hiệu tiên phong Sao Vàng Đất Việt 2026, đánh dấu một cột mốc ý nghĩa gần 20 năm xây dựng và phát triển.\n\nVới chủ đề “Tiên phong bứt phá”, Sao Vàng Đất Việt 2026 tôn vinh 200 thương hiệu tiêu biểu trên cả nước.\n\n#SHS';
+const linkAnh = t => (/themanh\.html#([\w-]+\.[0-9a-f]{32})/.exec(t) || [])[1] || '';
 const P = n => ({ photo_url: 'https://photo.zdn.vn/' + n + '.jpg' }), goiAI = x => x.g.goi.filter(c => /generateContent/.test(c.url)).length;
 const thieu = o => { const x = vaoNhom(o); x.nhom('la', TOP30); x.phut(3); return x; };
-ca('Bài thiếu ảnh: tin tóm tắt nói vì sao và chỉ gửi vào chat riêng', () => { const x = thieu(), t = x.cuoi(); return /chưa có ảnh, mã/.test(t) && /không tag em thì Zalo không chuyển/.test(t) && /Diễm bấm vào tên em/.test(t) && t.length < 1900 || t; });
+ca('Bài thiếu ảnh: tin tóm tắt nói vì sao và chỉ gửi vào chat riêng', () => { const x = thieu(), t = x.cuoi(); return /chưa có ảnh, mã/.test(t) && /Diễm bấm link này, chọn cả loạt ảnh/.test(t) && linkAnh(t) && /bấm vào tên em, gửi ảnh vào chat riêng/.test(t) && t.length < 1900 || t; });
 ca('Ba ảnh gửi chat riêng: tự ghép đúng bài, đúng thứ tự, giữ chữ, không gọi AI, mã mới, báo cả hai nơi', () => { const x = thieu(), b0 = st(x)[0], m0 = x.ma(), k = x.gui.length, a = goiAI(x); [1, 2, 3].forEach(n => x.rieng('la', '', P(n))); x.phut(3); const b = st(x)[0], g = x.gui.slice(k), anh = x.g.goi.filter(c => /zdn\.vn\/\d\.jpg/.test(c.url)).map(c => c.url.slice(-5, -4)).join(''); return b.tep.length === 3 && b.id === b0.id && st(x).length === 1 && anh === '123' && goiAI(x) === a && luot(b, 'li').noiDung === luot(b0, 'li').noiDung && g.length === 2 && g.some(t => t.chat_id === 'nh' && /Em ghép 3 ảnh Diễm gửi vào bài/.test(t.text) && t.text.includes('thay cho ' + m0)) && g.some(t => t.chat_id === 'la' && /Bản mới em gửi trong nhóm/.test(t.text)) && x.ma() !== m0 || [b.tep.length, anh, g]; });
 ca('Ảnh tới lệch thứ tự: xếp theo giờ gửi', () => { const x = thieu(); const goi = (n, d) => x.m.doPost({ parameter: { zalo: x.g.props.DB_ZALO_KHOA }, postData: { contents: JSON.stringify({ ok: true, result: { message: { from: { id: 'la', display_name: 'Diễm' }, chat: { id: 'la', chat_type: 'PRIVATE' }, message_id: 'q' + n, date: d, photo_url: P(n).photo_url }, event_name: 'message.image.received' } }) } }); goi(2, 200); goi(3, 300); goi(1, 100); x.phut(3); return x.g.goi.filter(c => /zdn\.vn\/\d\.jpg/.test(c.url)).map(c => c.url.slice(-5, -4)).join('') === '123'; });
 ca('Ảnh gửi chat riêng ngay sau caption trong nhóm: vào chung một bài, một tin tóm tắt', () => { const x = vaoNhom(), k = x.gui.length; x.nhom('la', TOP30); x.rieng('la', '', P(1)); x.rieng('la', '', P(2)); x.phut(3); const g = x.gui.slice(k); return st(x).length === 1 && st(x)[0].tep.length === 2 && g.length === 1 && g[0].chat_id === 'nh' && /2 ảnh/.test(g[0].text) || g; });
@@ -462,6 +463,41 @@ ca('Nói thường kèm mã của bản nháp: cũng hỏi lại rồi mới duy
   return /đang là bản nháp/.test(t) && giua === 'Nháp' && tt(x, b.id).status === 'Đã duyệt' || [t, giua, tt(x, b.id).status];
 });
 ca('Nháp: trang vẫn không duyệt thẳng được bản nháp', () => { const { x, id } = nhap3(), b = tt(x, id); return /không duyệt được/.test(loi(() => x.api('ql', 'duyet', { id, rev: b.rev }))); });
+/* Link "Thêm ảnh" (themanh.html) */
+const mo1 = o => { const x = thieu(o), link = linkAnh(x.cuoi()), goi = (v, b) => x.m.route_(Object.assign({ action: 'themanh.' + v, link }, b)), tai = (o2) => { const r = goi('mo', Object.assign({ ten: 'a.jpg', loai: 'image/jpeg', byte: 3 }, o2)); return goi('gui', { phien: r.phien, tu: 0, duLieu: 'AAAA' }).id; }; return { x, link, goi, tai }; };
+ca('Link thêm ảnh: tải 3 ảnh, xếp, lưu; bot báo đúng một tin mã mới, ghi tên người gửi, vẫn chờ duyệt', () => {
+  const { x, goi, tai } = mo1(), v = goi('xem'), a = [tai(), tai(), tai()], cu = x.ma(), k = x.gui.length, r = goi('luu', { rev: v.rev, ai: 'Diễm', tep: [a[2], a[0], a[1]].map(id => ({ id, ten: 'a.jpg', mb: 1 })) }); x.phut(3);
+  const b = st(x)[0], g = x.gui.slice(k).map(y => y.text); return !v.khoa && v.tep.length === 0 && /TOP 30/.test(v.ten) && b.status === 'Chờ duyệt' && b.tep.map(y => y.id).join() === [a[2], a[0], a[1]].join() && b.rev === r.rev && g.length === 1 && /Em ghép 3 ảnh Diễm gửi vào bài/.test(g[0]) && /3 ảnh/.test(g[0]) && linkAnh(g[0]) && x.ma() !== cu || [v, b, g];
+});
+ca('Link thêm ảnh: đổi thứ tự, bỏ bớt thì bot nói đúng việc; không đổi gì thì không nhắn', () => {
+  const { x, goi, tai } = mo1(), a = [tai(), tai(), tai()], T = ds => ds.map(id => ({ id })); goi('luu', { rev: goi('xem').rev, tep: T(a) }); x.phut(2); let k = x.gui.length;
+  const im = goi('luu', { rev: goi('xem').rev, tep: T(a) }).khong; x.phut(2); if (!im || x.gui.length !== k) return ['nhắn thừa'];
+  goi('luu', { rev: goi('xem').rev, tep: T([a[1], a[0], a[2]]) }); x.phut(2); const t1 = x.gui.slice(k).map(y => y.text).join(); k = x.gui.length; goi('luu', { rev: goi('xem').rev, tep: T([a[1]]) }); x.phut(2); const t2 = x.gui.slice(k).map(y => y.text).join();
+  return /xếp lại 3 ảnh/.test(t1) && /bỏ bớt 2 ảnh, còn 1 ảnh/.test(t2) && st(x)[0].tep.length === 1 || [t1, t2];
+});
+ca('Link thêm ảnh: sai chữ ký, link bài khác, không có link đều bị chặn; chỉ trả tên bài và ảnh', () => {
+  const { x, link, goi } = mo1(), [id, ky] = link.split('.'), v = goi('xem'); return [id + '.' + '0'.repeat(32), 'khac' + id + '.' + ky, id, '', undefined, { a: 1 }].every(l => /không đúng hoặc đã hết hiệu lực/.test(loi(() => goi('xem', { link: l })))) && Object.keys(v).sort().join() === 'anh,khoa,mb,ok,ren,rev,ten,tep,toiDa'.replace('ren,', '') && !/HOSE|Sao Vàng Đất Việt là/.test(JSON.stringify(Object.assign({}, v, { ten: '' }))) || Object.keys(v);
+});
+ca('Link thêm ảnh: không ghép được tệp lạ, video, quá 10 ảnh, bản cũ; hỏng thì bài giữ nguyên', () => {
+  const { x, goi, tai } = mo1(), r0 = goi('xem').rev, truoc = JSON.stringify(st(x)[0]), a = Array.from({ length: 11 }, () => tai()), T = ds => ds.map(id => ({ id }));
+  const l = [loi(() => goi('luu', { rev: r0, tep: T(['X'.repeat(30)]) })), loi(() => goi('mo', { ten: 'v.mp4', loai: 'video/mp4', byte: 9 })), loi(() => goi('mo', { ten: 'a.html', loai: 'text/html', byte: 9 })), loi(() => goi('luu', { rev: r0, tep: T(a) })), loi(() => goi('luu', { rev: 'cu', tep: T([a[0]]) })), loi(() => goi('luu', { rev: r0, tep: [] })), loi(() => goi('luu', { rev: r0, tep: 'x' })), loi(() => goi('duyet', {}))];
+  return l.every(Boolean) && JSON.stringify(st(x)[0]) === truoc || l;
+});
+ca('Link thêm ảnh: ảnh tải bằng link bài này không ghép được sang bài khác', () => {
+  const { x, goi, tai } = mo1(), a = tai(); x.nhom('la', TOP30.replace(/TOP 30/g, 'TOP 50').replace(/SAO VÀNG/g, 'SAO XANH') + '\nBài thứ hai, nội dung khác hẳn.'); x.phut(4); const l2 = linkAnh(x.cuoi()); const e = loi(() => goi('luu', { link: l2, rev: goi('xem', { link: l2 }).rev, tep: [{ id: a }] }));
+  return st(x).length === 2 && /chưa tải xong/.test(e) || [st(x).length, e];
+});
+ca('Link thêm ảnh: bài đã duyệt, đã hủy, nháp thì khóa và nói rõ vì sao; không tự duyệt được', () => {
+  const o = {}; ['ok', 'dừng', 'trả'].forEach(c => { const { x, goi, tai } = mo1(), a = tai(); goi('luu', { rev: goi('xem').rev, tep: [{ id: a }] }); x.phut(2); if (st(x)[0].status !== 'Chờ duyệt') return; x.nhom('z1', c + ' ' + x.ma() + (c === 'trả' ? ' sửa' : '')); o[c] = [goi('xem').khoa, loi(() => goi('mo', { ten: 'a.jpg', loai: 'image/jpeg', byte: 3 })), loi(() => goi('luu', { rev: goi('xem').rev, tep: [{ id: a }] }))]; });
+  return /đã được duyệt/.test(o.ok[0]) && /đã hủy/.test(o['dừng'][0]) && /bản nháp/.test(o['trả'][0]) && Object.keys(o).every(k => o[k].every(Boolean)) || o;
+});
+ca('Link thêm ảnh: tên người gửi bị lọc, không chèn được link hay lệnh vào tin bot', () => {
+  const { x, goi, tai } = mo1(), k = x.gui.length; goi('luu', { rev: goi('xem').rev, ai: 'Diễm https://x.vn/a?b=1 ok 1234\n@All', tep: [{ id: tai(), ten: '<img src=x>\n' }] }); x.phut(2); const t = x.gui.slice(k)[0].text.split('\n')[0]; return !/https?:|\d{4} ?@|@All|\?/.test(t.slice(0, 60)) && !/[<>]/.test(st(x)[0].tep[0].ten) || [t, st(x)[0].tep];
+});
+ca('Link thêm ảnh: bài có video không có link; quá 40 lần tải thì chặn', () => {
+  const x = vaoNhom(); x.nhap(); x.phut(); const { goi } = mo1(); let n = 0; for (let i = 0; i < 45; i++) if (!loi(() => goi('mo', { ten: 'a.jpg', loai: 'image/jpeg', byte: 3 }))) n++; return !linkAnh(x.cuoi()) && n === 40 || [x.cuoi(), n];
+});
+
 /* Lệnh "hướng dẫn" */
 const HD = ['hướng dẫn', 'Hướng dẫn', 'huong dan', 'hướng dẫn nhé', 'cho anh xin hướng dẫn', 'hướng dẫn sử dụng', 'cách dùng', 'cách dùng bot', 'cách gửi bài', 'lệnh', 'các lệnh', 'cú pháp', 'help', 'menu', 'hướng dẫn tiêu lệnh', 'gửi lại hướng dẫn cho cả nhóm nhé', 'cập nhật hướng dẫn các lệnh, cách gửi ảnh qua Zalo hoặc trên Tàu Marcom', 'dùng bot thế nào?', 'hướng dẫn anh với'];
 ca('"hướng dẫn" nói nhiều kiểu: một tin, đủ lệnh, đủ hai cách gửi ảnh, không gọi AI', () => {
@@ -470,7 +506,7 @@ ca('"hướng dẫn" nói nhiều kiểu: một tin, đủ lệnh, đủ hai cá
   return !hong.length && goiAI(x) === n || [hong, goiAI(x) - n];
 });
 ca('"cách gửi ảnh": chỉ gửi phần ảnh; người gửi bài hỏi trong chat riêng cũng được', () => {
-  const x = vaoNhom(); x.nhom('la', 'chào em'); return ['cách gửi ảnh', 'gửi ảnh thế nào', 'hướng dẫn gửi ảnh qua Zalo', 'cách xếp ảnh'].every(c => [x.nhom('la', c), x.rieng('la', c)].every(t => /hai cách/.test(t) && /Trên Tàu Marcom/.test(t) && /@Bot Ma Loa SHS xếp ảnh/.test(t) && !/DUYỆT/.test(t) || (console.log(c, t), false)));
+  const x = vaoNhom(); x.nhom('la', 'chào em'); return ['cách gửi ảnh', 'gửi ảnh thế nào', 'hướng dẫn gửi ảnh qua Zalo', 'cách xếp ảnh'].every(c => [x.nhom('la', c), x.rieng('la', c)].every(t => /ba cách/.test(t) && /Trên Tàu Marcom/.test(t) && /@Bot Ma Loa SHS xếp ảnh/.test(t) && !/DUYỆT/.test(t) || (console.log(c, t), false)));
 });
 ca('Caption, câu duyệt, câu nói thường không bị hiểu nhầm là hỏi hướng dẫn', () => {
   const m = x => x.m.dbzHoiHd_, x = vaoNhom(), nham = ['HƯỚNG DẪN MỞ TÀI KHOẢN SHS TRONG 3 PHÚT', 'Hướng dẫn nhà đầu tư đọc báo cáo', 'cách đăng bài này hay đấy', 'ok 4821', 'sửa dòng đầu', 'đăng đi em', 'gửi bài này cho anh Nam nhé', 'xếp ảnh 4821: 3 1 2', 'lệnh mua bán hôm nay', 'cách viết này ổn', 'bao giờ đăng', 'duyệt nhé', 'đăng Facebook thôi', 'xem 4821', 'thêm ảnh vào bài'].filter(c => m(x)(c));
