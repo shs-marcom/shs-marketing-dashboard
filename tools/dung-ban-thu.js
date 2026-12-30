@@ -25,6 +25,10 @@ const may = `(function () {
       var p = String(opt.payload || ''), mau = /4\\.300 MW/.test(p) ? MAU.cut : /3 CÂU NÊN HỎI/.test(p) ? MAU.anh : null;
       if (/generativelanguage/.test(url)) return mau ? { text: JSON.stringify({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify(mau) }] } }] }) } : { code: 400, text: '{}' };
       if (/upload\\/drive/.test(url)) return { head: { Location: 'gia://tep' }, text: '{}' };
+      if (/drive\\/v3\\/files\\?fields=id$/.test(url)) return { text: '{"id":"' + 'thumucgia'.repeat(3) + '"}' };
+      if (/files\\/[^?]+\\?fields=trashed/.test(url)) return { text: '{"trashed":false}' };
+      if (/files\\/[^?]+\\?fields=name/.test(url)) return { text: '{"name":"MaLoa mau.jpg","mimeType":"image/jpeg","size":"99999999"}' };   // bản thử không có ảnh thu nhỏ
+      if (/drive\\/v3\\/files\\?pageSize/.test(url)) return { text: '{"files":[]}' };
       if (url === 'gia://tep') { var r = /(\\d+)\\/(\\d+)$/.exec(opt.headers['Content-Range']); return +r[1] + 1 >= +r[2] ? { text: JSON.stringify({ id: 'tepgia' + Math.random().toString(36).slice(2, 12) + 'x'.repeat(16) }) } : { code: 308 }; }
       if (/drive/.test(url)) { var m = /bytes=(\\d+)-(\\d+)/.exec(opt.headers.Range); return { code: 206, head: { 'Content-Range': 'bytes ' + m[1] + '-' + m[2] + '/7057162' }, bytes: { length: Math.min(+m[2], 7057161) - m[1] + 1 } }; }
       return { nem: 'Bản thử không gọi mạng.' };

@@ -67,14 +67,14 @@
         setProperties: function (o) { Object.keys(o).forEach(function (k) { props[k] = String(o[k]); }); }, getKeys: function () { return Object.keys(props); } }; } },
       CacheService: { getScriptCache: function () { return {
         get: function (k) { var c = cache[k]; return c && c.h > ms() ? c.v : null; }, put: function (k, v, s) { cache[k] = { v: String(v), h: ms() + (s || 600) * 1000 }; }, remove: function (k) { delete cache[k]; } }; } },
-      LockService: { getScriptLock: function () { return { tryLock: function () { return true; }, releaseLock: function () { } }; } },
+      LockService: { getScriptLock: function () { return { tryLock: function () { return true; }, releaseLock: function () { } }; }, getUserLock: function () { return { tryLock: function () { return true; }, releaseLock: function () { } }; } },
       Utilities: {
         formatDate: function (d, tz, f) { var x = new RD(d.getTime() + (tz === 'UTC' ? 0 : 7 * 3600000)); return f.replace(/'T'/g, 'T').replace('yyyy', x.getUTCFullYear()).replace('MM', pad(x.getUTCMonth() + 1)).replace('dd', pad(x.getUTCDate())).replace('HH', pad(x.getUTCHours())).replace('mm', pad(x.getUTCMinutes())).replace('ss', pad(x.getUTCSeconds())).replace(/^H$/, x.getUTCHours()); },
         getUuid: function () { return 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return Math.floor(Math.random() * 16).toString(16); }); },
         computeDigest: function (a, s) { return sha(utf8(s)); }, DigestAlgorithm: { SHA_256: 1 }, Charset: { UTF_8: 1 }, sleep: function () { },
         base64Encode: function (s) { var b = typeof s === 'string' ? utf8(s) : s, t = ''; b.forEach(function (x) { t += String.fromCharCode(x & 255); }); return btoa(t); },
         base64Decode: function (s) { return Array.from(atob(s), function (c) { return c.charCodeAt(0); }); } },
-      UrlFetchApp: { fetch: function (url, opt) {
+      UrlFetchApp: { fetchAll: function (ds) { return ds.map(function (d) { return dich.UrlFetchApp.fetch(d.url, d); }); }, fetch: function (url, opt) {
         opt = opt || {}; var g = { url: url, opt: opt }; goi.push(g);
         var r = (cfg.mang || function () { return { code: 404, text: '' }; })(url, opt, g); if (r.nem) throw new Error(r.nem);
         var by = r.bytes || (r.text !== undefined ? utf8(r.text) : []);

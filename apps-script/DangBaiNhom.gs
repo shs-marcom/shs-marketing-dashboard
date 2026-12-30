@@ -65,7 +65,7 @@ function dbzBoNhom_(x) {
   dbzDap_(x, 'Em gỡ nhóm rồi ạ. Từ giờ em nhắn riêng bài chờ duyệt cho người duyệt.');
 }
 function dbzHdNhom_() {
-  return 'Mọi người làm việc với em thế này nhé:\n• Gửi bài: tag em và dán caption, hoặc link Drive của video. Khoảng 2 đến 4 phút sau em gửi bản tóm tắt để duyệt.\n• Gửi ảnh: vào chat riêng với em, gửi theo đúng thứ tự muốn đăng. Ảnh gửi trong nhóm mà không tag em thì em không thấy.\n• Duyệt: ' + (dbzTenDuyet_() || 'người duyệt') + ' trả lời tin của em là ok.\n• Cần sửa: cứ nói em sửa chỗ nào.\n• Chọn kênh: em tự xét bài hợp kênh nào, muốn khác thì nhắn thêm LinkedIn, bỏ YouTube, hoặc chỉ đăng Facebook.\n• Đọc đủ nội dung: mở link trong tin, hoặc nhắn xem 4821.\n• Đã được duyệt ở ngoài: nhắn ok 4821 - CBQL đã phê duyệt.\n• Dừng: ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn dừng kèm mã bài.\nEm chỉ thấy tin nào tag em hoặc trả lời tin của em thôi ạ.';
+  return 'Mọi người làm việc với em thế này nhé:\n• Gửi bài: tag em và dán caption, hoặc link Drive của video. Khoảng 2 đến 4 phút sau em gửi bản tóm tắt để duyệt.\n• Gửi ảnh: vào chat riêng với em, từng ảnh một theo thứ tự muốn đăng, hoặc ghi số 1, 2, 3 kèm mỗi ảnh. Lệch thứ tự thì nhắn xếp ảnh 4821: 3 1 2. Ảnh gửi trong nhóm mà không tag em thì em không thấy.\n• Duyệt: ' + (dbzTenDuyet_() || 'người duyệt') + ' trả lời tin của em là ok.\n• Cần sửa: cứ nói em sửa chỗ nào.\n• Chọn kênh: em tự xét bài hợp kênh nào, muốn khác thì nhắn thêm LinkedIn, bỏ YouTube, hoặc chỉ đăng Facebook.\n• Đọc đủ nội dung: mở link trong tin, hoặc nhắn xem 4821.\n• Đã được duyệt ở ngoài: nhắn ok 4821 - CBQL đã phê duyệt.\n• Dừng: ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn dừng kèm mã bài.\nEm chỉ thấy tin nào tag em hoặc trả lời tin của em thôi ạ.';
 }
 function dbzTenDuyet_() { var o = dbzNguoi_(); return Object.keys(o).map(function (k) { return o[k].ten; }).join(', '); }
 
@@ -300,7 +300,9 @@ function dbzCaption_(chu) {
   return ds.map(function (d) { return d.replace(/https:\/\/(?:drive|docs)\.google\.com\/\S+/g, '').replace(/[ \t]+$/, ''); }).filter(function (d, i) { return d.trim() || !ds[i].trim(); }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 function dbzNhanBai_(x, chu, tep, ma, them) {
-  var cap = dbzCaption_(chu), drive = dbzDrive_(chu), k = DBN.P_GOM + x.id, moi = false, coTep = tep.length || drive.length, so = '';
+  var cap = dbzCaption_(chu), drive = dbzDrive_(chu), k = DBN.P_GOM + x.id, moi = false, coTep = tep.length || drive.length, so = '', stt = /^(?:ảnh |hình )?(?:số )?(\d{1,2})\.?$/i.exec(cap);
+  // Ảnh ghi kèm số 1, 2, 3: xếp theo số đó.
+  if (stt && tep.length === 1) { tep = [Object.assign({}, tep[0], { so: +stt[1] })]; cap = ''; }
   // "ảnh cho bài 1285" kèm ảnh: ghép vào bài đó, không coi là caption.
   if (!ma && coTep && cap && cap.length < 80 && (so = (/(?:^|\D)(\d{4})(?!\d)/.exec(cap) || [])[1]) && dbzBai_().some(function (d) { return d.cho && d.ma === so; })) { ma = so; cap = ''; them = !/thay|đổi/i.test(chu); }
   // Ảnh gửi rời, không kèm chữ: bài của người này đang chờ mà thiếu ảnh thì ghép vào bài đó.
@@ -361,13 +363,33 @@ function dbzNhanRieng_(x, chu, tep) {
   if (!tep.length && dbzMaChoAnh_(x, chu)) return;
   if ((k = /^(?:sửa|thay|bản mới|sua|ban moi)\s+(\d{4})\s*[:\n]?\s*/i.exec(chu)) && dbzLaBai_(chu.slice(k[0].length), tep)) return dbzNhanBai_(x, chu.slice(k[0].length), tep, k[1]);
   if (dbzLaBai_(chu, tep)) return dbzNhanBai_(x, chu, tep, '');
+  if (dbzNoiVeAnh_(chu)) return dbzChiAnh_(x, chu, '');
   dbzDapMotLan_(x, 'rieng', 'Chào ' + dbzGoiTen_(x.ten) + ', ở đây em nhận ảnh và bài mới ạ. Gửi ảnh thì em ghép vào bài đang chờ, gửi caption thì em soạn bài rồi đưa bản tóm tắt vào nhóm. Việc khác thì nhắn em trong nhóm nhé.');
 }
 
 /* ---------------- Câu nói về ảnh: chỉ đường, không hứa suông ---------------- */
 
+/** "xếp ảnh 1285: 3 1 2", "ảnh 3 lên đầu", "ảnh 1 xuống cuối", "bỏ ảnh 2" → thứ tự mới (số bắt đầu từ 1), không phải lệnh thì null.
+ *  n: số ảnh của bài; 0 là chỉ hỏi câu này có phải lệnh không. Số không khớp số ảnh thì trả []. */
+function dbzLenhAnh_(chu, n) {
+  var t = String(chu).normalize('NFC').toLowerCase().replace(/(^|\D)\d{4}(?!\d)/g, '$1 ').trim(), k, tat = [], i;
+  for (i = 1; i <= n; i++) tat.push(i);
+  if ((k = /^(?:em )?(?:cho |đưa |chuyển |để )?ảnh (?:số |thứ )?(\d{1,2}) (?:lên |ra |xuống |làm )?(?:trước |sau |ảnh )?(đầu tiên|đầu|cuối cùng|cuối|bìa)(?: bài)?(?: tiên| cùng)?(?: (?:nhé|nha|ạ|em|giúp|đi))*[.!]*$/.exec(t))) {
+    if (!n) return [1]; i = +k[1]; if (i < 1 || i > n) return [];
+    tat.splice(i - 1, 1); return /cuối/.test(k[2]) ? tat.concat(i) : [i].concat(tat);
+  }
+  if ((k = /^(?:em )?(?:bỏ|xóa|xoá|bớt) ảnh (?:số |thứ )?(\d{1,2})(?: (?:của|ở|trong|khỏi|bài|nhé|nha|ạ|em|giúp|đi))*[.!]*$/.exec(t))) {
+    if (!n) return [1]; i = +k[1]; return i < 1 || i > n || n < 2 ? [] : tat.filter(function (x) { return x !== i; });
+  }
+  k = /^(?:em )?(?:sắp )?(?:xếp|đổi thứ tự|thứ tự|sửa thứ tự)(?: lại)?(?: thứ tự)?(?: ảnh)?(?: (?:của|cho|bài|theo|thành|là|thứ tự|lại|này))*[\s:]*((?:\d{1,2}[\s,;.>-]*)+)(?:(?:nhé|nha|ạ|em|giúp|đi)[\s.!]*)*$/.exec(t);
+  if (!k) return null;
+  var so = k[1].match(/\d+/g); if (so.length === 1 && so[0].length === n) so = so[0].split('');   // "xếp ảnh 21"
+  if (!n) return so.length > 1 || so[0].length > 1 ? [1] : null;
+  so = so.map(Number); return so.length === n && tat.every(function (x) { return so.indexOf(x) >= 0; }) ? so : [];
+}
 function dbzNoiVeAnh_(chu) {
   var t = String(chu).normalize('NFC').toLowerCase();
+  if (dbzLenhAnh_(t, 0)) return true;
   return t.length < 160 && !/câu|chữ|dòng|đoạn|tiêu đề|hashtag|caption|\?/.test(t) && /(thêm|kèm|ghép|gắn|đính|bổ sung|dùng|lấy|thay|đổi|bỏ|xóa|xoá|xếp)[^.]{0,30}(ảnh|hình|video|clip)/.test(t);
 }
 function dbzChiAnh_(x, chu, maAI) {
@@ -377,7 +399,15 @@ function dbzChiAnh_(x, chu, maAI) {
   if (!b) return dbzDap_(x, ds.length ? x.Xung + ' đang nói bài nào ạ?\n' + dbzDanhSach_() : 'Giờ không có bài nào chờ duyệt ạ.');
   var n = dbJson_(b.tep, []).length, ai = x.key ? x.Xung : dbzGoiTen_(x.ten);
   if (!n) return dbzDap_(x, 'Bài ' + d.ma + ' chưa có ảnh nào ạ. ' + dbzXinAnh_(ai));
-  dbzDap_(x, 'Bài ' + d.ma + ' đang có ' + n + ' tệp ạ. Thêm ảnh thì ' + ai + ' gửi vào chat riêng với em kèm mã ' + d.ma + '. Bỏ bớt hay xếp lại thứ tự thì làm trên Tàu Marcom giúp em: ' + dbzLink_(b));
+  var tep = dbJson_(b.tep, []), moi = tep.some(function (y) { return y.loai === 'video'; }) ? null : dbzLenhAnh_(chu, n), mau = tep.map(function (y, i) { return n - i; }).join(' ');
+  if (moi && moi.length) {
+    if (moi.length === n && moi.every(function (y, i) { return y === i + 1; })) return dbzDap_(x, 'Bài ' + d.ma + ' đang đúng thứ tự đó rồi ạ.');
+    try { dbzLuuBan_(x, b, d, dbzBanCua_(b), { xep: (moi.length < n ? 'bỏ bớt 1 ảnh, còn ' + moi.length + ' ảnh' : 'xếp lại ' + n + ' ảnh') }, moi.map(function (y) { return tep[y - 1]; })); }
+    catch (e) { return dbzDap_(x, 'Em chưa xếp lại ảnh được cho bài ' + d.ma + ' ạ. ' + dbzLoi_(e)); }
+    return dbzGui_();
+  }
+  if (moi && n > 1) return dbzDap_(x, 'Bài ' + d.ma + ' có ' + n + ' ảnh, ' + ai + ' ghi đủ số của cả ' + n + ' ảnh theo thứ tự muốn đăng giúp em, ví dụ: xếp ảnh ' + d.ma + ': ' + mau + '\nSố ảnh xem ở đây: ' + dbzLink_(b));
+  dbzDap_(x, 'Bài ' + d.ma + ' đang có ' + n + ' tệp ạ. Thêm ảnh thì ' + ai + ' gửi vào chat riêng với em kèm mã ' + d.ma + '.' + (n > 1 && moi !== null || n > 1 && !tep.some(function (y) { return y.loai === 'video'; }) ? ' Đổi thứ tự thì nhắn: xếp ảnh ' + d.ma + ': ' + mau + '. Bỏ một ảnh thì nhắn: bỏ ảnh 2 bài ' + d.ma + '.' : '') + '\nXem số ảnh hoặc kéo ảnh trên Tàu Marcom: ' + dbzLink_(b));
 }
 /** AI tự nhận việc ("em ghi nhận", "em sẽ thêm") trong khi không có mã nào làm việc đó: không cho gửi. */
 function dbzHuaSuong_(t) {
@@ -412,7 +442,7 @@ function dbzSoanHet_() {
 function dbzNguoiGui_(g) { return { id: 'zalo', name: (g.ten || 'Người gửi').slice(0, 60) + ' (Zalo)', zalo: true }; }
 
 function dbzSoanBai_(g) {
-  var tep = g.tep.slice().sort(function (a, b) { return (a.d || 0) - (b.d || 0); }).map(dbzKeoTep_).concat(g.drive.map(dbzTepDrive_)), goc = g.chu, id = '', rev = '';
+  var tep = g.tep.slice().sort(function (a, b) { return (a.so || 99) - (b.so || 99) || (a.d || 0) - (b.d || 0); }).map(dbzKeoTep_).concat(g.drive.map(dbzTepDrive_)), goc = g.chu, id = '', rev = '';
   if (g.ma) {
     var d = dbzBai_().filter(function (y) { return y.ma === g.ma; })[0], cu = d && dbDocBai_().filter(function (y) { return y.id === d.id; })[0];
     if (!cu || [DB_ST.CHO, DB_ST.NHAP].indexOf(cu.status) < 0) throw apiError_('Bài mã ' + g.ma + ' đã duyệt hoặc đã hủy, gửi thành bài mới.', 'bad_state');

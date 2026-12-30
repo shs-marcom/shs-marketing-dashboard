@@ -250,6 +250,16 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.21.0 (Ma Loa: xem trước đủ ảnh, xếp thứ tự ảnh, thư mục Drive, 30/12/2026)
+
+- Xem trước hiện đủ ảnh theo lưới gần giống Facebook, LinkedIn, bấm để phóng to. Người duyệt mở bài ở máy khác cũng thấy ảnh: `dangbai.tep.xem` trả ảnh thu nhỏ, chỉ của tệp do Ma Loa tải lên.
+- Cột nhập có ảnh nhỏ đánh số, kéo hoặc bấm mũi tên để đổi thứ tự. Chọn nhiều tệp một lúc thì xếp theo tên tệp.
+- Trong Zalo: `xếp ảnh 1285: 3 1 2`, `ảnh 3 lên đầu`, `bỏ ảnh 2`, hoặc ghi số kèm từng ảnh lúc gửi. Không gọi AI. Số không khớp thì bot hỏi lại.
+- Tệp vào thư mục `Ma Loa/2026-12` trên Drive của Marcom (`DB_THU_MUC` tự ghi). Lần đầu gom các tệp `MaLoa ...` đang nằm ngoài cùng. Thư mục trục trặc thì tệp vào thẳng Drive như cũ.
+- Sửa bài đang chờ duyệt rồi lưu thì vẫn chờ duyệt. Bản nháp nằm đầu trang. Thông báo không che nút Duyệt. Bot gặp bản nháp thì gửi kèm link mở bài.
+
+Không cần quyền Google mới. Quay lại: phiên bản 59.
+
 ## API 2.20.0 (Ma Loa: nhận ảnh gửi rời, không hứa suông, sửa lỗi tìm bằng thử ngẫu nhiên, 30/12/2026)
 
 - Zalo chỉ chuyển cho bot tin có tag bot, nên ảnh gửi rời trong nhóm không tới. Người từng tag bot trong nhóm được gửi ảnh, hoặc cả bài, vào chat riêng với bot: ảnh tự ghép vào bài đang thiếu ảnh của người đó, xếp theo giờ gửi, giữ nguyên chữ, không gọi AI. Bản tóm tắt vẫn vào nhóm, duyệt vẫn trong nhóm (`DB_ZALO_QUEN`, xóa khi gỡ nhóm).
@@ -264,7 +274,7 @@ Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` 
 Trạng thái của một bài, các điều luôn phải đúng và danh sách lỗi đã sửa: [tools/MA-LOA-TRANG-THAI.md](tools/MA-LOA-TRANG-THAI.md).
 
 ```
-node tools/thu-dang-bai.js                      # 182 ca viết tay, dưới 5 giây
+node tools/thu-dang-bai.js                      # 192 ca viết tay, dưới 5 giây
 node tools/thu-ngau-nhien.js                    # 500 chuỗi thao tác bất kỳ, khoảng 15 giây
 node tools/thu-ngau-nhien.js --lai 1234         # xem lại đúng chuỗi số 1234
 ```

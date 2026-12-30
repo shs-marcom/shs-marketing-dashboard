@@ -1,6 +1,6 @@
 # Ma Loa: trạng thái và những điều luôn phải đúng
 
-Viết ngày 29/12/2026, theo mã API 2.20.0. `tools/thu-ngau-nhien.js` kiểm đúng những gì ghi ở đây sau mỗi bước.
+Viết ngày 29/12/2026, theo mã API 2.21.0. `tools/thu-ngau-nhien.js` kiểm đúng những gì ghi ở đây sau mỗi bước.
 
 ## Một bài
 
