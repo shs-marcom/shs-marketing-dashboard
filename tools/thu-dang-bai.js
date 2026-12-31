@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const giaLap = require('./gia-lap-google.js'), DIR = path.join(__dirname, '../apps-script');
 const FILES = ['Code', 'TuDong', 'MaBut', 'MaButAI', 'MaButHoc', 'MaButCheck', 'MaXo', 'MaCat', 'TrangThai', 'DangBai', 'DangBaiKenh', 'DangBaiZalo', 'DangBaiNhom'];
 const MA = "var CLAUDE = { MODEL: 'x' };\n" + FILES.map(f => fs.readFileSync(path.join(DIR, f + '.gs'), 'utf8')).join('\n');
-const XUAT = 'dbTia_ dbTdLech_ dbzNhan_ dbDocBai_ dbGhiBai_ dbLiSach_ dbLiLech_ DB_LI_MAU DB_SYSTEM dbFbLink_ dbBatLich dbTatLich doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_ dbzHoiHd_ DBZ DBZ_LENH'.split(' ');
+const XUAT = 'dbTia_ dbTdLech_ dbzNhan_ dbDocBai_ dbGhiBai_ dbLiSach_ dbLiLech_ DB_LI_MAU DB_SYSTEM dbFbLink_ dbBatLich dbTatLich doPost route_ dbQuet dbSang dbDo_ dbDeXuat_ dbNhapBestCut_ dbChonGio_ dbKiem_ dbSoan_ dbChuanBi dbMau_ dbDocLuot_ dbDocBai_ dbGhiLuot_ DB DBK permsOf_ hashKey_ dbHoa_ dbTieuDeHoa_ dbSoiFacebook dbThuViet dbGiuDau_ dbBoMoc_ dbBoLink_ dbTheSach_ dbZalo dbzKenhY_ dbzKenhDan_ dbzRoDuyet_ dbzLenhAnh_ dbzBoTag_ dbzCaption_ dbzLaBai_ dbzHoiHd_ DBZ DBZ_LENH dbzGioY_ nowIso_'.split(' ');
 
 const CAP = `NĂM 2027 CÓ THIẾU ĐIỆN KHÔNG?
 
@@ -271,10 +271,10 @@ console.log('— Duyệt qua bot Zalo');
 const TK = '123456:' + 'Z'.repeat(40);
 function zalo(o) {
   o = o || {}; const gui = [], dat = []; let n = 0, tepSo = 0;
-  const x = may({ ai: o.khongAI ? undefined : [o.aiLuon || AI_TOT], aiFn: o.aiFn, diaChi: o.diaChi, props: Object.assign({ DB_ZALO_TOKEN: TK }, o.props), mang(url, opt) {
+  const x = may({ ai: o.khongAI ? undefined : [o.aiLuon || AI_TOT], aiFn: o.aiFn, diaChi: o.diaChi, props: Object.assign({ DB_ZALO_TOKEN: TK }, o.props), mang(url, opt, g) {
     if (/zdn\.vn/.test(url)) return { code: 200, bytes: /png/.test(url) ? [0x89, 0x50, 1, 2] : /la/.test(url) ? [1, 2, 3] : [-1, -40, 1, 2, 3] };
     if (/upload\/drive/.test(url)) return { code: 200, head: { Location: 'https://www.googleapis.com/len/1' } }; if (/googleapis\.com\/len/.test(url)) return { code: 200, text: '{"id":"' + 'Z'.repeat(30) + (++tepSo) + '"}' };
-    const v = /zaloplatforms\.com\/bot(.+)\/(\w+)$/.exec(url), p = JSON.parse(opt.payload || '{}'); if (!v) return { nem: 'lạ ' + url };
+    const v = /zaloplatforms\.com\/bot(.+)\/(\w+)$/.exec(url); if (!v) return o.mang ? o.mang(url, opt, g) : { nem: 'lạ ' + url }; const p = JSON.parse(opt.payload || '{}');
     if (o.hong) return o.hong(v[2]);
     if (v[1] !== TK) return { text: '{"ok":false,"error_code":401,"description":"Unauthorized"}' };
     if (v[2] === 'getMe') return { text: '{"ok":true,"result":{"id":"1","account_name":"bot.x","display_name":"Bot Ma Loa SHS"}}' };
@@ -517,7 +517,7 @@ ca('Caption, câu duyệt, câu nói thường không bị hiểu nhầm là h�
 });
 ca('Mọi câu mẫu trong hướng dẫn đều chạy được, không cần AI', () => {
   const hong = [], thu = [].concat(...co3().m.DBZ_LENH.map(d => d.thu || []));
-  thu.forEach(c => { const x = co3(), b0 = JSON.stringify(st(x)[0]), t = x.nhom('z1', c.replace('4821', x.ma())); if (!t || /không tìm thấy|chưa hiểu|chưa chắc|dùng em thế này/.test(t) || !/^(ds|xem)/.test(c) && !/vẫn đang để đăng|còn mấy điểm/.test(t) && JSON.stringify(st(x)[0]) === b0) hong.push([c, t.slice(0, 160)]); });
+  thu.forEach(c => { const x = co3(); if (/đổi giờ|đăng ngay/.test(c)) x.nhom('z1', 'ok ' + x.ma()); const b0 = JSON.stringify(st(x)[0]), t = x.nhom('z1', c.replace('4821', x.ma())); if (!t || /không tìm thấy|chưa hiểu|chưa chắc|dùng em thế này/.test(t) || !/^(ds|xem)/.test(c) && !/vẫn đang để đăng|còn mấy điểm/.test(t) && JSON.stringify(st(x)[0]) === b0) hong.push([c, t.slice(0, 160)]); });
   return thu.length >= 11 && !hong.length || hong;
 });
 ca('Hướng dẫn ghi đúng kênh đăng thật; dán lại hướng dẫn thì bot bỏ qua', () => {
@@ -611,6 +611,31 @@ ca('Bài đã xóa trên kênh: ghi nhận từng kênh, xong nhập lại đún
   return dau.includes('Đã đăng') && /Trùng với bài.*Đã xóa trên kênh/.test(a) && !b && k === n && x.bai(r.id).status === 'Đã hủy' || [dau, a, b, n, k, l().map(y => y.status)]; });
 ca('Bài đã đăng: hủy thường hoặc hủy cả bài không làm mất ghi nhận "Đã đăng"', () => { const { x, r, l } = XOA(), y = l().find(z => z.status === 'Đã đăng'), a = loi(() => x.api('ql', 'huy', { luot: y.id })), b = loi(() => x.api('ql', 'huy', { id: r.id, daXoa: true })); return /không hủy được/.test(a) && l().find(z => z.id === y.id).status === 'Đã đăng' || [a, b, l().map(z => z.status)]; });
 ca('Chỉ xóa một kênh: kênh còn lại vẫn tính trùng', () => { const { x, l } = XOA(), ds = l().filter(z => z.status === 'Đã đăng'); if (ds.length < 2) return ds.length; x.api('ql', 'huy', { luot: ds[0].id, daXoa: true }); return /Trùng với bài/.test(loi(() => x.nhap({ tep: [ANH] }))); });
+
+console.log('— Đổi giờ đăng bằng một câu (bài thật 31/12/2026)');
+const daLich = o => { const x = vaoNhom(o), r = x.nhap(); x.phut(); const ma = x.ma(); x.nhom('z1', 'ok ' + ma); return { x, r, ma, l: () => x.bai(r.id).luot, nay: () => x.m.nowIso_().slice(0, 16) }; };
+ca('Hiểu giờ trong câu nói thường', () => {
+  const { x, nay } = daLich(), n = nay(), D = k => new Date(Date.parse(n + 'Z') + k * 864e5).toISOString().slice(0, 10), G = c => { const y = x.m.dbzGioY_(c); return y && (y.gio || (y.ngay ? 'ngay' : y.qua ? 'qua' : y.mo ? 'mo' : '?')) + (y.kenh.length ? ' ' + y.kenh.join() : ''); };
+  const ds = [['đổi giờ 2518 23h30', D(0) + 'T23:30'], ['đổi giờ 2518 23:30', D(0) + 'T23:30'], ['đăng Facebook lúc 9h sáng mai nhé', D(1) + 'T09:00 fb'], ['2518 đăng 8h tối mai', D(1) + 'T20:00'], ['đổi giờ LinkedIn 2518 sang 3h chiều mai', D(1) + 'T15:00 li'], ['đăng lúc 8h rưỡi sáng mai', D(1) + 'T08:30'],
+    ['chuyển sang 14g15 ngày kia', D(2) + 'T14:15'], ['đăng 10h 15/3', '2027-03-15T10:00'], ['đăng sớm nhé', 'ngay'], ['đăng ngay 2518', 'ngay'], ['đăng sớm nhất có thể', 'ngay'], ['đăng Facebook ngay nhé', 'ngay fb'], ['đăng liền đi em', 'ngay'], ['đổi giờ 2518', 'mo'], ['đăng 12h đêm nay', 'mo'], ['đăng 25h', 'mo'], ['đăng 9h sáng thứ hai', 'mo'], ['đổi giờ 2518 1h', 'qua'],
+    ['đăng đi em', null], ['ok 2518', null], ['mấy giờ đăng', null], ['bao giờ đăng thế', null], ['đừng đăng sớm', null], ['chưa đăng ngay đâu', null], ['đăng sớm quá', null], ['đăng rồi à?', null], ['tối nay đăng nhé', null], ['sửa giờ sự kiện thành 9h', null], ['thêm LinkedIn', null], ['khoan đăng 9h', null]];
+  const sai = ds.map(d => [d[0], d[1], G(d[0])]).filter(d => d[1] !== d[2]), a = x.m.dbzGioY_('30 phút nữa đăng nhé').gio, b = x.m.dbzGioY_('đăng sau 2 tiếng nhé').gio, h = (t, p) => new Date(Date.parse(n + 'Z') + p * 6e4).toISOString().slice(0, 16) === t;
+  return !sai.length && h(a, 30) && h(b, 120) || [n, sai, a, b]; });
+ca('Đúng ca thật: "ok mã" rồi "đăng sớm nhé" thì bot hỏi lại, "đúng" là đổi hết các kênh', () => { const { x, l, nay } = daLich(), cu = l().map(y => y.gio).join(), a = x.nhom('z1', 'đăng sớm nhé'), giu = l().map(y => y.gio).join() === cu, b = x.nhom('z1', 'đúng'), han = new Date(Date.parse(nay() + 'Z') + 7 * 6e4).toISOString().slice(0, 16);
+  return giu && /đăng ngay bây giờ/.test(a) && /đang hẹn/.test(a) && /đăng ngay rồi/.test(b) && l().every(y => y.gio <= han && y.status === 'Đã lên lịch') || [cu, a, b, l().map(y => y.gio)]; });
+ca('"đổi giờ mã 23h30" và "đăng ngay mã": làm luôn, không hỏi; chỉ kênh được nhắc tới đổi giờ', () => { const { x, ma, l } = daLich(), li = () => l().find(y => y.kenh === 'li').gio, l0 = li(), a = x.nhom('z1', 'đổi giờ Facebook ' + ma + ' 23h30'), f = l().find(y => y.kenh === 'fb').gio, giu = li() === l0, b = x.nhom('z1', 'đăng ngay ' + ma);
+  return /Facebook lên lúc 23:30/.test(a) && /T23:30$/.test(f) && giu && /đăng ngay rồi/.test(b) && li() < l0 || [a, f, b]; });
+ca('"ok mã đăng 23h30": duyệt và đặt giờ trong một câu', () => { const x = vaoNhom(), r = x.nhap(); x.phut(); const t = x.nhom('z1', 'ok ' + x.ma() + ' đăng lúc 23h30 nhé'), b = x.bai(r.id); return b.status === 'Đã duyệt' && b.luot.every(l => /T23:30$/.test(l.gio)) || [t, b.status, b.luot.map(l => l.gio)]; });
+ca('Chưa duyệt mà "đổi giờ", người không có quyền, giờ đã qua, từ chối: không đổi gì', () => { const x = vaoNhom(), r = x.nhap(); x.phut(); const m = x.ma(), a = x.nhom('z1', 'đăng ngay ' + m), s1 = x.bai(r.id).status; const y = daLich(), g0 = y.l().map(z => z.gio).join(), b = y.x.nhom('la', 'đổi giờ ' + y.ma + ' 23h30'), c = y.x.nhom('z1', 'đổi giờ ' + y.ma + ' 1h'); y.x.nhom('z1', 'đăng sớm nhé'); const d = y.x.nhom('z1', 'thôi');
+  return /chưa duyệt/.test(a) && s1 === 'Chờ duyệt' && /phải chờ/.test(b) && /đã qua/.test(c) && /để nguyên/.test(d) && y.l().map(z => z.gio).join() === g0 || [a, s1, b, c, d]; });
+ca('Còn bài chờ duyệt: "đăng ngay nhé" không tự đổi giờ bài đã lên lịch', () => { const y = daLich({ aiFn: doan(() => ({ viec: 'duyet' })) }), g0 = y.l().map(z => z.gio).join(); y.x.nhap({ them: { goc: CAP.replace('NĂM 2027', 'BÀI KHÁC HẲN') + ' khác', tep: [Object.assign({}, VID, { id: 'C'.repeat(33) })] } }); y.x.phut(); y.x.nhom('z1', 'đăng ngay nhé'); return y.l().map(z => z.gio).join() === g0; });
+ca('Bài đã giao hẹn giờ cho Facebook, Buffer: gỡ lịch cũ, đăng đúng một lần theo giờ mới', () => { const nt = nenTang(), x = vaoNhom({ props: that, mang: nt }), r = x.nhap({ ban: HTAM, them: { tep: [] } }); x.phut(); const m = x.ma(), l = () => x.bai(r.id).luot.map(z => z.kenh + ':' + z.status).join(); x.nhom('z1', 'ok ' + m); x.chay(20);
+  const hen = l(), con = nt.hen.con().length, t = x.nhom('z1', 'đăng ngay ' + m), sau = l(), het = nt.hen.con().length; x.chay(40); const cuoi = l(), hd = Object.keys(nt.hen.ds).length;
+  return hen === 'fb:Đã hẹn giờ,li:Đã hẹn giờ' && con === 2 && /đăng ngay rồi/.test(t) && sau === 'fb:Đã lên lịch,li:Đã lên lịch' && het === 0 && cuoi === 'fb:Đã đăng,li:Đã đăng' && nt.thang === 1 && !nt.hen.con().length || [hen, con, t, sau, het, cuoi, nt.thang, hd, x.bai(r.id).luot.map(z => z.nhatKy)]; });
+ca('Kênh không cho gỡ lịch cũ: giữ giờ cũ, báo rõ, không gửi thêm bài', () => { const nt = nenTang(k => /-go$/.test(k) && { code: 500, text: '{"error":{"message":"x"}}' }), x = vaoNhom({ props: that, mang: nt }), r = x.nhap({ ban: HTAM, them: { tep: [] } }); x.phut(); const m = x.ma(); x.nhom('z1', 'ok ' + m); x.chay(20); const g0 = x.bai(r.id).luot.map(z => z.gio).join(), t = x.nhom('z1', 'đăng ngay ' + m), sau = x.bai(r.id).luot.map(z => z.status).join();
+  return /chưa đổi được/.test(t) && !/đăng ngay rồi/.test(t) && sau === 'Đã hẹn giờ,Đã hẹn giờ' && x.bai(r.id).luot.map(z => z.gio).join() === g0 && !nt.thang || [t, sau, nt.thang]; });
+
+ca('Facebook đang được giao dở mà nhắn "đăng ngay": báo rõ, không lặng lẽ bỏ qua', () => { const nt = nenTang(k => k === 'fb-hen' && { nem: 'timeout' }), x = vaoNhom({ props: that, mang: nt }), r = x.nhap({ ban: HTAM, them: { tep: [] } }); x.phut(); const m = x.ma(); x.nhom('z1', 'ok ' + m); x.chay(10); const s = x.bai(r.id).luot[0].status, t = x.nhom('z1', 'đăng ngay ' + m); return s === 'Đang đăng' && /Facebook em đang gửi sang kênh/.test(t) && /LinkedIn lên trong/.test(t) || [s, t]; });
 
 console.log(hong ? hong + '/' + dem + ' ca HỎNG' : 'Tất cả ' + dem + ' ca đạt');
 process.exit(hong ? 1 : 0);
