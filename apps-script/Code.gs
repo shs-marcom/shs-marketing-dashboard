@@ -21,7 +21,7 @@
  * Mất key chủ: chạy hàm taoLaiKeyChu() trong trình soạn thảo Apps Script.
  */
 
-var API_VERSION = '2.22.0';
+var API_VERSION = '2.24.0';
 var TZ = 'Asia/Ho_Chi_Minh';
 var SESSION_SECONDS = 21600; // 6 giờ (mức tối đa của CacheService)
 
@@ -141,6 +141,8 @@ function route_(b) {
   if (action === 'ping') return { ok: true, version: API_VERSION };
 
   if (action.indexOf('maxo.bot.') === 0 && b.botToken) return maXoBotRoute_(action, b); // Ma Xó tự gọi bằng phiên riêng (MaXo.gs)
+
+  if (action.indexOf('themanh.') === 0) return dbaRoute_(action, b); // link "Thêm ảnh" trong tin bot Zalo: không cần key, chỉ đụng được ảnh của đúng một bài chờ duyệt (DangBaiNhom.gs)
 
   var s = requireSession_(b.token);
   if (action.indexOf('maxo.') === 0) { requirePerm_(s, 'maxo'); return maXoRoute_(action, s, b); } // trang Ma Xó

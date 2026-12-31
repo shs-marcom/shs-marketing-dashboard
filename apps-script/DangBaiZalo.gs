@@ -27,10 +27,49 @@ var DBZ = {
   URL: 'https://bot-api.zaloplatforms.com/bot',
   TRANG: 'https://shs-marcom.github.io/shs-marketing-dashboard/dangbai.html',
   DAI: 1900,                    // Zalo nhận tối đa 2.000 ký tự một tin
+  P_NHAC: 'DB_ZALO_NHAC',       // "2026-12:nhac": tháng này đã nhắc tới mức nào
+  HAN_NHAC: 0.8, HAN_CHAN: 0.95,
   HAN: 3000,                    // gói Basic miễn phí: số tin mỗi tháng
   NHO: 60                       // số mã giữ lại để trả lời "bài này đã xử lý"
 };
-var DBZ_HD = 'Cứ nhắn em như nhắn đồng nghiệp là được, em chưa chắc thì em hỏi lại. Muốn nhanh thì có mấy câu này ạ:\n• ok 4821: duyệt bài mã 4821\n• trả 4821 kèm lý do: gửi lại người nhập\n• dừng 4821: không đăng bài đó nữa\n• xem 4821: em gửi đủ nội dung các bản\n• ds: các bài đang chờ';
+/* Hướng dẫn dùng bot: MỘT nguồn chữ duy nhất, dùng cho lệnh "hướng dẫn", lúc nối nhóm, lúc nối tài khoản và lúc AI không trả lời được.
+ * Thêm lệnh mới cho bot thì thêm một dòng ở đây. thu: câu mẫu, tools/thu-dang-bai.js nhắn thử từng câu để chắc hướng dẫn khớp với mã.
+ * {@}: tên bot có tag; {duyet}: tên người duyệt; anh: 1 = dòng về ảnh, nhắn "cách gửi ảnh" thì chỉ gửi các dòng này. */
+var DBZ_LENH = [
+  { nhom: 'GỬI BÀI', chu: '{@} rồi dán caption, có video thì dán thêm link Drive. Khoảng 2 đến 4 phút sau em gửi tóm tắt kèm mã bài.' },
+  { nhom: 'GỬI ẢNH', anh: 1, chu: 'Nhanh nhất: bấm link thêm ảnh trong tin của em, chọn cả loạt, kéo để đổi thứ tự rồi lưu. Không cần key.' },
+  { nhom: 'GỬI ẢNH', anh: 1, chu: 'Qua Zalo: bấm vào tên em, gửi vào chat riêng, từng ảnh một theo thứ tự muốn đăng.' },
+  { nhom: 'GỬI ẢNH', anh: 1, chu: 'Trên Tàu Marcom: mở link trong tin của em, kéo ảnh vào ô "Ảnh hoặc video", kéo ảnh nhỏ để đổi thứ tự, xong bấm lưu.' },
+  { nhom: 'GỬI ẢNH', anh: 1, chu: 'Đổi thứ tự: {@} xếp ảnh 4821: 3 1 2', thu: ['xếp ảnh 4821: 3 1 2'] },
+  { nhom: 'GỬI ẢNH', anh: 1, chu: 'Bỏ một ảnh: {@} bỏ ảnh 2 bài 4821', thu: ['bỏ ảnh 2 bài 4821'] },
+  { nhom: 'XEM, SỬA', chu: 'Các bài đang chờ: {@} ds', thu: ['ds'] },
+  { nhom: 'XEM, SỬA', chu: 'Đọc đủ nội dung: {@} xem 4821', thu: ['xem 4821'] },
+  { nhom: 'XEM, SỬA', chu: 'Sửa chữ: {@} sửa 4821: bỏ câu cuối' },
+  { nhom: 'XEM, SỬA', chu: 'Thêm kênh: {@} thêm LinkedIn 4821', thu: ['thêm LinkedIn 4821'] },
+  { nhom: 'XEM, SỬA', chu: 'Bớt kênh: {@} chỉ đăng Facebook 4821', thu: ['chỉ đăng Facebook 4821', 'bỏ YouTube 4821'] },
+  { nhom: 'DUYỆT', chu: '{duyet} duyệt: {@} ok 4821', thu: ['ok 4821'] },
+  { nhom: 'DUYỆT', chu: '{duyet} trả lại: {@} trả 4821 viết ngắn lại', thu: ['trả 4821 viết ngắn lại'] },
+  { nhom: 'DUYỆT', chu: '{duyet} dừng đăng: {@} dừng 4821', thu: ['dừng 4821'] },
+  { nhom: 'DUYỆT', chu: 'CBQL đã duyệt ở ngoài: {@} ok 4821 - CBQL đã phê duyệt', thu: ['ok 4821 - CBQL đã phê duyệt'] }
+];
+/** chiAnh: chỉ phần gửi ảnh. Luôn dưới 1.900 ký tự để vừa một tin. Zalo chỉ chuyển cho bot tin trong nhóm có tag thật hoặc trả lời tin của bot. */
+function dbzHuongDan_(chiAnh) {
+  var truoc = '', that = [], thu = [], ten = dbzTen_() || 'Bot Ma Loa SHS', tag = '@' + ten, duyet = dbzTenDuyet_() || 'Người duyệt';
+  Object.keys(DB.KENH).forEach(function (k) { (dbLaThat_(k) ? that : thu).push(DB.KENH[k]); });
+  return (chiAnh ? 'Gửi ảnh cho em có ba cách ạ:' : 'Mọi người dùng em thế này nhé. Trong nhóm phải gõ @ rồi chọn ' + ten + ' ở đầu tin (hoặc bấm trả lời tin của em), không tag thì em không thấy. Chat riêng thì không cần tag. Số 4821 thay bằng mã bài.') +
+    DBZ_LENH.filter(function (d) { return !chiAnh || d.anh; }).map(function (d) {
+      var dau = chiAnh || d.nhom === truoc ? '' : '\n\n' + d.nhom; truoc = d.nhom;
+      return dau + '\n• ' + d.chu.replace('{@}', tag).replace('{duyet}', duyet);
+    }).join('') + (chiAnh ? '' : '\n\n' + (that.length ? 'Đang đăng thật: ' + that.join(', ') + '.' : '') + (thu.length ? (that.length ? ' ' : '') + 'Đang chạy thử: ' + thu.join(', ') + '.' : '') + '\nXem lại tin này: ' + tag + ' hướng dẫn');
+}
+/** Câu hỏi cách dùng → 'anh' | 'du' | ''. Chỉ nhận câu gồm toàn từ quen, để caption mở đầu "Hướng dẫn..." không bị nhầm. */
+function dbzHoiHd_(chu) {
+  var t = dbzKhongDau_(chu).replace(/[?!.,:"]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (t.length > 90 || !/huong dan|(^| )(hd|help|menu|cu phap|tieu lenh|tro giup)( |$)|(cach|lam sao|the nao|nhu the nao|nhu nao).*(dung|gui|dang|xep|lenh|duyet)|(dung|gui|xep) .*(the nao|nhu nao|kieu gi|sao)|^(cac |danh sach |ds )?(cau )?lenh/.test(t)) return '';
+  var la = t.split(' ').filter(function (w) { return !/^(huong|dan|hd|help|menu|cu|phap|tieu|lenh|cau|tro|giup|cach|lam|sao|de|the|nao|nhu|kieu|gi|dung|su|gui|dang|xep|thu|tu|duyet|anh|hinh|video|bai|bot|ma|loa|cho|xin|xem|lai|toi|minh|em|chi|moi|nguoi|ca|nhom|cap|nhat|update|cac|danh|sach|ds|day|du|va|voi|nhe|nha|a|di|la|co|khong|duoc|qua|tren|trong|zalo|tau|marcom|dashboard|hoac|hay|vao|nhung|o|ve|nhac|ban|moi|nhat|chat|rieng)$/.test(w); });
+  var coDau = /[^\x00-\x7f]/.test(chu), anh = coDau ? /ảnh|hình/i.test(chu) : /(gui|xep) (anh|hinh)( |$)/.test(t);   // gõ không dấu thì "anh" có thể là ảnh, có thể là người
+  return la.length ? '' : anh && !/lenh|cu phap/.test(t) ? 'anh' : 'du';
+}
 
 function dbzNguoi_() { return dbJson_(dbProp_(DBZ.P_NGUOI), {}); }
 function dbzBai_() { return dbJson_(dbProp_(DBZ.P_BAI), []); }
@@ -50,7 +89,15 @@ function dbzGoi_(viec, p) {
   var ma = j && j.error_code || res.getResponseCode();
   throw dbLoi_('Zalo báo lỗi ' + ma + ' (' + viec + '): ' + (+ma === 401 || +ma === 404 ? 'token không đúng hoặc đã đổi' : +ma === 429 ? 'hết lượt tin của tháng' : dbSach_(j && j.description || 'không rõ lý do')) + '.', true);
 }
-function dbzNhan_(id, chu) { dbzCat_(chu).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); dbzDem_(1); }); }
+/** can: tin không được bỏ (bài chờ duyệt, bài lỗi). Gần hết lượt tháng thì chỉ còn gửi loại này; câu lệnh nhắn cho bot vẫn được làm, kết quả xem trên trang. */
+function dbzNhan_(id, chu, can) {
+  var n = dbzDem_(0), muc = n >= DBZ.HAN * DBZ.HAN_CHAN ? 'chan' : n >= DBZ.HAN * DBZ.HAN_NHAC ? 'nhac' : '', dau = nowIso_().slice(0, 7) + ':' + muc, nhac = '';
+  if (muc && dbProp_(DBZ.P_NHAC) !== dau && dbzDich_().indexOf(id) >= 0) nhac = '\n\nTháng này em gửi khoảng ' + dbSoVn_(n) + ' trên ' + dbSoVn_(DBZ.HAN) + ' tin rồi ạ.' + (muc === 'chan' ? ' Từ giờ tới hết tháng em chỉ nhắn bài chờ duyệt và bài lỗi. Mọi người nhắn duyệt, sửa, dừng em vẫn làm, kết quả xem trên trang Ma Loa.' : '');
+  if (muc === 'chan' && !can && !nhac) return;
+  dbzCat_(chu + nhac).forEach(function (t) { dbzGoi_('sendMessage', { chat_id: id, text: t }); dbzDem_(1); });
+  if (nhac) maXoProps_().setProperty(DBZ.P_NHAC, dau);   // mỗi mức nhắc một lần trong tháng, ghép vào tin đang gửi nên không tốn thêm tin
+}
+function dbSoVn_(n) { return String(n).replace(/\B(?=(\d{3})+$)/g, '.'); }
 /** Đếm gần đúng (hai lượt chạy cùng lúc có thể đếm hụt một tin). */
 function dbzDem_(them) {
   var th = nowIso_().slice(0, 7), v = dbProp_(DBZ.P_DEM).split(':'), n = v[0] === th ? +v[1] || 0 : 0;
@@ -99,7 +146,7 @@ function dbzLich_(bat) {
 
 function dbzConGui_(ds) { return ds.some(function (d) { return d.cho && !d.gui && d.lan < 3; }); }
 
-/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 15 phút một lần, phòng khi lịch này hỏng. */
+/** Lịch gọi: gửi bài mới chờ duyệt, hết bài thì tự tắt. dbQuet cũng gọi 10 phút một lần, phòng khi lịch này hỏng. */
 function dbZalo() {
   var c = CacheService.getScriptCache();
   if (c.get('dbz_chay')) return; c.put('dbz_chay', '1', 330);
@@ -125,7 +172,7 @@ function dbzGui_() {
   // Nhiều bài cùng lúc (VD best cut đầu tuần) thì ghép vào chung tin cho đỡ tốn lượt.
   var goi = [], ma = viec.map(function (v) { return v.d.ma; }).join(', '), duoc = 0, loi = '';
   viec.forEach(function (v) { var c = goi.length - 1; if (c >= 0 && goi[c].length + v.tin.length + 6 <= DBZ.DAI) goi[c] += '\n\n———\n' + v.tin; else goi.push(v.tin); });
-  var gui = function (id) { try { goi.forEach(function (t) { dbzNhan_(id, t); }); dbzNk_(id, 'Bot', 'gửi bài ' + ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
+  var gui = function (id) { try { goi.forEach(function (t) { dbzNhan_(id, t, true); }); dbzNk_(id, 'Bot', 'gửi bài ' + ma + ' chờ duyệt'); duoc++; } catch (e) { loi = e.message; } };
   dbzDich_().forEach(gui);
   if (!duoc && dbzNhom_()) Object.keys(dbzNguoi_()).forEach(gui);   // bot bị đưa ra khỏi nhóm thì quay về nhắn riêng
   if (duoc) return;
@@ -155,7 +202,7 @@ function dbzSoan_(d, x, luot, gio, laiMa) {
   var khi = function (l) { return gio && gio[l.kenh] ? ' ' + gio[l.kenh] + (l.gio ? ' (người gửi hẹn)' : '') : ''; }, ten = '"' + x.ten + '"';
   var doi = d.doi ? luot.filter(function (l) { return d.doi.indexOf(l.kenh) >= 0; }) : [], kenhDoi = doi.map(function (l) { return DB.KENH[l.kenh]; }).join(', '), dau;
   var hoi = x.xacNhan ? '\nChỗ này mọi người kiểm lại giúp em trước khi duyệt: ' + x.xacNhan : '';
-  var cuoi = '\n\nXem đủ các bản, hoặc tự sửa: ' + dbzLink_(x) + '\n' + (x.xacNhan ? 'Kiểm xong thì' : dbzCau_(d.ma, ['Ổn thì', 'Được rồi thì', 'Thấy ổn thì'])) + ' nhắn "ok ' + ma + '", cần sửa chỗ nào cứ nói em nhé.';
+  var cuoi = '\n\nXem đủ các bản, hoặc tự sửa: ' + dbzLink_(x) + (anh && dbaLink_(x) ? '\nThêm hoặc đổi ảnh: ' + dbaLink_(x) : '') + '\n' + (x.xacNhan ? 'Kiểm xong thì' : dbzCau_(d.ma, ['Ổn thì', 'Được rồi thì', 'Thấy ổn thì'])) + ' nhắn "ok ' + ma + '", cần sửa chỗ nào cứ nói em nhé.';
   var kem = [vid ? vid + ' video' : '', anh ? anh + ' ảnh' : ''].filter(Boolean).join(', ') || 'chưa có ảnh';
   if (doi.length) {
     dau = dbzCau_(d.ma, ['Em sửa bản ' + kenhDoi + ' theo ý ' + dbzGoiTen_(d.boi || 'mọi người') + ' rồi ạ', 'Bản ' + kenhDoi + ' em sửa lại theo ý ' + dbzGoiTen_(d.boi || 'mọi người') + ' đây ạ', 'Em sửa xong bản ' + kenhDoi + ' cho ' + dbzGoiTen_(d.boi || 'mọi người') + ' rồi ạ']) + '. Mã mới là ' + d.ma + ':\n';
@@ -165,18 +212,18 @@ function dbzSoan_(d, x, luot, gio, laiMa) {
   }
   if (d.anh) return 'Em ghép ' + d.anh + ' ' + dbzGoiTen_(d.boi || '') + ' gửi vào bài ' + ten + ' rồi ạ, giờ bài có ' + kem + '. Mã mới là ' + d.ma + ', thay cho ' + d.tu + '.' + (luuY.length ? '\n\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
   if (d.xep) return 'Em ' + d.xep + ' của bài ' + ten + ' theo ý ' + dbzGoiTen_(d.boi || '') + ' rồi ạ. Mã mới là ' + d.ma + ', thay cho ' + d.tu + '.' + hoi + cuoi;
-  if (laiMa && !d.kenh) return 'Bài ' + ten + ' vừa được sửa trên Tàu Marcom. Mã mới là ' + d.ma + ', thay cho ' + laiMa + ' ạ.' + (luuY.length ? '\n\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
+  if (laiMa && !d.kenh) return 'Bài ' + ten + (dbzDoiThat_(x) ? ' cần duyệt lại vì kênh vừa bật đăng thật, nội dung không đổi. Mã mới là ' : ' vừa được sửa trên Tàu Marcom. Mã mới là ') + d.ma + ', thay cho ' + laiMa + ' ạ.' + (luuY.length ? '\n\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
   var gio3 = luot.map(function (l) { return '• ' + DB.KENH[l.kenh] + khi(l) + ': ' + (l.kenh === 'fb' ? (quaZalo ? 'giữ nguyên caption' : 'theo caption đã nhập') : 'mở đầu "' + dbzRut_(l.tieuDe || mbFirstLine_(l.noiDung), 90) + '"'); }).join('\n');
   if (d.kenh) return 'Em ' + d.kenh + ' theo ý ' + dbzGoiTen_(d.boi) + ' rồi ạ. Mã mới là ' + d.ma + '.\n\nBài ' + ten + ' duyệt bây giờ thì em đăng:\n' + gio3 + (hoi ? '\n' + hoi : '') + cuoi;
   var bo = dbJson_(x.boKenh, {}), boChu = Object.keys(DB.KENH).filter(function (k) { return bo[k] && !luot.some(function (l) { return l.kenh === k; }); }).map(function (k) { return DB.KENH[k] + ' (' + bo[k] + ')'; }).join(', ');
   var ai = dbzGoiTen_(x.by);
   dau = dbzCau_(d.ma, [ai + ' vừa gửi bài này, mọi người duyệt giúp em nhé', 'Em có bài mới của ' + ai + ' chờ duyệt ạ', 'Mọi người xem giúp em bài của ' + ai + ' nhé']) + ':\n' + ten + ' (' + kem + ', mã ' + d.ma + ')' +
     (x.nguoiDuyetGoc && !quaZalo ? '\n' + ai + ' ghi là ' + x.nguoiDuyetGoc + ' đã duyệt.' : '') + '\n\nDuyệt bây giờ thì em đăng:\n' +
-    gio3 + (boChu ? '\nEm không đề xuất ' + boChu + '.' : '') + (quaZalo && !tep.length ? '\n\nEm chưa có ảnh của bài này. ' + dbzXinAnh_(ai) : '');
+    gio3 + (boChu ? '\nEm không đề xuất ' + boChu + '.' : '') + (quaZalo && !tep.length ? '\n\nEm chưa có ảnh của bài này. ' + dbzXinAnh_(ai, x) : '');
   return dau + (x.note || luuY.length || hoi ? '\n' : '') + (x.note ? '\n' + dbzRut_(x.note, 200) : '') + (luuY.length ? '\nEm thấy nên xem lại: ' + dbzRut_(luuY.join('; '), 400) : '') + hoi + cuoi;
 }
 /** Zalo chỉ chuyển cho bot tin có tag bot, nên ảnh gửi rời trong nhóm bot không thấy (thử thật 30/12/2026). */
-function dbzXinAnh_(ai) { return 'Ảnh gửi trong nhóm mà không tag em thì Zalo không chuyển cho em. ' + ai + ' bấm vào tên em, gửi ảnh vào chat riêng theo đúng thứ tự muốn đăng, em tự ghép vào bài.'; }
+function dbzXinAnh_(ai, x) { var l = dbaLink_(x); return (l ? ai + ' bấm link này, chọn cả loạt ảnh rồi lưu giúp em nhé: ' + l + '\nHoặc' : 'Ảnh gửi trong nhóm mà không tag em thì Zalo không chuyển cho em. ' + ai) + ' bấm vào tên em, gửi ảnh vào chat riêng theo đúng thứ tự muốn đăng, em tự ghép vào bài.'; }
 /** Đổi câu mở theo mã bài để tin không giống hệt nhau. Không gọi AI. */
 function dbzCau_(ma, ds) { return ds[(+ma || 0) % ds.length]; }
 /** Tên để xưng hô: "Hiệp - Marcom (qua Zalo)" → "Hiệp". */
@@ -229,6 +276,9 @@ function dbzXuLy_(m) {
   x.Xung = x.xung.charAt(0).toUpperCase() + x.xung.slice(1);
   if (trongNhom && !x.key) dbzGhiQuen_(x);
   if (tep.length || !chu) console.log('Zalo tin có tệp hoặc trống: ' + Object.keys(m).join(', ') + '; nhận ' + tep.length + ' tệp');   // chỉ tên trường, không nội dung
+  var hd = !tep.length && (rieng ? x.key || dbzQuen_()[id] : trongNhom) ? dbzHoiHd_(chu) : '';
+  if (!tep.length && (t.match(/(^|\D)4821(?!\d)/g) || []).length > 3) return;   // ai đó dán lại bản hướng dẫn: không phải bài gửi duyệt
+  if (hd) return dbzDap_(x, dbzHuongDan_(hd === 'anh'));   // không qua AI, không tốn lượt Gemini
   if (!x.key && rieng && dbzQuen_()[id]) return dbzNhanRieng_(x, chu, tep);
   if (!x.key && !trongNhom) {   // người lạ: trả lời một lần rồi thôi, tránh bị phá hết lượt tin
     if (rieng) dbzDapMotLan_(x, 'la', 'Chào ' + x.xung + ', em là Ma Loa, lo việc đăng bài của Marcom SHS. Em chưa biết ' + x.xung + ' là ai trên dashboard. ' + x.Xung + ' mở trang Ma Loa, thẻ Cài đặt, bấm "Nối Zalo của tôi" rồi nhắn em mã 6 số nhé.');
@@ -255,7 +305,7 @@ function dbzXuLy_(m) {
   if ((k = dbzKenhY_(chu)) && k.gon) return dbzKenhLenh_(x, chu, k);
   if (dbzNoiVeAnh_(chu)) return dbzChiAnh_(x, chu, '');
   if (x.key) {
-    if (/^dừng (hết|tất cả|mọi bài)/i.test(chu)) { dbDungBam_(x.s, { on: true, lyDo: 'Nhắn qua Zalo' }); return dbzDap_(x, 'Em dừng hết các bài rồi ạ. Khi nào chạy lại thì ' + x.xung + ' bật ở trang Ma Loa giúp em: ' + DBZ.TRANG); }
+    if (/^dừng (hết|tất cả|mọi bài)/i.test(chu)) { var dg = dbDungBam_(x.s, { on: true, lyDo: 'Nhắn qua Zalo' }).loi; return dbzDap_(x, (dg.length ? 'Em không gửi thêm bài nào nữa, nhưng còn bài đã hẹn trên kênh em chưa gỡ được ạ. ' + dg.join(' ') + ' Em thử gỡ tiếp ở lượt quét tới, cần gấp thì vào thẳng kênh xóa giúp em.' : 'Em dừng hết các bài rồi ạ.') + ' Khi nào chạy lại thì ' + x.xung + ' bật ở trang Ma Loa giúp em: ' + DBZ.TRANG); }
     if (dbzLenh_(x, chu, t)) return;
   }
   if (!x.key && /^(ok|oke|duyet|tra|dung)[\s:,.]*#?\d{4}/.test(t)) return dbzDap_(x, 'Việc này em phải chờ ' + (dbzTenDuyet_() || 'người duyệt') + ' nhắn mới làm được ạ.');
@@ -325,8 +375,9 @@ function dbzLyDo_(chu, ma) {
   var i = chu.indexOf(ma);
   return (i >= 0 && i < 20 ? chu.slice(i + ma.length) : chu.replace(/^\S+(\s+lại(?=\s|$))?/i, '')).replace(/^[\s:,.–-]+/, '').trim();
 }
+function dbzDoiThat_(x) { return /^Kênh chuyển sang đăng thật/.test(x.note || ''); }
 function dbzDaXuLy_(d, x, ds) {
-  if (x.status === DB_ST.CHO) { var m = ds.filter(function (y) { return y.cho && y.id === x.id; })[0]; return 'Bài ' + d.ma + ' vừa được sửa sau khi em gửi ạ.' + (m ? ' Bản mới mang mã ' + m.ma + (m.gui ? ', duyệt theo mã đó giúp em nhé.' : ', em gửi ngay đây.') : ''); }
+  if (x.status === DB_ST.CHO) { var m = ds.filter(function (y) { return y.cho && y.id === x.id; })[0]; return 'Bài ' + d.ma + (dbzDoiThat_(x) ? ' cần duyệt lại vì kênh vừa bật đăng thật ạ.' : ' vừa được sửa sau khi em gửi ạ.') + (m ? ' Bản mới mang mã ' + m.ma + (m.gui ? ', duyệt theo mã đó giúp em nhé.' : ', em gửi ngay đây.') : ''); }
   return 'Bài ' + d.ma + ' "' + x.ten + '" ' + (x.status === DB_ST.OK ? 'thì ' + dbzGoiTen_(x.duyetBy) + ' đã duyệt lúc ' + dbGioChu_(x.duyetAt) + ' rồi ạ.' : x.status === DB_ST.HUY ? 'đã hủy rồi ạ.' : 'đang là bản nháp ạ.' + (x.note ? ' ' + x.note + '.' : '') + ' ' + (dbzTenDuyet_() || 'Người duyệt') + ' nhắn ok ' + d.ma + ' là em hỏi lại rồi lên lịch, hoặc mở bài để sửa: ' + dbzLink_(x));
 }
 function dbzDanhSach_() {
@@ -357,7 +408,7 @@ function dbzNoi_(id, ma) {
     ds[id] = v; dbzGhi_(DBZ.P_NGUOI, ds); dbzDanhDau_(dbDocBai_());
   } finally { lock.releaseLock(); }
   log_(v.ten, 'dangbai.zalo.noi', '');
-  dbzNhan_(id, 'Chào ' + dbzGoiTen_(v.ten) + ', em là Ma Loa, em nhận ra tài khoản này rồi ạ. ' + (dbzNhom_() ? 'Từ giờ duyệt bài với em ở đây hay trong nhóm đều được.' : 'Từ giờ có bài chờ duyệt là em gửi vào đây.') + '\n\n' + DBZ_HD + '\n\nMuốn em gọi thế nào thì dặn nhé, ví dụ: gọi tôi là anh Nam.');
+  dbzNhan_(id, 'Chào ' + dbzGoiTen_(v.ten) + ', em là Ma Loa, em nhận ra tài khoản này rồi ạ. ' + (dbzNhom_() ? 'Từ giờ duyệt bài với em ở đây hay trong nhóm đều được.' : 'Từ giờ có bài chờ duyệt là em gửi vào đây.') + '\n\nCần xem các lệnh thì nhắn em "hướng dẫn". Muốn em gọi thế nào thì dặn nhé, ví dụ: gọi tôi là anh Nam.');
 }
 function dbzGo_(id) { var ds = dbzNguoi_(); delete ds[id]; dbzGhi_(DBZ.P_NGUOI, ds); }
 /** Gỡ của mình; Super gỡ được của người khác. */

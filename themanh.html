@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Thêm ảnh cho bài | Ma Loa</title>
+<link rel="icon" href="assets/logo.png">
+<style>
+:root{color-scheme:light;--navy:#0A2762;--orange:#D94E00;--line:#E3E8F0;--ink:#22304A;--bg:#F5F7FB;--muted:#5A6780;--red:#C62A1E}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--navy);color:#fff;border-bottom:3px solid var(--orange);padding:12px 16px;font-weight:700}
+main{max-width:640px;margin:0 auto;padding:16px 16px 130px}
+h1{font-size:19px;line-height:1.35;color:var(--navy);margin:0 0 4px;overflow-wrap:anywhere}
+p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.chon{display:block;width:100%;padding:16px;background:#fff;border:2px dashed #b9c4d8;color:var(--navy);font-weight:700}
+#luoi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0;padding:0;list-style:none}
+@media(min-width:560px){#luoi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#luoi li{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;position:relative}
+#luoi li.keo{opacity:.55;outline:3px solid var(--orange)}
+.hinh{position:relative;aspect-ratio:1;background:#e9edf5;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hinh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.so{position:absolute;left:8px;top:8px;min-width:30px;height:30px;border-radius:15px;background:var(--navy);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:1}
+.cam{position:absolute;right:4px;top:4px;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.92);display:flex;align-items:center;justify-content:center;z-index:1;touch-action:none;font-size:22px;line-height:1;color:var(--navy)}
+.hang{display:flex}
+.hang button{flex:1;background:none;border-radius:0;color:var(--navy);font-size:18px}
+.hang button+button{border-left:1px solid var(--line)}
+.hang .bo{color:var(--red);font-size:14.5px;font-weight:600}
+label{display:block;font-size:14.5px;color:var(--muted)}
+input[type=text]{display:block;width:100%;margin-top:4px;padding:11px 12px;border:1px solid #b9c4d8;border-radius:10px;background:#fff}
+.day{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.day div{max-width:608px;margin:0 auto}
+#luu{width:100%;background:var(--orange);color:#fff;font-weight:700;min-height:50px}
+#bao{margin:0 0 8px;font-size:14.5px;color:var(--ink)}
+#bao.loi{color:var(--red);font-weight:600}
+</style>
+</head>
+<body>
+<header>MA LOA, SHS MARCOM</header>
+<main>
+  <h1 id="ten">Đang mở bài…</h1>
+  <p id="loi">Chờ em một chút.</p>
+  <div id="than" hidden>
+    <button type="button" class="chon" id="chon">Chọn ảnh từ máy</button>
+    <input type="file" id="tep" accept="image/jpeg,image/png" multiple hidden>
+    <ol id="luoi" aria-label="Ảnh theo thứ tự đăng"></ol>
+    <label>Tên bạn, để bot báo trong nhóm (không bắt buộc)<input type="text" id="ai" maxlength="30" autocomplete="name"></label>
+  </div>
+</main>
+<div class="day" id="day" hidden><div><p id="bao" role="status"></p><button type="button" id="luu" disabled>Lưu ảnh</button></div></div>
+<script src="assets/config.js"></script>
+<script>
+'use strict';
+const $ = i => document.getElementById(i), LINK = location.hash.slice(1), esc = t => String(t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let A = [], REV = '', TOIDA = 10, MB = 10, GOC = '', BAN = 0, STT = 0;   // A: [{ k, id, ten, mb, hinh, cho }]
+
+async function api(viec, them) {
+  let r;
+  try { r = await (await fetch(window.SHS_CONFIG.apiUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({}, them, { action: 'themanh.' + viec, link: LINK })) })).json(); }
+  catch (e) { throw new Error('Mạng đang chập chờn. Thử lại giúp em.'); }
+  if (!r.ok) throw Object.assign(new Error(r.error || 'Có lỗi xảy ra.'), { code: r.code });
+  return r;
+}
+const bao = (t, loi) => { $('bao').textContent = t; $('bao').className = loi ? 'loi' : ''; };
+const doiChua = () => A.map(a => a.id).join() !== GOC;
+
+function ve() {
+  $('luoi').innerHTML = A.map((a, i) => '<li data-k="' + a.k + '"><div class="hinh"><span class="so">' + (i + 1) + '</span><span class="cam" aria-hidden="true" title="Giữ và kéo để đổi thứ tự">⠿</span>' + (a.hinh ? '<img src="' + esc(a.hinh) + '" alt="Ảnh ' + (i + 1) + '">' : 'Ảnh ' + (i + 1)) + (a.cho ? '<span style="position:relative;background:#fff;border-radius:8px;padding:4px 10px">' + esc(a.cho) + '</span>' : '') + '</div>' +
+    '<div class="hang"><button type="button" data-v="-1" aria-label="Đưa ảnh ' + (i + 1) + ' lên trước"' + (i ? '' : ' disabled') + '>←</button><button type="button" class="bo" data-v="bo" aria-label="Bỏ ảnh ' + (i + 1) + '">Bỏ</button><button type="button" data-v="1" aria-label="Đưa ảnh ' + (i + 1) + ' ra sau"' + (i < A.length - 1 ? '' : ' disabled') + '>→</button></div></li>').join('');
+  $('luu').disabled = !!BAN || !A.length || A.some(a => a.cho) || !doiChua();
+  $('chon').disabled = A.length >= TOIDA;
+  $('chon').textContent = A.length >= TOIDA ? 'Đã đủ ' + TOIDA + ' ảnh' : A.length ? 'Thêm ảnh từ máy' : 'Chọn ảnh từ máy';
+}
+const viTri = k => A.findIndex(a => a.k === +k);
+const doi = (i, j) => { if (j < 0 || j >= A.length || i === j) return; A.splice(j, 0, A.splice(i, 1)[0]); };
+$('luoi').onclick = e => {
+  const n = e.target.closest('[data-v]'); if (!n) return; const i = viTri(n.closest('li').dataset.k), v = n.dataset.v;
+  if (v === 'bo') A.splice(i, 1); else doi(i, i + +v);
+  ve(); if (v !== 'bo') { const m = $('luoi').children[i + +v].querySelector('[data-v="' + v + '"]'); (m.disabled ? m.parentNode.querySelector('[data-v="' + -v + '"]') : m).focus(); }
+  bao(A.length ? 'Nhớ bấm Lưu ảnh.' : 'Bài phải còn ít nhất một ảnh.');
+};
+/* Kéo bằng ngón tay hoặc chuột: ảnh đang cầm đổi chỗ ngay khi lướt qua ảnh khác. */
+let KEO = null;
+$('luoi').addEventListener('pointerdown', e => { const h = e.target.closest('.hinh'); if (!h || e.button || e.pointerType !== 'mouse' && !e.target.closest('.cam')) return; e.preventDefault(); KEO = { k: h.parentNode.dataset.k, id: e.pointerId, da: 0 }; h.parentNode.classList.add('keo'); });
+addEventListener('pointermove', e => {
+  if (!KEO || e.pointerId !== KEO.id) return;
+  if (e.clientY > innerHeight - 170) scrollBy(0, 14); else if (e.clientY < 70) scrollBy(0, -14);
+  const d = document.elementFromPoint(e.clientX, e.clientY), li = d && d.closest('#luoi li'); if (!li || li.dataset.k === KEO.k) return;
+  const cu = $('luoi').querySelector('[data-k="' + KEO.k + '"]'), i = viTri(KEO.k), j = viTri(li.dataset.k);
+  const ds = [].slice.call($('luoi').children); doi(i, j); KEO.da = 1;   // dời các ô bên cạnh, để yên ô đang cầm: dời nó thì điện thoại coi như đã nhấc tay
+  if (j > i) ds.slice(i + 1, j + 1).forEach(x => cu.before(x)); else ds.slice(j, i).reverse().forEach(x => cu.after(x));
+  [].forEach.call($('luoi').children, (x, n) => { x.querySelector('.so').textContent = n + 1; });
+});
+['pointerup', 'pointercancel'].forEach(n => addEventListener(n, e => { if (!KEO || e.pointerId !== KEO.id) return; const da = KEO.da; KEO = null; ve(); if (da) bao('Đã đổi thứ tự. Nhớ bấm Lưu ảnh.'); }));
+
+const b64 = b => new Promise((r, j) => { const f = new FileReader(); f.onload = () => r(String(f.result).split(',')[1] || ''); f.onerror = () => j(new Error('Không đọc được ảnh.')); f.readAsDataURL(b); });
+/** Ảnh quá nặng hoặc không phải JPG, PNG: thu lại thành JPG cạnh dài 2.560 px. Còn lại gửi nguyên bản. */
+async function chuan(f) {
+  if (/^image\/(jpeg|png)$/.test(f.type) && f.size <= MB * 1048576) return f;
+  const u = URL.createObjectURL(f), im = new Image();
+  try {
+    await new Promise((r, j) => { im.onload = r; im.onerror = () => j(new Error('Máy không mở được ảnh ' + f.name + '. Lưu lại thành JPG rồi chọn giúp em.')); im.src = u; });
+    const t = Math.min(1, 2560 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * t); c.height = Math.round(im.naturalHeight * t);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+    const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9)); if (!b) throw new Error('Không thu nhỏ được ảnh ' + f.name + '.'); return b;
+  } finally { URL.revokeObjectURL(u); }
+}
+async function tai(a, f) {
+  const b = await chuan(f), p = await api('mo', { ten: f.name, loai: b.type, byte: b.size }); let r = null;
+  for (let i = 0; i < b.size; i += p.khoi) { r = await api('gui', { phien: p.phien, tu: i, duLieu: await b64(b.slice(i, i + p.khoi)) }); a.cho = 'đang tải ' + Math.min(100, Math.round((i + p.khoi) / b.size * 100)) + '%'; if (!KEO) ve(); }
+  if (!r || !r.id) throw new Error('Ảnh ' + f.name + ' tải chưa xong. Chọn lại giúp em.');
+  a.id = r.id; a.mb = Math.round(b.size / 104857.6) / 10; a.cho = '';
+}
+$('chon').onclick = () => $('tep').click();
+$('tep').onchange = async () => {
+  const fs = [].slice.call($('tep').files); $('tep').value = '';   // giữ nguyên thứ tự người dùng bấm chọn trên điện thoại
+  const nhan = fs.slice(0, TOIDA - A.length), ds = nhan.map(f => ({ k: ++STT, id: '', ten: f.name, mb: 0, hinh: URL.createObjectURL(f), cho: 'chờ tải' }));
+  if (!ds.length) return; A = A.concat(ds); BAN++; bao('Đang tải ' + ds.length + ' ảnh…' + (fs.length > nhan.length ? ' Mỗi bài tối đa ' + TOIDA + ' ảnh.' : '')); ve();
+  let hong = '', i = 0;
+  const tho = async () => { while (i < ds.length) { const n = i++; if (A.indexOf(ds[n]) < 0) continue; try { await tai(ds[n], nhan[n]); } catch (e) { hong = e.message; A = A.filter(a => a !== ds[n]); } if (!KEO) ve(); } };
+  await Promise.all([tho(), tho()]); BAN--; ve();
+  bao(hong || (doiChua() ? 'Tải xong. Kéo ảnh để đổi thứ tự, rồi bấm Lưu ảnh.' : ''), !!hong);
+};
+$('luu').onclick = async () => {
+  BAN++; ve(); bao('Đang lưu…'); let xong = false;
+  try {
+    const r = await api('luu', { rev: REV, ai: $('ai').value, tep: A.map(a => ({ id: a.id, ten: a.ten, mb: a.mb })) }); REV = r.rev; GOC = A.map(a => a.id).join(); xong = true;
+    try { localStorage.setItem('shs_themanh_ten', $('ai').value); } catch (e) { }
+    bao('Đã lưu ' + A.length + ' ảnh. Bot gửi bài với mã mới vào Zalo để duyệt.');
+  } catch (e) { bao(e.message, true); }
+  BAN--; ve(); if (xong) $('luu').textContent = 'Đã lưu';
+};
+new MutationObserver(() => { if (!$('luu').disabled) $('luu').textContent = 'Lưu ảnh'; }).observe($('luu'), { attributes: true });
+addEventListener('beforeunload', e => { if (BAN || A.length && doiChua()) e.preventDefault(); });
+
+(async () => {
+  try {
+    if (!LINK) throw new Error('Mở trang này từ link trong tin của bot Ma Loa.');
+    const r = await api('xem'); $('ten').textContent = r.ten; TOIDA = r.toiDa; MB = r.mb; REV = r.rev;
+    A = r.tep.map(t => ({ k: ++STT, id: t.id, ten: t.ten, hinh: r.anh[t.id] || '', cho: '' })); GOC = A.map(a => a.id).join();
+    if (r.khoa) { $('loi').textContent = r.khoa; return; }
+    $('loi').textContent = 'Ảnh số 1 lên đầu bài. Giữ nút ⠿ trên ảnh và kéo để đổi thứ tự.'; $('than').hidden = $('day').hidden = false;
+    try { $('ai').value = localStorage.getItem('shs_themanh_ten') || ''; } catch (e) { }
+    ve();
+  } catch (e) { $('ten').textContent = 'Chưa mở được bài'; $('loi').textContent = e.message; }
+})();
+</script>
+</body>
+</html>
