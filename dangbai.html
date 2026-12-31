@@ -415,12 +415,14 @@ async function moLuot(id) {
   const l = cacLuot().find(x => x.id === id), cua = S.canAdmin || S.canEdit && l.b.by === S.me, n = [{ label: 'Đóng', value: null }];
   if (cua && ['Đã lên lịch', 'Đã hẹn giờ', 'Lỗi', 'Cần người xem'].includes(l.status)) n.push({ label: 'Hủy kênh này', cls: 'danger', value: 'huy' });
   if (cua && ['Đã lên lịch', 'Đã hẹn giờ'].includes(l.status)) n.push({ label: 'Đổi giờ', cls: 'primary', value: 'doigio' });
+  if (cua && l.status === 'Đã đăng') n.push({ label: 'Đã xóa trên kênh', cls: 'danger', value: 'daxoa' });
   if (S.canAdmin && l.status === 'Lỗi') n.push({ label: 'Gửi lại', cls: 'primary', value: 'thulai' });
   if (S.canAdmin && l.status === 'Cần người xem') n.push({ label: 'Đã xem trên kênh', cls: 'primary', value: 'daxem' });
   const v = await SHS.modal({ title: KENH[l.kenh] + ', ' + gioVN(l.dangLuc || l.gio), buttons: n, html: '<p><span class="st ' + (MAU[l.status] || '') + '">' + esc(l.status) + '</span>' + (/^https:\/\//.test(l.link) ? ' <a href="' + esc(linkKenh(l.link)) + '" target="_blank" rel="noopener">Mở bài trên kênh</a>' : '') + '</p>' + (l.lyDo ? '<p>' + esc(l.lyDo) + '</p>' : '') + '<p>' + esc(l.b.duyetBy ? 'Duyệt: ' + l.b.duyetBy + '.' : '') + '</p><pre class="full">' + esc((l.tieuDe ? l.tieuDe + '\n\n' : '') + l.noiDung + (l.the ? '\n\n' + l.the : '')) + '</pre>' + (l.nhatKy ? '<details style="margin-top:12px"><summary>Nhật ký</summary><pre class="full">' + esc(l.nhatKy) + '</pre></details>' : '') });
   if (!v) return;
   await lam(null, async () => {
     if (v === 'huy') { if (!await SHS.confirm('Hủy ' + KENH[l.kenh] + '?', esc(tenLuot(l)), 'Hủy kênh này', true)) return; await api('huy', { luot: id }); }
+    if (v === 'daxoa') { if (!await SHS.confirm('Bài đã xóa trên ' + KENH[l.kenh] + '?', esc(tenLuot(l)) + '<br>Ma Loa chỉ ghi nhận để anh chị gửi lại được bài này, không xóa gì trên ' + KENH[l.kenh] + '.', 'Đã xóa rồi', true)) return; await api('huy', { luot: id, daXoa: true }); }
     if (v === 'thulai') await api('thulai', { luot: id });
     if (v === 'doigio') { const g = await hoiGio('Đổi giờ đăng', l.gio); if (!g) return; await api('doigio', { luot: id, gio: g }); }
     if (v === 'daxem') { const u = await hoi('Bài đã lên kênh chưa?', 'Đã lên thì dán link, chưa lên thì để trống', 'text', 'Xong'); if (u === null) return; await api('daxem', { luot: id, len: !!u, link: u }); }

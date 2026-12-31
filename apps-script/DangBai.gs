@@ -218,7 +218,7 @@ function dbLuu_(s, b) {
       bai.push(x);
     }
     var trung = dbTrung_(bai, luot, { id: x.id, goc: goc, tep: tep, kenh: chon });
-    if (trung) throw apiError_('Trùng với bài "' + trung + '" đã có trong ' + DB.TRUNG_NGAY + ' ngày qua (cùng caption hoặc cùng tệp).', 'duplicate');
+    if (trung) throw apiError_('Trùng với bài "' + trung + '" đã có trong ' + DB.TRUNG_NGAY + ' ngày qua (cùng caption hoặc cùng tệp). Nếu bài đó đã xóa trên kênh: vào trang Ma Loa, thẻ Lịch đăng, bấm bài cũ rồi chọn "Đã xóa trên kênh", xong gửi lại.', 'duplicate');
     if (b.id) dbGoDuoc_(luot, function (l) { return l.bai === x.id; });
     var daDuyet = x.status === DB_ST.OK;
     x.ten = (String(b.ten || '').trim() || mbFirstLine_(goc)).slice(0, 150); x.goc = goc; x.tep = JSON.stringify(tep);
@@ -385,8 +385,9 @@ function dbHuy_(s, b) {
     if (l0 && go.loi.length) throw apiError_(go.loi.join(' '), 'bad_state');
     luot.forEach(function (l) {   // "Cần người xem" giữ nguyên: hủy đi thì nhập lại được, dễ thành hai bài trên kênh
       if (l0 ? l.id !== l0.id : l.bai !== x.id) return;
-      if ([DB_LT.CHO, DB_LT.LICH, DB_LT.LOI].indexOf(l.status) < 0) return;
-      l.status = DB_LT.HUY; dbNhatKy_(l, 'Hủy: ' + s.name); n++;
+      var daXoa = b.daXoa === true && l0 && l.status === DB_LT.XONG;   // người đã tự xóa bài trên kênh: bỏ lượt này để nhập lại không bị báo trùng, số đo cũ vẫn giữ
+      if (!daXoa && [DB_LT.CHO, DB_LT.LICH, DB_LT.LOI].indexOf(l.status) < 0) return;
+      l.status = DB_LT.HUY; dbNhatKy_(l, (daXoa ? 'Bài đã xóa trên kênh: ' : 'Hủy: ') + s.name); n++;
     });
     if (l0 && !n) throw apiError_(l0.status === DB_LT.DANG && l0.gio > nowIso_().slice(0, 16) ? 'Bài đang được gửi sang ' + DB.KENH[l0.kenh] + ' để hẹn giờ. Khoảng 10 phút nữa hủy lại giúp.' : 'Lượt này đang đăng hoặc đã xong, không hủy được nữa.', 'bad_state');
     var con = luot.filter(function (l) { return l.bai === x.id && l.status !== DB_LT.HUY; });

@@ -250,6 +250,11 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.24.1 (Ma Loa: bài đã xóa trên kênh, 31/12/2026)
+
+- Trang Ma Loa, bấm bài "Đã đăng" có nút **Đã xóa trên kênh**: chỉ ghi nhận, không gọi kênh. Kênh đó thôi tính trùng nên gửi lại đúng caption cũ được. Câu báo trùng chỉ luôn cách này.
+- Đổi 2 tệp: Code, DangBai và trang dangbai.html. Quay lại: phiên bản 62.
+
 ## API 2.24.0 (Ma Loa: link "Thêm ảnh", 31/12/2026)
 
 - Tin tóm tắt của bot có link thêm ảnh: mở trên điện thoại, chọn cả loạt, kéo đổi thứ tự, bỏ bớt, lưu. Bot gửi lại bài với mã mới, vẫn phải duyệt.
