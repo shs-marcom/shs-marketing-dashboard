@@ -250,6 +250,12 @@ Trang chủ hiện đèn xanh / vàng / đỏ / xám cho từng Ma và Phòng m�
 
 Lịch, thời gian chờ và ngưỡng số liệu cũ nằm trong biến `TT` ở đầu `TrangThai.gs`. Sửa phần chấm đèn thì chạy `node tools/thu-den-trang-thai.js` trước. Đèn chưa đọc được mail bị trả lại (cần thêm quyền đọc Gmail); hiện chỉ so người nhận với danh bạ Bảng việc. Ma Vắt chạy ngoài dashboard nên để xám.
 
+## API 2.25.0 (Ma Loa: đổi giờ đăng qua Zalo, 31/12/2026)
+
+- Người duyệt nhắn "đổi giờ 4821 14h30", "đăng LinkedIn 9h sáng mai", "đăng ngay 4821", "ok 4821 đăng ngay": bot đổi giờ luôn (`dbzGioY_`, `dbzGioLenh_`). Câu chưa rõ như "đăng sớm nhé" thì bot hỏi lại, "đúng" mới đổi.
+- Bài đã giao hẹn giờ cho kênh: gỡ lịch cũ trước; gỡ không được thì giữ giờ cũ và báo.
+- Đổi 3 tệp: Code, DangBaiZalo, DangBaiNhom. Quay lại: phiên bản 63.
+
 ## API 2.24.1 (Ma Loa: bài đã xóa trên kênh, 31/12/2026)
 
 - Trang Ma Loa, bấm bài "Đã đăng" có nút **Đã xóa trên kênh**: chỉ ghi nhận, không gọi kênh. Kênh đó thôi tính trùng nên gửi lại đúng caption cũ được. Câu báo trùng chỉ luôn cách này.

@@ -49,6 +49,7 @@ var DBZ_LENH = [
   { nhom: 'XEM, SỬA', chu: 'Bớt kênh: {@} chỉ đăng Facebook 4821', thu: ['chỉ đăng Facebook 4821', 'bỏ YouTube 4821'] },
   { nhom: 'DUYỆT', chu: '{duyet} duyệt: {@} ok 4821', thu: ['ok 4821'] },
   { nhom: 'DUYỆT', chu: '{duyet} trả lại: {@} trả 4821 viết ngắn lại', thu: ['trả 4821 viết ngắn lại'] },
+  { nhom: 'DUYỆT', chu: '{duyet} đổi giờ: {@} đổi giờ 4821 14h30, hoặc {@} đăng ngay 4821', thu: ['đổi giờ 4821 14h30', 'đăng ngay 4821'] },
   { nhom: 'DUYỆT', chu: '{duyet} dừng đăng: {@} dừng 4821', thu: ['dừng 4821'] },
   { nhom: 'DUYỆT', chu: 'CBQL đã duyệt ở ngoài: {@} ok 4821 - CBQL đã phê duyệt', thu: ['ok 4821 - CBQL đã phê duyệt'] }
 ];
@@ -59,7 +60,7 @@ function dbzHuongDan_(chiAnh) {
   return (chiAnh ? 'Gửi ảnh cho em có ba cách ạ:' : 'Mọi người dùng em thế này nhé. Trong nhóm phải gõ @ rồi chọn ' + ten + ' ở đầu tin (hoặc bấm trả lời tin của em), không tag thì em không thấy. Chat riêng thì không cần tag. Số 4821 thay bằng mã bài.') +
     DBZ_LENH.filter(function (d) { return !chiAnh || d.anh; }).map(function (d) {
       var dau = chiAnh || d.nhom === truoc ? '' : '\n\n' + d.nhom; truoc = d.nhom;
-      return dau + '\n• ' + d.chu.replace('{@}', tag).replace('{duyet}', duyet);
+      return dau + '\n• ' + d.chu.replace(/\{@\}/g, tag).replace('{duyet}', duyet);
     }).join('') + (chiAnh ? '' : '\n\n' + (that.length ? 'Đang đăng thật: ' + that.join(', ') + '.' : '') + (thu.length ? (that.length ? ' ' : '') + 'Đang chạy thử: ' + thu.join(', ') + '.' : '') + '\nXem lại tin này: ' + tag + ' hướng dẫn');
 }
 /** Câu hỏi cách dùng → 'anh' | 'du' | ''. Chỉ nhận câu gồm toàn từ quen, để caption mở đầu "Hướng dẫn..." không bị nhầm. */
@@ -302,6 +303,13 @@ function dbzXuLy_(m) {
   var nk = dbzNk_(x.noi), cb = dbzCbql_(t); dbzNk_(x.noi, x.ten, chu);
   if (cb && trongNhom) return dbzXacNhanCbql_(x, cb);
   if (x.key && dbzTraLoiHoi_(x, chu)) return;
+  // "ok 2518 đăng lúc 14h30": duyệt trước, đổi giờ sau. Bài chưa duyệt xong thì không đụng tới giờ.
+  var okGio = x.key && /^(?:ok|oke|okay|duyet)[\s:,.]*#?(\d{4})(?!\d)/.exec(t), yg = tep.length ? null : dbzGioY_(chu);
+  if (okGio && yg && yg.gon && (yg.gio || yg.ngay)) {
+    dbzLam_(x, 'duyet', okGio[1], {}); var dOk = dbzBaiLich_(okGio[1]);
+    return dOk && dbzConLich_(dOk) ? dbzGioLenh_(x, chu, Object.assign(yg, { som: false }), okGio[1]) : undefined;
+  }
+  if (!okGio && yg && (yg.gio || yg.ngay || yg.qua || yg.mo && yg.gon) && dbzNoiGio_(chu, yg)) return dbzGioLenh_(x, chu, yg, '');
   if ((k = dbzKenhY_(chu)) && k.gon) return dbzKenhLenh_(x, chu, k);
   if (dbzNoiVeAnh_(chu)) return dbzChiAnh_(x, chu, '');
   if (x.key) {
@@ -354,7 +362,7 @@ function dbzLam_(x, viec, ma, o) {
     if (b.nguon === 'Nhóm Zalo' && !dbJson_(b.tep, []).length && !o.xacNhan) return dbzHoiLai_(x, 'duyet', d, b, '');
     var kq = dbDuyet_(x.s, { id: b.id, rev: d.rev, xacNhan: !!b.xacNhan, nhap: viec === 'duyetnhap' }).luot.filter(function (l) { return l.status === DB_LT.LICH; });
     var thu = kq.filter(function (l) { return !dbLaThat_(l.kenh); });
-    return dbzDap_(x, dbzCau_(d.ma, x.rieng ? ['Dạ, em nhận duyệt rồi. ', 'Vâng ạ, em lên lịch rồi. ', 'Dạ rõ, em xếp giờ xong rồi. '] : [dbzGoiTen_(x.ten) + ' duyệt rồi, em lên lịch luôn ạ. ', 'Em nhận lời duyệt của ' + dbzGoiTen_(x.ten) + ' rồi ạ. ', 'Dạ rõ, ' + dbzGoiTen_(x.ten) + ' đã duyệt. ']) + 'Bài "' + b.ten + '" sẽ đăng lúc:\n' + dbzLichChu_(kq, thu) + '\n\nĐổi ý thì nhắn "dừng ' + d.ma + '" trước giờ đăng giúp em. Xem và chỉnh lịch trên Tàu Marcom: ' + dbzLink_(b));
+    return dbzDap_(x, dbzCau_(d.ma, x.rieng ? ['Dạ, em nhận duyệt rồi. ', 'Vâng ạ, em lên lịch rồi. ', 'Dạ rõ, em xếp giờ xong rồi. '] : [dbzGoiTen_(x.ten) + ' duyệt rồi, em lên lịch luôn ạ. ', 'Em nhận lời duyệt của ' + dbzGoiTen_(x.ten) + ' rồi ạ. ', 'Dạ rõ, ' + dbzGoiTen_(x.ten) + ' đã duyệt. ']) + 'Bài "' + b.ten + '" sẽ đăng lúc:\n' + dbzLichChu_(kq, thu) + '\n\nCần giờ khác thì nhắn "đổi giờ ' + d.ma + ' 14h30" hoặc "đăng ngay ' + d.ma + '", đổi ý thì nhắn "dừng ' + d.ma + '" trước giờ đăng giúp em. Xem lịch trên Tàu Marcom: ' + dbzLink_(b));
   } catch (e) { return dbzDap_(x, 'Em chưa làm được với bài ' + d.ma + ' ạ. ' + dbzLoi_(e)); }
 }
 function dbzHoiNhap_(x, d, b, vuaDoi) {
